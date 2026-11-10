@@ -21,7 +21,13 @@ _Last updated: Nov 10, 2026, evening._
 
 - 0.5 (CI): `.github/workflows/ci.yml` is written but has never run. Needs a GitHub repo to push to, and the repo connected to Vercel for preview links. The GitHub CLI (`gh`) is not installed on this machine.
 - 0.13 (staging): needs Vercel, Supabase (hosted), Railway and Sentry accounts. Also where real Google and Microsoft sign-in get switched on (OAuth client IDs and secrets); locally only the dev login works.
-- Nothing is committed to git yet. The whole repo is untracked on `main`. Waiting for the owner to say when to commit.
+- Git: all Stage 0 work is committed as `b6557e5` on branch `feat/stage-0-foundations` (`main` has no commits yet). Not pushed: there is no remote.
+
+**Owner's next steps (to unblock 0.5 and 0.13):**
+
+1. GitHub: the GitHub CLI is installed (restart the terminal so `gh` is found). Run `gh auth login`, then `gh repo create leadline --private --source . --remote origin`. Then push: `git push -u origin feat/stage-0-foundations`, and also push the same commit as `main` (`git push origin feat/stage-0-foundations:main`) so pull requests have a base. CI runs on the first pull request.
+2. Vercel: import the GitHub repo at vercel.com for preview links (finishes 0.5).
+3. Staging (0.13): create a hosted Supabase project, a Railway project for `npm run worker`, and a Sentry project; create Google and Microsoft OAuth clients and switch them on under Authentication > Providers in Supabase. Then give the next session the keys, as environment variables, never in the repo.
 
 **Next:** Stage 1. Ready to start now: 1.2 (parsers, with ExcelJS already installed and Papa Parse to add), 1.4 (phone and email cleanup with libphonenumber-js; `fixtures/messy-phones.csv` has an Expected column to test against, and its expectations should be checked against the library), and 1.1 (file upload to Supabase storage). Then 1.3 (import job in the worker), 1.5, 1.6, 1.8, 1.9. 1.7 comes after 1.5.
 
@@ -56,6 +62,7 @@ _Last updated: Nov 10, 2026, evening._
 - 0.12 done: dev tools panel (reseed, clock, jobs, flags), hidden in production.
 - Fixed along the way: two sign-ins as the same user at once could cancel each other's one-time link (dev login now retries), and sign-out ended the user's sessions in every browser (now only the current one).
 - Added this log at the owner's request.
+- Committed Stage 0 (`b6557e5`, branch `feat/stage-0-foundations`), set this repo's git author to Taha, installed the GitHub CLI.
 
 ### Nov 10, 2026 (session 1)
 
