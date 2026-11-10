@@ -1,0 +1,9 @@
+.next
+node_modules
+package-lock.json
+coverage
+*.docx
+drizzle
+test-results
+playwright-report
+fixtures
