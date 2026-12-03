@@ -1,4 +1,10 @@
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { defineConfig, devices } from "@playwright/test";
+
+// Tests create accounts through Supabase and the database, using the root .env.local.
+const rootEnv = fileURLToPath(new URL("../../.env.local", import.meta.url));
+if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 
 const port = 3000;
 const baseURL = `http://localhost:${port}`;
