@@ -13,8 +13,13 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           <Link href="/" className="font-semibold">
             {member.workspaceName}
           </Link>
-          <nav aria-label="Main" className="flex flex-1 gap-4 text-sm">
+          <nav aria-label="Main" className="flex flex-1 flex-wrap gap-x-4 gap-y-1 text-sm">
             <Link href="/">Dashboard</Link>
+            <Link href="/contacts">Contacts</Link>
+            <Link href="/companies">Companies</Link>
+            <Link href="/leads">Leads</Link>
+            <Link href="/deals">Deals</Link>
+            <Link href="/cases">Cases</Link>
             <Link href="/team">Team</Link>
           </nav>
           <div className="flex items-center gap-3 text-sm">

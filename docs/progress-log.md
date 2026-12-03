@@ -33,11 +33,29 @@ production build (29 tests, desktop and 360 px, axe on every screen). The gate's
 2.1 schema + RLS, 2.2 phone/email normalization, 2.3 record services with audit. `pnpm check`
 is green (109 unit, 60 integration tests); `pnpm test:e2e` green (29).
 
-**Next:** 2.4, list views (virtualized table, server-side cursor paging, search, filters, sort,
-column picker, filters in the URL; E2E on 5,000 seeded contacts, filtering under 1 second). It
-needs a bulk seed of 5,000 contacts (add it to the seed as an option, faker with a fixed seed) and
-TanStack Table + TanStack Virtual in apps/web. Then 2.5 to 2.10 in order. No UI exists yet for
-Stage 2 records: the services in packages/core/src/records are ready for tRPC routers.
+**In progress: 2.4, list views** (committed as `wip(2.4)`, not ticked yet). Built so far:
+
+- The seed loads fictional records with faker (fixed seed, fixed reference date, deterministic
+  UUIDv7 ids): 200 companies, 5,000 contacts, 300 leads, 120 deals, 60 cases
+  (`packages/db/src/seed/records.ts`). `pnpm db:seed` takes about 2.5 s.
+- Core list service `listRecords` / `listFilterOptions` (`packages/core/src/lists`): search,
+  filters (OR within a key, AND across keys), sort, keyset cursor paging on (sort value, id), the
+  total on the first page. Integration tests pass, including paging that visits every row exactly
+  once for every sort in both directions.
+- tRPC `records.list` and `records.listOptions`.
+- UI: `apps/web/src/components/record-list` (TanStack Table v9 with column visibility, TanStack
+  Virtual rows, infinite query, search box, filter and column menus, sortable headers; all state in
+  the URL: `?q=…&stage=…&sort=name.asc&cols=…`) and pages /contacts, /companies, /leads, /deals,
+  /cases with nav links. `pnpm check` green (113 unit, 67 integration).
+
+**Left for 2.4:** open the pages in a browser and fix what's off; write `e2e/lists.spec.ts` on
+the 5,000 seeded contacts: the count shows 5,000; search and a stage filter each update the list in
+under 1 second; filters land in the URL and survive a reload; the column picker hides a column;
+scrolling loads more while the DOM holds only a window of rows; axe passes at desktop and 360 px.
+Then tick 2.4 and go on with 2.5 to 2.10.
+
+**Gotcha:** writing files through bash heredocs or inline node scripts sometimes collapses double
+backslashes. Write code that contains backslashes with the editor tools, then grep to check.
 
 ## Decisions made along the way
 
@@ -99,6 +117,14 @@ Stage 2 records: the services in packages/core/src/records are ready for tRPC ro
 - **Supabase's own SQL seed is off** (`supabase/config.toml`); seeding is task 1.7.
 
 ## Log
+
+### Dec 4, 2026 (Stage 2, part 2)
+
+- Owner said to keep working, stop near the usage limit, and log everything. Started 2.4: record
+  seed, list service, records router, list UI.
+- TanStack Table is on v9 (since Aug 2026). Its bundled guidance in
+  `node_modules/@tanstack/react-table/skills` documents the v9 API (`useTable`, `tableFeatures`,
+  `createColumnHelper<typeof features, Row>`, controlled `state` + `on…Change`).
 
 ### Dec 4, 2026 (Stage 2, part 1)
 

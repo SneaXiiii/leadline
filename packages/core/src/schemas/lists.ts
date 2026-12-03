@@ -1,0 +1,19 @@
+import { z } from "zod";
+
+export const LIST_TYPES = ["contact", "account", "lead", "deal", "case"] as const;
+export type ListType = (typeof LIST_TYPES)[number];
+
+/** One page of a list view: search, filters and sort are all applied on the server. */
+export const listQuery = z.object({
+  type: z.enum(LIST_TYPES),
+  q: z.string().trim().max(200).optional(),
+  /** Filter key -> accepted values (OR within a key, AND across keys). */
+  filters: z.record(z.string().max(40), z.array(z.string().max(100)).max(100)).optional(),
+  sort: z.object({ field: z.string().max(40), dir: z.enum(["asc", "desc"]) }).optional(),
+  /** Opaque cursor from the previous page. */
+  cursor: z.string().max(1000).optional(),
+  limit: z.number().int().min(1).max(200).optional(),
+});
+export type ListQuery = z.infer<typeof listQuery>;
+
+export const listOptionsInput = z.object({ type: z.enum(LIST_TYPES) });
