@@ -26,13 +26,10 @@ following the README alone.
   acceptance check is "a pull request shows green checks". That needs this branch pushed to
   GitHub (`origin` is `SneaXiiii/leadline`) and a pull request opened. Then tick 0.10 and the
   CI half of the gate.
-- **Gate sign-off:** the Stage 0 gate is otherwise met. Stage 1 starts only after the go-ahead.
-- **Node.js 26:** the repo pins Node 26 LTS (`.nvmrc`, `engines`, CI). This laptop still runs
-  Node 24.14, which works today but prints an engine warning. Install Node 26 when convenient.
 - **WSL2:** the plan says to run inside WSL2 on Windows. This machine has no Linux distro, and
   everything (Docker, Supabase CLI, tests) runs natively on Windows without problems so far.
 
-**Next:** Stage 1 (sign-in, workspaces and roles), after the gate is signed off.
+**Next:** Stage 1 (sign-in, workspaces and roles). The owner said to carry on through the plan without waiting at gates.
 
 ## Decisions made along the way
 
@@ -68,5 +65,6 @@ following the README alone.
   direction. Snapshotted the old uncommitted work (`8ca21a5`), branched `feat/phase1-stage-0`,
   removed the old app.
 - Built Stage 0 tasks 0.1–0.9 and wrote 0.10's workflow. One commit per task.
+- Installed Node.js 26.14.0 LTS on this laptop (winget), replacing Node 24.
 - Verified the gate on a fresh clone: install, build, `db:start`, `db:reset`, `dev`, `check`,
   `test:e2e`.
