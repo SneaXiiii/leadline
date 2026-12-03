@@ -1,0 +1,17 @@
+{
+  "name": "@leadline/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@leadline/config": "workspace:*",
+    "@types/node": "26.6.11",
+    "typescript": "5.9.3"
+  }
+}

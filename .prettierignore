@@ -1,9 +1,10 @@
-.next
 node_modules
-package-lock.json
+.next
+.turbo
 coverage
-*.docx
-drizzle
 test-results
 playwright-report
-fixtures
+pnpm-lock.yaml
+packages/db/migrations
+packages/testing/fixtures
+*.zip
