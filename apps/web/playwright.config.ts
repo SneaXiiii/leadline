@@ -9,6 +9,8 @@ if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 const port = 3000;
 const baseURL = `http://localhost:${port}`;
 const ci = Boolean(process.env.CI);
+// Specs read this to know what they're testing: CI runs the production build.
+process.env.E2E_SERVER_MODE = ci ? "production" : "development";
 
 export default defineConfig({
   testDir: "e2e",

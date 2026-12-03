@@ -15,3 +15,4 @@ export {
 export { createLogger, type Logger, type LogLevel } from "./logger.ts";
 export { scrubText } from "./redact.ts";
 export { findMember, type Member } from "./workspaces/membership.ts";
+export { listAllMembers, type DirectoryEntry } from "./workspaces/directory.ts";

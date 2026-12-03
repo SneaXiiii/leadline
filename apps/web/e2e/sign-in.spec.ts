@@ -22,7 +22,7 @@ test("a wrong password is refused with a message", async ({ page, account }) => 
   await page.goto("/sign-in");
   await page.getByLabel("Email").fill(account.email);
   await page.getByLabel("Password").fill("not-the-password");
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   // Filtered by text: Next.js's route announcer is also role="alert".
   await expect(
     page.getByRole("alert").filter({ hasText: "That email and password don't match an account." }),
@@ -32,7 +32,7 @@ test("a wrong password is refused with a message", async ({ page, account }) => 
 
 test("form errors are shown next to the fields", async ({ page }) => {
   await page.goto("/sign-in");
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByLabel("Email")).toHaveAttribute("aria-invalid", "true");
   await expect(page.getByText("Enter a valid email address.")).toBeVisible();
   await expect(page.getByText("Enter your password.")).toBeVisible();
@@ -43,6 +43,6 @@ test("after signing in, you land on the page you asked for", async ({ page, acco
   await expect(page).toHaveURL(/\/sign-in\?next=%2Fwelcome$/);
   await page.getByLabel("Email").fill(account.email);
   await page.getByLabel("Password").fill(account.password);
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(/\/welcome$/);
 });
