@@ -10,13 +10,24 @@ export default defineConfig({
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: { baseURL, trace: "on-first-retry" },
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: /reseed\.spec\.ts/ },
+    {
+      name: "chromium",
+      use: { ...devices["Desktop Chrome"] },
+      testIgnore: [/reseed\.spec\.ts/, /perf[\\/]/],
+    },
     // Specs that wipe the database run last, alone.
     {
       name: "destructive",
       use: { ...devices["Desktop Chrome"] },
       testMatch: /reseed\.spec\.ts/,
       dependencies: ["chromium"],
+    },
+    // The 50,000-lead timing run. Skips itself unless PERF=1 (see e2e/perf/leads-50k.spec.ts).
+    {
+      name: "perf",
+      use: { ...devices["Desktop Chrome"] },
+      testMatch: /perf[\\/].*\.spec\.ts/,
+      dependencies: ["destructive"],
     },
   ],
   // Uses the dev server and worker you already have running, or starts them. Needs the local

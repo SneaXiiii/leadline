@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import { DEMO_SHEET_ID, demoSheet } from "@/lib/dev/fake-sheet";
 import { Random } from "@/lib/random";
 import { schema, tableNames, type Db } from "./index";
 
@@ -140,6 +141,12 @@ export async function seed(db: Db, options: SeedOptions = {}): Promise<SeedResul
     email: "newcomer@leadline.test",
     name: "Nadia Yousaf",
     createdAt: ago(DAY),
+  });
+  // A fake Google Sheet to connect to from the import page when PROVIDERS=fake.
+  await db.insert(schema.devState).values({
+    key: `fake_sheet:${DEMO_SHEET_ID}`,
+    value: demoSheet(),
+    updatedAt: ago(DAY),
   });
   const admin = people[0];
   const reps = people.filter((person) => person.role === "rep");

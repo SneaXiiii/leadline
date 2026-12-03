@@ -1,4 +1,7 @@
 import { PgBoss } from "pg-boss";
+import { getDb } from "@/db";
+import { failImport, runImport } from "@/modules/import/service";
+import { getProviders } from "@/providers";
 
 /**
  * Background jobs. The queue lives in Postgres (pg-boss, in its own `pgboss` schema), the web app
@@ -17,6 +20,8 @@ interface JobDefinition<Data extends object> {
 
 const defineJob = <Data extends object>(job: JobDefinition<Data>) => job;
 
+const IMPORT_RETRIES = 2;
+
 export const jobs = {
   /** Does nothing useful: proves the worker runs jobs and retries failures. */
   "dev.test": defineJob<{ fail?: "once" | "always" }>({
@@ -28,6 +33,29 @@ export const jobs = {
         throw new Error(`Failed on purpose (attempt ${attempt})`);
       }
       return { ok: true, attempts: attempt };
+    },
+  }),
+
+  /** Reads an uploaded file or a connected sheet and creates its leads (task 1.3). */
+  "import.run": defineJob<{ importId: string }>({
+    description: "Import leads from a file or sheet",
+    retryLimit: IMPORT_RETRIES,
+    retryDelaySeconds: 5,
+    async handler({ importId }, attempt) {
+      const db = getDb();
+      try {
+        return await runImport(db, getProviders(), importId);
+      } catch (err) {
+        // A retry carries on where this attempt stopped. After the last one, the user is told.
+        if (attempt > IMPORT_RETRIES) {
+          await failImport(
+            db,
+            importId,
+            "Something went wrong during the import. Please try again.",
+          );
+        }
+        throw err;
+      }
     },
   }),
 };
@@ -51,11 +79,12 @@ export async function startQueue(databaseUrl: string, options: QueueOptions = {}
   for (const name of Object.keys(jobs) as JobName[]) {
     await boss.createQueue(name);
     if (!options.work) continue;
-    const { handler } = jobs[name];
-    await boss.work<JobData<typeof name>>(
+    // Each queue only ever holds its own job's data, which the type system can't see here.
+    const job = jobs[name] as JobDefinition<object>;
+    await boss.work<object>(
       name,
       { pollingIntervalSeconds: options.pollingIntervalSeconds ?? 2 },
-      async ([job]) => handler(job.data, job.retryCount + 1),
+      async ([queued]) => job.handler(queued.data, queued.retryCount + 1),
     );
   }
   return boss;

@@ -16,7 +16,14 @@ export class UserError extends Error {
 
 /** The message to show a user for an error thrown by feature code. */
 export function userMessage(err: unknown): string {
-  if (err instanceof ForbiddenError || err instanceof UserError) return err.message;
+  // By name as well as by class: a development hot reload can leave two copies of a class.
+  if (
+    err instanceof ForbiddenError ||
+    err instanceof UserError ||
+    (err instanceof Error && (err.name === "ForbiddenError" || err.name === "UserError"))
+  ) {
+    return err.message;
+  }
   console.error(err);
   return "Something went wrong. Please try again.";
 }

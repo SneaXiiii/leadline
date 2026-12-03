@@ -6,6 +6,8 @@ import {
   FakeEmailProvider,
   FakeSheetProvider,
   getProviders,
+  GoogleSheetProvider,
+  MemoryFileStore,
   providerMode,
   RateLimitError,
   ShiftedClock,
@@ -137,8 +139,40 @@ describe("createProviders", () => {
 
   it("points at the task that builds a real provider that is not ready yet", () => {
     const p = createProviders("real");
-    expect(() => p.sheet.listTabs("s1")).toThrow(/task 1\.7/);
+    expect(() => p.email.send({ from: "a@b.c", to: "d@e.f", subject: "", body: "" })).toThrow(
+      /task 5\.1/,
+    );
     expect(p.clock.now()).toBeInstanceOf(Date);
+  });
+
+  it("says which settings are missing when Google Sheets isn't set up", () => {
+    const saved = { ...process.env };
+    delete process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL;
+    delete process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY;
+    try {
+      expect(() => createProviders("real").sheet.listTabs("s1")).toThrow(
+        "GOOGLE_SERVICE_ACCOUNT_EMAIL and GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY are missing",
+      );
+      process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL = "leadline@project.iam.gserviceaccount.com";
+      process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY = "key";
+      expect(createProviders("real").sheet).toBeInstanceOf(GoogleSheetProvider);
+    } finally {
+      process.env = saved;
+    }
+  });
+
+  it("keeps files in memory when faked", async () => {
+    const { files } = createProviders("fake");
+    expect(files).toBeInstanceOf(MemoryFileStore);
+    await files.put("a/b.csv", Buffer.from("Name\nSara\n"));
+    expect(await files.size("a/b.csv")).toBe(10);
+    expect(await files.createUploadUrl("a/b.csv")).toBe("memory://a/b.csv");
+    const chunks: Buffer[] = [];
+    for await (const chunk of await files.read("a/b.csv")) chunks.push(Buffer.from(chunk));
+    expect(Buffer.concat(chunks).toString()).toBe("Name\nSara\n");
+    await files.remove("a/b.csv");
+    expect(await files.size("a/b.csv")).toBeNull();
+    await expect(files.read("a/b.csv")).rejects.toThrow("No file is stored at a/b.csv");
   });
 });
 

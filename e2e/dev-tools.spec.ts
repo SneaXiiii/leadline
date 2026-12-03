@@ -13,8 +13,9 @@ test.beforeEach(async ({ page }) => {
 
 test("a test job fails once, is retried, and shows as completed in the panel", async ({ page }) => {
   await page.getByRole("button", { name: "Run a job that fails once" }).click();
-  const newest = page.getByRole("row").nth(1);
-  await expect(newest).toContainText("dev.test");
+  // The newest test job. Other specs queue import jobs at the same time, so it is found by name.
+  const newest = page.getByRole("row").filter({ hasText: "dev.test" }).first();
+  await expect(newest).toBeVisible();
 
   // The worker picks it up within a couple of seconds; refresh until it is done.
   await expect(async () => {

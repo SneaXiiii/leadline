@@ -36,6 +36,14 @@ async function Account() {
         {ROLE_LABELS[user.membership.role]} at {user.membership.workspaceName}
       </p>
       <div className="flex items-center gap-2">
+        <Link href="/leads" className={buttonClass}>
+          Leads
+        </Link>
+        {hasRole(user, "manager") && (
+          <Link href="/import" className={buttonClass}>
+            Import
+          </Link>
+        )}
         {hasRole(user, "admin") && (
           <Link href="/settings/team" className={buttonClass}>
             Team

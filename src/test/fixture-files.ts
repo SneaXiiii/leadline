@@ -110,7 +110,7 @@ const PEOPLE: [name: string, company: string, phone: string, city: string][] = [
   ["Emma Smith", "Summit Dental", "+12127365000", "New York"],
   ["James Johnson", "Kite Digital", "+16175423000", "Boston"],
   ["Olivia Taylor", "Atlas Motors", "+447911123456", "London"],
-  ["Noah Walker", "Green Leaf Foods", "+447700900123", "Manchester"],
+  ["Noah Walker", "Green Leaf Foods", "+447400123456", "Manchester"],
   ["Layla Al Mansoori", "Pearl Travel", "+971501234567", "Dubai"],
 ];
 const STATUSES = ["New", "Contacted", "Interested", "Not interested", "Won", "Lost"];

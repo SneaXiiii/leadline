@@ -22,11 +22,17 @@ import {
 export const membershipRole = pgEnum("membership_role", ["admin", "manager", "rep"]);
 
 /** A company or team. Every other table hangs off a workspace. */
-export const workspaces = pgTable("workspaces", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  name: text("name").notNull(),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-}).enableRLS();
+export const workspaces = pgTable(
+  "workspaces",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    /** ISO country code (PK, US...) used to read phone numbers written without a country code. */
+    defaultCountry: text("default_country"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [check("workspaces_default_country_iso", sql`${table.defaultCountry} ~ '^[A-Z]{2}$'`)],
+).enableRLS();
 
 /** A person. `id` is the Supabase Auth user id, so it has no default. */
 export const users = pgTable("users", {
@@ -116,6 +122,13 @@ const workspaceId = () =>
     .notNull()
     .references(() => workspaces.id, { onDelete: "cascade" });
 
+/** A phone or email cell that needs a person: what was typed and why it was refused. */
+export interface FieldProblem {
+  raw: string;
+  problem: string;
+}
+export type LeadReview = { phone?: FieldProblem; email?: FieldProblem };
+
 export const sourceKind = pgEnum("source_kind", [
   "google_sheet",
   "excel_online",
@@ -128,6 +141,17 @@ export const activityType = pgEnum("activity_type", [
   "status_change",
   "note",
   "import",
+  "merge",
+]);
+export const importStatus = pgEnum("import_status", [
+  /** The browser is still sending the file. */
+  "uploading",
+  /** The file is in and read; waiting for the user to map columns. */
+  "ready",
+  "queued",
+  "running",
+  "done",
+  "failed",
 ]);
 export const taskKind = pgEnum("task_kind", ["callback", "follow_up"]);
 export const taskStatus = pgEnum("task_status", ["open", "done", "cancelled"]);
@@ -148,6 +172,8 @@ export const sources = pgTable(
     tab: text("tab"),
     /** Sheet column header -> lead field (or custom field name). */
     columnMapping: jsonb("column_mapping").$type<Record<string, string>>().notNull().default({}),
+    /** 1-based row of the header in the file or sheet. */
+    headerRow: integer("header_row"),
     syncState: jsonb("sync_state").$type<Record<string, unknown>>().notNull().default({}),
     lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
     createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
@@ -173,6 +199,11 @@ export const leads = pgTable(
     timezone: text("timezone"),
     /** Sheet columns that aren't mapped to a core field. */
     custom: jsonb("custom").$type<Record<string, unknown>>().notNull().default({}),
+    /**
+     * Phone or email values that couldn't be cleaned up, kept as typed for a person to fix.
+     * Empty when there is nothing to review.
+     */
+    review: jsonb("review").$type<LeadReview>().notNull().default({}),
     /** Goes up by one on every field save; a save with a stale version is refused. */
     version: integer("version").notNull().default(1),
     lastContactedAt: timestamp("last_contacted_at", { withTimezone: true }),
@@ -186,6 +217,12 @@ export const leads = pgTable(
     check("leads_status_not_blank", sql`length(trim(${table.status})) > 0`),
     check("leads_custom_is_object", sql`jsonb_typeof(${table.custom}) = 'object'`),
     check("leads_version_positive", sql`${table.version} >= 1`),
+    check("leads_review_is_object", sql`jsonb_typeof(${table.review}) = 'object'`),
+    index("leads_workspace_created_idx").on(table.workspaceId, table.createdAt.desc(), table.id),
+    index("leads_workspace_name_idx").on(table.workspaceId, table.name, table.id),
+    index("leads_needs_review_idx")
+      .on(table.workspaceId)
+      .where(sql`${table.review} <> '{}'::jsonb`),
     index("leads_workspace_status_idx").on(table.workspaceId, table.status),
     index("leads_workspace_owner_idx").on(table.workspaceId, table.ownerId),
     index("leads_workspace_phone_idx").on(table.workspaceId, table.phone),
@@ -204,6 +241,8 @@ export const leadSourceLinks = pgTable(
     crmId: uuid("crm_id").notNull().defaultRandom(),
     /** Hash of the row's cells at the last sync, to spot edits made in the sheet. */
     rowHash: text("row_hash"),
+    /** 1-based row in the file or sheet when the lead was imported. Rows move; crm_id doesn't. */
+    rowNumber: integer("row_number"),
     lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
@@ -383,5 +422,95 @@ export const syncConflicts = pgTable(
     uniqueIndex("sync_conflicts_one_open_per_cell")
       .on(table.sourceId, table.leadId, table.field)
       .where(sql`${table.status} = 'open'`),
+  ],
+).enableRLS();
+
+/**
+ * One run of bringing a file or sheet in: the upload, what was found in it, how its columns
+ * were mapped, and how the import went.
+ */
+export const imports = pgTable(
+  "imports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: workspaceId(),
+    /** Set once the import starts and its source row exists. */
+    sourceId: uuid("source_id"),
+    kind: sourceKind("kind").notNull(),
+    fileName: text("file_name").notNull(),
+    /** Storage path of the uploaded file, or the id of the live sheet. */
+    externalId: text("external_id").notNull(),
+    sizeBytes: integer("size_bytes"),
+    status: importStatus("status").notNull().default("uploading"),
+    tabs: jsonb("tabs").$type<string[]>().notNull().default([]),
+    tab: text("tab"),
+    headerRow: integer("header_row"),
+    headers: jsonb("headers").$type<string[]>().notNull().default([]),
+    /** The first few rows under the header, for the mapping screen. */
+    sampleRows: jsonb("sample_rows").$type<string[][]>().notNull().default([]),
+    /** Sheet column header -> lead field, "custom:<name>" or "skip". */
+    columnMapping: jsonb("column_mapping").$type<Record<string, string>>().notNull().default({}),
+    defaultCountry: text("default_country"),
+    totalRows: integer("total_rows"),
+    processedRows: integer("processed_rows").notNull().default(0),
+    importedRows: integer("imported_rows").notNull().default(0),
+    skippedRows: integer("skipped_rows").notNull().default(0),
+    /** Imported leads whose phone or email needs review. */
+    flaggedRows: integer("flagged_rows").notNull().default(0),
+    error: text("error"),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+  },
+  (table) => [
+    foreignKey({
+      name: "imports_source_fk",
+      columns: [table.workspaceId, table.sourceId],
+      foreignColumns: [sources.workspaceId, sources.id],
+    }).onDelete("cascade"),
+    check("imports_default_country_iso", sql`${table.defaultCountry} ~ '^[A-Z]{2}$'`),
+    check(
+      "imports_counts_not_negative",
+      sql`${table.processedRows} >= 0 and ${table.importedRows} >= 0 and ${table.skippedRows} >= 0 and ${table.flaggedRows} >= 0`,
+    ),
+    index("imports_workspace_created_idx").on(table.workspaceId, table.createdAt.desc()),
+  ],
+).enableRLS();
+
+/** A phone or email that several leads share, which someone has said is not a duplicate. */
+export const duplicateDismissals = pgTable(
+  "duplicate_dismissals",
+  {
+    workspaceId: workspaceId(),
+    /** "phone" or "email". */
+    field: text("field").notNull(),
+    value: text("value").notNull(),
+    dismissedBy: uuid("dismissed_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.workspaceId, table.field, table.value] }),
+    check("duplicate_dismissals_field", sql`${table.field} in ('phone', 'email')`),
+  ],
+).enableRLS();
+
+/** A saved lead list: search, filters, sort and visible columns, kept per person. */
+export const leadViews = pgTable(
+  "lead_views",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: workspaceId(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    config: jsonb("config").$type<Record<string, unknown>>().notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    unique("lead_views_user_name_unique").on(table.workspaceId, table.userId, table.name),
+    check("lead_views_name_not_blank", sql`length(trim(${table.name})) > 0`),
+    check("lead_views_config_is_object", sql`jsonb_typeof(${table.config}) = 'object'`),
   ],
 ).enableRLS();
