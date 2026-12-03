@@ -30,7 +30,7 @@ test("a wrong password is refused with a message", async ({ page, account }) => 
   await expect(page).toHaveURL(/\/sign-in$/);
 });
 
-test("form errors are shown next to the fields", async ({ page }) => {
+test("form errors are shown next to the fields", async ({ page, account: _ }) => {
   await page.goto("/sign-in");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByLabel("Email")).toHaveAttribute("aria-invalid", "true");

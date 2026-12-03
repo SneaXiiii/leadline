@@ -1,3 +1,4 @@
 // Zod schemas shared by forms (browser), API input and services. Safe to import from client
 // components: nothing here touches the database or Node-only modules.
 export * from "./auth.ts";
+export * from "./workspaces.ts";

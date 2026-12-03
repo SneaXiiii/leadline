@@ -67,3 +67,30 @@ export async function deleteAccount(account: Account): Promise<void> {
   }
   await supabaseAdmin().auth.admin.deleteUser(account.userId);
 }
+
+/** Deletes every workspace (and with it all memberships, invitations and audit entries). */
+export async function deleteAllWorkspaces(): Promise<void> {
+  const { db, close } = connect(required("DATABASE_URL"), { max: 1 });
+  try {
+    await db.delete(schema.workspaces);
+  } finally {
+    await close();
+  }
+}
+
+/** Deletes the account with this email, if there is one, and any workspace it created. */
+export async function deleteUserByEmail(email: string): Promise<void> {
+  const { db, close } = connect(required("DATABASE_URL"), { max: 1 });
+  let userId: string | undefined;
+  try {
+    const [user] = await db
+      .select({ id: schema.users.id })
+      .from(schema.users)
+      .where(eq(schema.users.email, email.toLowerCase()));
+    userId = user?.id;
+    if (userId) await db.delete(schema.workspaces).where(eq(schema.workspaces.createdBy, userId));
+  } finally {
+    await close();
+  }
+  if (userId) await supabaseAdmin().auth.admin.deleteUser(userId);
+}

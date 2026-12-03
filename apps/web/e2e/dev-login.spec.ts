@@ -15,7 +15,7 @@ test("dev login signs in as a local user in one click", async ({ page, account }
   await expect(page.getByTestId("signed-in-as")).toContainText(account.fullName);
 });
 
-test("a production build hides dev login", async ({ page }) => {
+test("a production build hides dev login", async ({ page, account: _ }) => {
   test.skip(!production, "run with CI=1 to test the production build");
   await page.goto("/sign-in");
   await expect(page.getByRole("heading", { name: "Sign in to Leadline" })).toBeVisible();
