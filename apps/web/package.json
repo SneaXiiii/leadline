@@ -22,7 +22,12 @@
     "@supabase/supabase-js": "2.120.0",
     "react-hook-form": "7.92.0",
     "server-only": "0.0.1",
-    "zod": "4.6.7"
+    "zod": "4.6.7",
+    "@tanstack/react-query": "5.108.4",
+    "@trpc/client": "11.36.2",
+    "@trpc/server": "11.36.2",
+    "@trpc/tanstack-react-query": "11.36.2",
+    "superjson": "2.2.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

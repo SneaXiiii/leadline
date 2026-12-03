@@ -39,10 +39,11 @@ test("form errors are shown next to the fields", async ({ page, account: _ }) =>
 });
 
 test("after signing in, you land on the page you asked for", async ({ page, account }) => {
-  await page.goto("/welcome");
-  await expect(page).toHaveURL(/\/sign-in\?next=%2Fwelcome$/);
+  await page.goto("/team");
+  await expect(page).toHaveURL(/\/sign-in\?next=%2Fteam$/);
   await page.getByLabel("Email").fill(account.email);
   await page.getByLabel("Password").fill(account.password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page).toHaveURL(/\/welcome$/);
+  await expect(page).toHaveURL(/\/team$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Team" })).toBeVisible();
 });

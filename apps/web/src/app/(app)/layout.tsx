@@ -15,6 +15,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           </Link>
           <nav aria-label="Main" className="flex flex-1 gap-4 text-sm">
             <Link href="/">Dashboard</Link>
+            <Link href="/team">Team</Link>
           </nav>
           <div className="flex items-center gap-3 text-sm">
             <span data-testid="signed-in-as">
