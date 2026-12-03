@@ -1,7 +1,7 @@
-import { recreateDatabase } from "@leadline/db";
-import { serverDatabaseUrl, TEST_DATABASE_NAME } from "./database.ts";
+import { runMigrations } from "@leadline/db";
+import { testDatabaseUrl } from "./database.ts";
 
-/** Runs once before the integration tests: rebuilds the test database from the migrations. */
+/** Runs once before the integration tests: applies any migrations not yet applied. */
 export default async function setup(): Promise<void> {
-  await recreateDatabase(serverDatabaseUrl(), TEST_DATABASE_NAME);
+  await runMigrations(testDatabaseUrl());
 }

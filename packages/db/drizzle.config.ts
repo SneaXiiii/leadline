@@ -13,5 +13,7 @@ export default defineConfig({
   dbCredentials: { url: process.env.DATABASE_URL ?? "" },
   casing: "snake_case",
   strict: true,
+  // auth.* belongs to Supabase; only public is managed here.
+  schemaFilter: ["public"],
   verbose: true,
 });
