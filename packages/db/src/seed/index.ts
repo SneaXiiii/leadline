@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { eq, inArray } from "drizzle-orm";
 import { connect } from "../client.ts";
+import { createWorkspaceDefaults } from "../defaults.ts";
 import { auditLog, memberships, users, workspaces, type MembershipRole } from "../schema.ts";
 
 /** The demo password for every seeded user. Listed in docs/runbooks/demo.md. Local only. */
@@ -104,6 +105,7 @@ export async function seed(options: SeedOptions): Promise<void> {
         createdBy: first.id,
         updatedBy: first.id,
       });
+      await createWorkspaceDefaults(tx, SEED_WORKSPACE.id, first.id);
       await tx.insert(auditLog).values({
         workspaceId: SEED_WORKSPACE.id,
         actorId: first.id,

@@ -10,14 +10,32 @@ export const ACTIONS = [
   "invitations.read",
   "invitations.revoke",
   "audit.read",
+  "records.read",
+  "records.create",
+  "records.update",
+  "records.archive",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
 /** Which role may do what. The only place this is decided; RLS policies mirror it. */
 const GRANTS: Record<MembershipRole, ReadonlySet<Action>> = {
   admin: new Set(ACTIONS),
-  manager: new Set(["workspace.read", "members.read", "audit.read"]),
-  member: new Set(["workspace.read", "members.read"]),
+  manager: new Set([
+    "workspace.read",
+    "members.read",
+    "audit.read",
+    "records.read",
+    "records.create",
+    "records.update",
+    "records.archive",
+  ]),
+  member: new Set([
+    "workspace.read",
+    "members.read",
+    "records.read",
+    "records.create",
+    "records.update",
+  ]),
 };
 
 export function can(role: MembershipRole, action: Action): boolean {

@@ -49,3 +49,4 @@ export {
   type EmailFields,
   type PhoneFields,
 } from "./normalize/record-fields.ts";
+export * from "./records/index.ts";

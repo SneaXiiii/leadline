@@ -1,4 +1,4 @@
-import { schema, type Db } from "@leadline/db";
+import { createWorkspaceDefaults, schema, type Db } from "@leadline/db";
 import { sql } from "drizzle-orm";
 import { recordAudit } from "../audit/record.ts";
 import { ConflictError } from "../errors.ts";
@@ -46,6 +46,7 @@ export async function setUpFirstWorkspace(
         .values({ name: data.workspaceName, createdBy: userId, updatedBy: userId })
         .returning({ id: workspaces.id });
       if (!workspace) throw new Error("workspace insert returned nothing");
+      await createWorkspaceDefaults(tx, workspace.id, userId);
       const [membership] = await tx
         .insert(memberships)
         .values({

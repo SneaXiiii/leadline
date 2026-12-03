@@ -2,4 +2,5 @@
 // components: nothing here touches the database or Node-only modules.
 export * from "./auth.ts";
 export * from "./members.ts";
+export * from "./records.ts";
 export * from "./workspaces.ts";

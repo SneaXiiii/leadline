@@ -1,0 +1,213 @@
+import { schema, withUser, type Db, type Transaction } from "@leadline/db";
+import { eq, sql } from "drizzle-orm";
+import type { PgTable } from "drizzle-orm/pg-core";
+import { recordAudit } from "../audit/record.ts";
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors.ts";
+import { parseCountry } from "../normalize/contact-points.ts";
+import type { Member } from "../workspaces/membership.ts";
+
+type AnyTable = PgTable;
+
+/** Columns that aren't the record's content, so they stay out of audit values. */
+const BOOKKEEPING = new Set([
+  "id",
+  "workspaceId",
+  "createdAt",
+  "updatedAt",
+  "createdBy",
+  "updatedBy",
+  "version",
+  "archivedAt",
+]);
+
+/** A row's content, as stored in the audit log. */
+export function auditValues(row: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(row).filter(([key]) => !BOOKKEEPING.has(key)));
+}
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+
+/** The fields of `patch` that differ from `before`, as old and new values. Null if none. */
+export function changedValues(
+  before: Record<string, unknown>,
+  patch: Record<string, unknown>,
+): { oldValues: Record<string, unknown>; newValues: Record<string, unknown> } | null {
+  const keys = Object.keys(patch).filter((k) => !BOOKKEEPING.has(k) && !same(before[k], patch[k]));
+  if (keys.length === 0) return null;
+  return {
+    oldValues: Object.fromEntries(keys.map((k) => [k, before[k] ?? null])),
+    newValues: Object.fromEntries(keys.map((k) => [k, patch[k] ?? null])),
+  };
+}
+
+/** Refuses an edit made against an older copy of the record. */
+export function assertVersion(current: number, expected: number | undefined): void {
+  if (expected !== undefined && expected !== current) {
+    throw new ConflictError("Someone else changed this first. Reload to see their changes.");
+  }
+}
+
+export function found<T>(row: T | undefined, what: string): T {
+  if (!row) throw new NotFoundError(`That ${what} wasn't found.`);
+  return row;
+}
+
+/** A country from a form ("PK", "Pakistan"), or a validation error. Blank stays null. */
+export function countryCode(value: string | null | undefined, field: string): string | null {
+  if (!value) return null;
+  const code = parseCountry(value);
+  if (!code) {
+    throw new ValidationError("Some fields need fixing.", [
+      { path: field, message: "Use a country name or 2-letter code." },
+    ]);
+  }
+  return code;
+}
+
+export async function workspaceCountry(tx: Transaction, workspaceId: string): Promise<string> {
+  const [row] = await tx
+    .select({ country: schema.workspaces.defaultCountry })
+    .from(schema.workspaces)
+    .where(eq(schema.workspaces.id, workspaceId));
+  return row?.country ?? "PK";
+}
+
+const CONSTRAINT_MESSAGES: Record<string, string> = {
+  contacts_has_a_name: "Enter a first or last name.",
+  leads_has_a_name: "Enter a name or a company.",
+  cases_is_about_someone: "Choose the contact or company this case is about.",
+  deals_stage_in_pipeline_fk: "That stage isn't in the deal's pipeline.",
+  deals_amount_not_negative: "Amounts can't be negative.",
+};
+
+/**
+ * Turns a database refusal into an error a person can act on. Constraints are the last line of
+ * defense, so these are rare; the message says what to fix without exposing internals.
+ */
+export function translateDbError(error: unknown): unknown {
+  const cause = error instanceof Error && error.cause !== undefined ? error.cause : error;
+  const { code, constraint_name: constraint } = (cause ?? {}) as {
+    code?: string;
+    constraint_name?: string;
+  };
+  const message = (constraint && CONSTRAINT_MESSAGES[constraint]) ?? undefined;
+  switch (code) {
+    case "23514": // check_violation
+    case "23502": // not_null_violation
+      return new ValidationError(message ?? "Some fields need fixing.");
+    case "23503": // foreign_key_violation
+      return new ValidationError(message ?? "A linked record doesn't exist in this workspace.");
+    case "23505": // unique_violation
+      return new ConflictError(message ?? "That already exists.");
+    case "42501": // insufficient_privilege, including row-level security refusals
+      return new ForbiddenError();
+    default:
+      return error;
+  }
+}
+
+/** Runs record work as the actor (row-level security applies) and translates DB refusals. */
+export async function asActor<T>(
+  db: Db,
+  actor: Member,
+  work: (tx: Transaction) => Promise<T>,
+): Promise<T> {
+  try {
+    return await withUser(db, actor.userId, work);
+  } catch (error) {
+    throw translateDbError(error);
+  }
+}
+
+/** Standard columns for a new row written by `actor`. */
+export function created(actor: Member) {
+  return { workspaceId: actor.workspaceId, createdBy: actor.userId, updatedBy: actor.userId };
+}
+
+/**
+ * Saves the fields of `patch` that changed, bumps the version and audits old and new values.
+ * Call with the row already locked (SELECT ... FOR UPDATE) as `before`.
+ */
+export async function saveChanges<Row extends { id: string; version: number }>(
+  tx: Transaction,
+  actor: Member,
+  entityType: string,
+  before: Row,
+  patch: Record<string, unknown>,
+  write: (set: Record<string, unknown>) => Promise<Row[]>,
+): Promise<Row> {
+  const diff = changedValues(before, patch);
+  if (!diff) return before;
+  const [row] = await write({ ...patch, updatedBy: actor.userId, version: before.version + 1 });
+  await recordAudit(tx, {
+    workspaceId: actor.workspaceId,
+    actorId: actor.userId,
+    action: `${entityType}.updated`,
+    entityType,
+    entityId: before.id,
+    ...diff,
+  });
+  return found(row, entityType);
+}
+
+/** Archives (soft-deletes) a locked row and audits it. */
+export async function archiveRow(
+  tx: Transaction,
+  actor: Member,
+  entityType: string,
+  before: { id: string; version: number },
+  write: (set: { archivedAt: Date; updatedBy: string; version: number }) => Promise<unknown>,
+): Promise<void> {
+  const archivedAt = new Date();
+  await write({ archivedAt, updatedBy: actor.userId, version: before.version + 1 });
+  await recordAudit(tx, {
+    workspaceId: actor.workspaceId,
+    actorId: actor.userId,
+    action: `${entityType}.archived`,
+    entityType,
+    entityId: before.id,
+    oldValues: { archivedAt: null },
+    newValues: { archivedAt: archivedAt.toISOString() },
+  });
+}
+
+/** Audits a newly created row. */
+export async function auditCreated(
+  tx: Transaction,
+  actor: Member,
+  entityType: string,
+  row: { id: string } & Record<string, unknown>,
+): Promise<void> {
+  await recordAudit(tx, {
+    workspaceId: actor.workspaceId,
+    actorId: actor.userId,
+    action: `${entityType}.created`,
+    entityType,
+    entityId: row.id,
+    newValues: auditValues(row),
+  });
+}
+
+/** True if an active (not archived) row with this id exists in the actor's workspace. */
+export async function isActive(tx: Transaction, table: AnyTable, id: string): Promise<boolean> {
+  const rows = await tx.execute(
+    sql`select 1 from ${table} where id = ${id} and archived_at is null limit 1`,
+  );
+  return rows.length > 0;
+}
+
+/** Refuses a link to a record that doesn't exist, is archived, or is in another workspace. */
+export async function assertLinkable(
+  tx: Transaction,
+  table: AnyTable,
+  id: string | null | undefined,
+  field: string,
+  what: string,
+): Promise<void> {
+  if (!id) return;
+  if (!(await isActive(tx, table, id))) {
+    throw new ValidationError("Some fields need fixing.", [
+      { path: field, message: `That ${what} doesn't exist or was archived.` },
+    ]);
+  }
+}
