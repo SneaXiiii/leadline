@@ -29,8 +29,15 @@ production build (29 tests, desktop and 360 px, axe on every screen). The gate's
 - **WSL2:** the plan says to run inside WSL2 on Windows. This machine has no Linux distro, and
   everything (Docker, Supabase CLI, tests) runs natively on Windows without problems so far.
 
-**Next:** Stage 2 (core records). Its kickoff asks for the schema to be posted for review before
-writing migrations.
+**Stage 2: 3 of 10 tasks done** on branch `feat/phase1-stage-2` (draft PR #3, stacked on #2):
+2.1 schema + RLS, 2.2 phone/email normalization, 2.3 record services with audit. `pnpm check`
+is green (109 unit, 60 integration tests); `pnpm test:e2e` green (29).
+
+**Next:** 2.4, list views (virtualized table, server-side cursor paging, search, filters, sort,
+column picker, filters in the URL; E2E on 5,000 seeded contacts, filtering under 1 second). It
+needs a bulk seed of 5,000 contacts (add it to the seed as an option, faker with a fixed seed) and
+TanStack Table + TanStack Virtual in apps/web. Then 2.5 to 2.10 in order. No UI exists yet for
+Stage 2 records: the services in packages/core/src/records are ready for tRPC routers.
 
 ## Decisions made along the way
 
@@ -72,6 +79,19 @@ writing migrations.
   email; they see the invitation on /welcome after signing in.
 - **Seed:** fixed ids, password `leadline-demo` for every seeded user, created through the
   Supabase admin API. Logins are in `docs/runbooks/demo.md`.
+- **Archived rows are hidden by services, not RLS.** RLS on records is about the workspace only;
+  every read uses `notArchived()` from `@leadline/db`. Filtering archived rows in an RLS SELECT
+  policy makes Postgres refuse the UPDATE that archives a row.
+- **Record services** (`packages/core/src/records`): parse with the shared Zod schema, check the
+  permission, run as the actor (`asActor`), lock the row before updating, audit only changed
+  fields, bump `version` (optional expected-version check), translate database refusals into
+  `ValidationError`/`ConflictError`. Update schemas must not carry `.default()`s (Zod 4 keeps
+  defaults through `.partial()`, which would blank unsent fields).
+- **Archiving** is for admins and managers; members create and update. Easy to change in
+  `permissions.ts` if the team wants otherwise.
+- **Workspace defaults:** every new workspace gets a Sales pipeline (New, Qualified, Proposal,
+  Negotiation, Won, Lost), case statuses (Open, Waiting on customer, Resolved) and priorities (Low,
+  Normal, High, Urgent); `default_country` is `PK`.
 - **Local Supabase config:** `site_url` is `http://localhost:3000` (cookies are per host), and
   the local rate limits are raised so repeated E2E runs aren't throttled.
 - **Package boundaries** are dependency-cruiser rules in `.dependency-cruiser.cjs`, with a unit
@@ -79,6 +99,10 @@ writing migrations.
 - **Supabase's own SQL seed is off** (`supabase/config.toml`); seeding is task 1.7.
 
 ## Log
+
+### Dec 4, 2026 (Stage 2, part 1)
+
+- Posted the Stage 2 schema, then built 2.1 to 2.3 on `feat/phase1-stage-2`.
 
 ### Dec 4, 2026 (Stage 1)
 
