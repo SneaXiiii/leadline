@@ -21,6 +21,8 @@ export interface ListDefinition {
   noun: [string, string];
   columns: ColumnDef[];
   defaultColumns: string[];
+  /** The server's default sort for this list (packages/core/src/lists/config.ts). */
+  defaultSort: { field: string; dir: "asc" | "desc" };
 }
 
 /** A cell value as text: strings and numbers as they are, dates as ISO, anything else blank. */
@@ -57,6 +59,7 @@ const phoneFlag = (row: ListRow) => (row.phoneInvalid === true ? "needs checking
 export const LIST_DEFINITIONS: Record<ListType, ListDefinition> = {
   contact: {
     type: "contact",
+    defaultSort: { field: "name", dir: "asc" },
     title: "Contacts",
     noun: ["contact", "contacts"],
     columns: [
@@ -73,6 +76,7 @@ export const LIST_DEFINITIONS: Record<ListType, ListDefinition> = {
   },
   account: {
     type: "account",
+    defaultSort: { field: "name", dir: "asc" },
     title: "Companies",
     noun: ["company", "companies"],
     columns: [
@@ -88,6 +92,7 @@ export const LIST_DEFINITIONS: Record<ListType, ListDefinition> = {
   },
   lead: {
     type: "lead",
+    defaultSort: { field: "created", dir: "desc" },
     title: "Leads",
     noun: ["lead", "leads"],
     columns: [
@@ -103,6 +108,7 @@ export const LIST_DEFINITIONS: Record<ListType, ListDefinition> = {
   },
   deal: {
     type: "deal",
+    defaultSort: { field: "created", dir: "desc" },
     title: "Deals",
     noun: ["deal", "deals"],
     columns: [
@@ -118,6 +124,7 @@ export const LIST_DEFINITIONS: Record<ListType, ListDefinition> = {
   },
   case: {
     type: "case",
+    defaultSort: { field: "created", dir: "desc" },
     title: "Cases",
     noun: ["case", "cases"],
     columns: [

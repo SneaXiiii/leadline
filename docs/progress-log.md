@@ -29,11 +29,18 @@ production build (29 tests, desktop and 360 px, axe on every screen). The gate's
 - **WSL2:** the plan says to run inside WSL2 on Windows. This machine has no Linux distro, and
   everything (Docker, Supabase CLI, tests) runs natively on Windows without problems so far.
 
-**Stage 2: 3 of 10 tasks done** on branch `feat/phase1-stage-2` (draft PR #3, stacked on #2):
-2.1 schema + RLS, 2.2 phone/email normalization, 2.3 record services with audit. `pnpm check`
-is green (109 unit, 60 integration tests); `pnpm test:e2e` green (29).
+**Stage 2: 4 of 10 tasks done** on branch `feat/phase1-stage-2` (draft PR #3, stacked on #2):
+2.1 schema + RLS, 2.2 phone/email normalization, 2.3 record services with audit, 2.4 list views.
+`pnpm check` is green (113 unit, 67 integration tests); `pnpm test:e2e` green against both the dev
+server and the production build (39 tests).
 
-**In progress: 2.4, list views** (committed as `wip(2.4)`, not ticked yet). Built so far:
+**Paused here at the owner's request** (Dec 4, 2026), at a clean point: 2.4 is done, committed and
+pushed; nothing is half-built. **Next:** 2.5 (saved views: name the current list URL state per user,
+reopen it; the list state is already a query string from `writeListState`, so a `saved_views`
+table with `user_id`, `record_type`, `name`, `query` plus a menu on the list toolbar is enough),
+then 2.6 to 2.10 in order.
+
+**2.4, list views (done):**
 
 - The seed loads fictional records with faker (fixed seed, fixed reference date, deterministic
   UUIDv7 ids): 200 companies, 5,000 contacts, 300 leads, 120 deals, 60 cases
@@ -46,13 +53,15 @@ is green (109 unit, 60 integration tests); `pnpm test:e2e` green (29).
 - UI: `apps/web/src/components/record-list` (TanStack Table v9 with column visibility, TanStack
   Virtual rows, infinite query, search box, filter and column menus, sortable headers; all state in
   the URL: `?q=…&stage=…&sort=name.asc&cols=…`) and pages /contacts, /companies, /leads, /deals,
-  /cases with nav links. `pnpm check` green (113 unit, 67 integration).
-
-**Left for 2.4:** open the pages in a browser and fix what's off; write `e2e/lists.spec.ts` on
-the 5,000 seeded contacts: the count shows 5,000; search and a stage filter each update the list in
-under 1 second; filters land in the URL and survive a reload; the column picker hides a column;
-scrolling loads more while the DOM holds only a window of rows; axe passes at desktop and 360 px.
-Then tick 2.4 and go on with 2.5 to 2.10.
+  /cases with nav links.
+- URL updates use `window.history.replaceState` (Next keeps `useSearchParams` in sync) plus
+  `useOptimistic`, so a filter change runs only the list query, not a server re-render of the page.
+  With `router.replace` a filter took about 1.4 s in dev; now well under the 1 s budget.
+- Filter and column menus are native `<details>` that also close on Escape or an outside click.
+- `e2e/lists.spec.ts` (desktop and 360 px): 5,000 contacts listed with only a window of rows in
+  the page; a stage filter and a search each respond in under 1 s; the view survives a reload from
+  the URL; header sorting with `aria-sort`; the column picker; scrolling loads further pages; every
+  record list loads with its seeded count; axe passes.
 
 **Gotcha:** writing files through bash heredocs or inline node scripts sometimes collapses double
 backslashes. Write code that contains backslashes with the editor tools, then grep to check.

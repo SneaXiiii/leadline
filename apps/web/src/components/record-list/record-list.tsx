@@ -14,8 +14,17 @@ import {
   type Updater,
 } from "@tanstack/react-table";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useOptimistic,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { useTRPC } from "@/trpc/client.tsx";
 import { LIST_DEFINITIONS, type ListDefinition, type ListRow } from "./definitions.ts";
 import { readListState, writeListState, type ListState } from "./url-state.ts";
@@ -55,16 +64,23 @@ const COLUMNS = Object.fromEntries(
 
 /** Keeps the list's state in the URL, so views can be bookmarked, shared and saved. */
 function useListState(): [ListState, (next: ListState) => void] {
-  const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const state = useMemo(() => readListState(new URLSearchParams(params.toString())), [params]);
+  const urlState = useMemo(() => readListState(new URLSearchParams(params.toString())), [params]);
+  // Show a change at once; useSearchParams catches up in a transition.
+  const [state, setOptimistic] = useOptimistic(urlState);
+  const [, startTransition] = useTransition();
   const setState = useCallback(
     (next: ListState) => {
-      const query = writeListState(next);
-      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+      startTransition(() => {
+        setOptimistic(next);
+        const query = writeListState(next);
+        // The History API updates the URL without re-rendering the page on the server
+        // (Next.js keeps useSearchParams in sync), so only the list query runs.
+        window.history.replaceState(null, "", query ? `${pathname}?${query}` : pathname);
+      });
     },
-    [router, pathname],
+    [pathname, setOptimistic],
   );
   return [state, setState];
 }
@@ -193,9 +209,10 @@ function VirtualTable({
   const paddingTop = items[0]?.start ?? 0;
   const paddingBottom = virtualizer.getTotalSize() - (items.at(-1)?.end ?? 0);
 
+  // Without a sort in the URL the server uses the list's default; show and toggle that one.
+  const activeSort = state.sort ?? definition.defaultSort;
   const sortBy = (field: string) => {
-    const current = state.sort;
-    const dir = current?.field === field && current.dir === "asc" ? "desc" : "asc";
+    const dir = activeSort.field === field && activeSort.dir === "asc" ? "desc" : "asc";
     setState({ ...state, sort: { field, dir } });
   };
 
@@ -214,7 +231,7 @@ function VirtualTable({
           <tr aria-rowindex={1}>
             {visibleColumns.map((column) => {
               const def = definition.columns.find((c) => c.id === column.id);
-              const sorted = def?.sort && state.sort?.field === def.sort ? state.sort.dir : null;
+              const sorted = def?.sort && activeSort.field === def.sort ? activeSort.dir : null;
               return (
                 <th
                   key={column.id}
@@ -395,8 +412,28 @@ function Menu({
   count?: number;
   children: React.ReactNode;
 }) {
+  const ref = useRef<HTMLDetailsElement>(null);
+  // Close on Escape or a click elsewhere, so an open menu never covers the page.
+  useEffect(() => {
+    const close = (event: Event) => {
+      const menu = ref.current;
+      if (!menu?.open) return;
+      const outside = event instanceof MouseEvent && !menu.contains(event.target as Node);
+      const escape = event instanceof KeyboardEvent && event.key === "Escape";
+      if (outside || escape) {
+        menu.open = false;
+        if (escape) menu.querySelector("summary")?.focus();
+      }
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, []);
   return (
-    <details className="relative">
+    <details ref={ref} className="relative">
       <summary className="inline-flex h-9 cursor-pointer list-none items-center gap-1 rounded-md border px-3 text-sm font-medium hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none">
         {label}
         {count > 0 ? (
