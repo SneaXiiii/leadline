@@ -12,10 +12,10 @@ Rules for working through this plan are in `CLAUDE.md`. Task IDs (`2.4`) go in b
 ## Before you start (one-time, by a person)
 
 - [ ] Install Node.js 26 LTS, pnpm, Git, and Docker Desktop (on Windows, use WSL2 and run everything inside it).
-- [ ] Install the Supabase CLI.
-- [ ] Create an empty GitHub repository and clone it.
-- [ ] Copy `CLAUDE.md` to the repo root and this file to `docs/PLAN.md`, then commit.
-- [ ] Start Claude Code in the repo and paste the Stage 0 prompt below.
+- [x] Install the Supabase CLI.
+- [x] Create an empty GitHub repository and clone it.
+- [x] Copy `CLAUDE.md` to the repo root and this file to `docs/PLAN.md`, then commit.
+- [x] Start Claude Code in the repo and paste the Stage 0 prompt below.
 
 ---
 
@@ -38,14 +38,14 @@ Rules for working through this plan are in `CLAUDE.md`. Task IDs (`2.4`) go in b
 | [x] 0.7  | Playwright + axe-core setup                                                                                                       | Sample end-to-end test opens the home page and passes axe                     |
 | [x] 0.8  | ESLint, Prettier, dependency-cruiser boundary rules, lefthook pre-commit; `pnpm check` runs lint + typecheck + unit + integration | A deliberate `import "next/server"` inside `packages/core` fails `pnpm check` |
 | [x] 0.9  | pino logger with redaction; typed `AppError` classes and one error mapper                                                         | Unit test: a phone number in a log line is redacted                           |
-| [ ] 0.10 | GitHub Actions: on every pull request run `pnpm check` and `pnpm test:e2e` against a Supabase local stack in CI                   | A pull request shows green checks                                             |
+| [x] 0.10 | GitHub Actions: on every pull request run `pnpm check` and `pnpm test:e2e` against a Supabase local stack in CI                   | A pull request shows green checks                                             |
 
 **Not in this stage:** any business tables or screens.
 
 **Gate**
 
-- [ ] Fresh clone → `pnpm install`, `pnpm db:start`, `pnpm db:reset`, `pnpm dev` works by following the README alone.
-- [ ] `pnpm check` and `pnpm test:e2e` are green locally and in CI.
+- [x] Fresh clone → `pnpm install`, `pnpm db:start`, `pnpm db:reset`, `pnpm dev` works by following the README alone.
+- [x] `pnpm check` and `pnpm test:e2e` are green locally and in CI.
 
 ---
 
