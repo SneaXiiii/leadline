@@ -16,3 +16,4 @@ minimumReleaseAgeExclude:
   - "@trpc/client@11.36.2"
   - "@trpc/server@11.36.2"
   - "@trpc/tanstack-react-query@11.36.2"
+  - libphonenumber-js@1.13.18

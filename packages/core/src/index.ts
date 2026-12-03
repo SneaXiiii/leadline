@@ -35,3 +35,17 @@ export {
   type TeamMember,
 } from "./members/team.ts";
 export { ACTIONS, assertCan, can, type Action } from "./permissions/permissions.ts";
+export {
+  cleanEmail,
+  cleanPhone,
+  countryOptions,
+  parseCountry,
+  type Cleaned,
+  type PhoneContext,
+} from "./normalize/contact-points.ts";
+export {
+  emailFields,
+  phoneFields,
+  type EmailFields,
+  type PhoneFields,
+} from "./normalize/record-fields.ts";
