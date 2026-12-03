@@ -2,10 +2,10 @@ import { schema, withUser, type Db, type MembershipRole } from "@leadline/db";
 import { and, asc, eq, gt, isNull, lte, sql } from "drizzle-orm";
 import { recordAudit } from "../audit/record.ts";
 import { ConflictError, NotFoundError } from "../errors.ts";
+import { assertCan } from "../permissions/permissions.ts";
 import type { AuthAdmin } from "../providers/auth-admin.ts";
 import { changeRoleInput, inviteInput, revokeInvitationInput } from "../schemas/members.ts";
 import type { Member } from "../workspaces/membership.ts";
-import { requireAdmin } from "./actor.ts";
 
 const { invitations, memberships, users } = schema;
 
@@ -22,6 +22,7 @@ export interface TeamMember {
 
 /** Everyone in the actor's workspace. */
 export async function listTeam(db: Db, actor: Member): Promise<TeamMember[]> {
+  assertCan(actor, "members.read");
   return withUser(db, actor.userId, (tx) =>
     tx
       .select({
@@ -51,7 +52,7 @@ export async function listInvitations(
   actor: Member,
   now = new Date(),
 ): Promise<OpenInvitation[]> {
-  requireAdmin(actor);
+  assertCan(actor, "invitations.read");
   return withUser(db, actor.userId, (tx) =>
     tx
       .select({
@@ -84,7 +85,7 @@ export async function inviteMember(
   input: unknown,
   options: { redirectTo: string; now?: Date },
 ): Promise<{ emailed: boolean }> {
-  requireAdmin(actor);
+  assertCan(actor, "members.invite");
   const { email, role } = inviteInput.parse(input);
   const now = options.now ?? new Date();
 
@@ -147,7 +148,7 @@ export async function inviteMember(
 
 /** Changes a member's role. The workspace always keeps at least one admin. */
 export async function changeRole(db: Db, actor: Member, input: unknown): Promise<void> {
-  requireAdmin(actor);
+  assertCan(actor, "members.change_role");
   const { membershipId, role } = changeRoleInput.parse(input);
 
   await withUser(db, actor.userId, async (tx) => {
@@ -189,7 +190,7 @@ export async function changeRole(db: Db, actor: Member, input: unknown): Promise
 
 /** Withdraws an open invitation. */
 export async function revokeInvitation(db: Db, actor: Member, input: unknown): Promise<void> {
-  requireAdmin(actor);
+  assertCan(actor, "invitations.revoke");
   const { invitationId } = revokeInvitationInput.parse(input);
   await withUser(db, actor.userId, async (tx) => {
     const [revoked] = await tx

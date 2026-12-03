@@ -8,20 +8,29 @@ import {
 } from "@leadline/core";
 import { changeRoleInput, inviteInput, revokeInvitationInput } from "@leadline/core/schemas";
 import { supabaseAuthAdmin } from "@/lib/auth-admin.ts";
-import { memberProcedure, router } from "../init.ts";
+import { procedure, router } from "../init.ts";
 
 export const membersRouter = router({
-  list: memberProcedure.query(({ ctx }) => listTeam(ctx.db, ctx.member)),
-  invitations: memberProcedure.query(({ ctx }) => listInvitations(ctx.db, ctx.member)),
-  invite: memberProcedure.input(inviteInput).mutation(({ ctx, input }) =>
-    inviteMember(ctx.db, supabaseAuthAdmin(), ctx.member, input, {
-      redirectTo: `${ctx.origin}/welcome`,
-    }),
-  ),
-  changeRole: memberProcedure
+  list: procedure
+    .meta({ permission: "members.read" })
+    .query(({ ctx }) => listTeam(ctx.db, ctx.member)),
+  invitations: procedure
+    .meta({ permission: "invitations.read" })
+    .query(({ ctx }) => listInvitations(ctx.db, ctx.member)),
+  invite: procedure
+    .meta({ permission: "members.invite" })
+    .input(inviteInput)
+    .mutation(({ ctx, input }) =>
+      inviteMember(ctx.db, supabaseAuthAdmin(), ctx.member, input, {
+        redirectTo: `${ctx.origin}/welcome`,
+      }),
+    ),
+  changeRole: procedure
+    .meta({ permission: "members.change_role" })
     .input(changeRoleInput)
     .mutation(({ ctx, input }) => changeRole(ctx.db, ctx.member, input)),
-  revokeInvitation: memberProcedure
+  revokeInvitation: procedure
+    .meta({ permission: "invitations.revoke" })
     .input(revokeInvitationInput)
     .mutation(({ ctx, input }) => revokeInvitation(ctx.db, ctx.member, input)),
 });

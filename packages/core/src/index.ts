@@ -34,3 +34,4 @@ export {
   type OpenInvitation,
   type TeamMember,
 } from "./members/team.ts";
+export { ACTIONS, assertCan, can, type Action } from "./permissions/permissions.ts";
