@@ -15,7 +15,7 @@
     "test": "vitest run --project unit",
     "test:int": "vitest run --project integration",
     "test:e2e": "pnpm --filter @leadline/web test:e2e",
-    "check": "pnpm lint && pnpm deps && pnpm format:check && pnpm typecheck && pnpm test && pnpm test:int",
+    "check": "pnpm typecheck && pnpm lint && pnpm deps && pnpm format:check && pnpm test && pnpm test:int",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:start": "supabase start",
