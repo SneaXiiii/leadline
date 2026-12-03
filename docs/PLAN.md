@@ -65,7 +65,7 @@ Rules for working through this plan are in `CLAUDE.md`. Task IDs (`2.4`) go in b
 | [x] 1.4 | First-run setup: create a workspace and the first admin                                                                                | E2E: fresh DB → setup → admin lands on an empty dashboard |
 | [x] 1.5 | Invite teammates by email (local Supabase mail viewer shows the invite) and set their role                                             | E2E: admin invites, invitee accepts, sees the workspace   |
 | [x] 1.6 | Permission service in `core` (role → allowed actions); tRPC middleware that checks it on every procedure                               | Integration: a member is refused on admin-only procedures |
-| [ ] 1.7 | Seed script: one workspace, 4 users (1 admin, 1 manager, 2 members) with fixed passwords listed in `docs/runbooks/demo.md`             | `pnpm db:reset` gives a usable workspace                  |
+| [x] 1.7 | Seed script: one workspace, 4 users (1 admin, 1 manager, 2 members) with fixed passwords listed in `docs/runbooks/demo.md`             | `pnpm db:reset` gives a usable workspace                  |
 
 **Not in this stage:** Google/Microsoft sign-in.
 

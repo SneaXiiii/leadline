@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { seed } from "@leadline/db/seed";
 import { expect, test } from "@playwright/test";
 import { deleteAllWorkspaces, deleteUserByEmail } from "../support/accounts.ts";
 import { expectNoA11yViolations } from "../support/axe.ts";
@@ -14,6 +15,12 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   await deleteUserByEmail(email);
+  // Put the demo workspace back for the next run and for local use.
+  await seed({
+    databaseUrl: process.env.DATABASE_URL ?? "",
+    supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
+    supabaseSecretKey: process.env.SUPABASE_SECRET_KEY ?? "",
+  });
 });
 
 test("fresh database: setup creates the workspace and lands the admin on an empty dashboard", async ({
