@@ -71,8 +71,8 @@ Rules for working through this plan are in `CLAUDE.md`. Task IDs (`2.4`) go in b
 
 **Gate**
 
-- [ ] A CI test checks that every table has RLS enabled and at least one policy.
-- [ ] Each role signs in and sees only what it should.
+- [x] A CI test checks that every table has RLS enabled and at least one policy.
+- [x] Each role signs in and sees only what it should.
 
 ---
 

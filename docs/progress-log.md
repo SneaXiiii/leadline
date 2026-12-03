@@ -18,12 +18,10 @@ _Last updated: Dec 4, 2026._
 
 **Stage 0: done**, gate passed (CI green on PR #1, which is open for review).
 
-**Stage 1: 7 of 7 tasks done** on branch `feat/phase1-stage-1` (PR #2, stacked on PR #1).
-`pnpm check` is green (45 unit, 41 integration tests); `pnpm test:e2e` is green against both
-the dev server and the production build (29 tests, desktop and 360 px, axe on every screen).
-The gate's two checks are covered by `rls-coverage.int.test.ts` (every table has RLS enabled,
-forced, and a policy) and `seed-roles.spec.ts` (each seeded role signs in and sees only what
-it should); tick them once CI is green on PR #2.
+**Stage 1: done**, gate passed: CI green on PR #2 (stacked on PR #1). `pnpm check` is green
+(45 unit, 41 integration tests); `pnpm test:e2e` is green against both the dev server and the
+production build (29 tests, desktop and 360 px, axe on every screen). The gate's checks are
+`rls-coverage.int.test.ts` and `seed-roles.spec.ts`.
 
 **Waiting on the owner:**
 
@@ -87,6 +85,7 @@ writing migrations.
 - Installed Node.js 26.14.0 LTS. Pushed Stage 0, opened PR #1; CI passed (3m17s); ticked 0.10
   and the Stage 0 gate.
 - Built Stage 1 tasks 1.1–1.7 on `feat/phase1-stage-1`, one commit per task.
+- CI caught that lint needs Next's generated route types: `pnpm check` now typechecks first.
 - Found and fixed: /sign-in and /setup were prerendered at build time with build-time database
   state (caught by running the E2E suite against the production build).
 
