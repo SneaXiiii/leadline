@@ -1,3 +1,16 @@
 // Domain services, permissions, the activity service, the outbox and provider interfaces.
 // Imports only @leadline/db: never Next.js, React or a module (enforced by dependency-cruiser).
 export { checkEnv, loadServerEnv, serverEnvSchema, type EnvCheck, type ServerEnv } from "./env.ts";
+export {
+  AppError,
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  toErrorResponse,
+  ValidationError,
+  type AppErrorCode,
+  type ErrorResponse,
+  type ValidationIssue,
+} from "./errors.ts";
+export { createLogger, type Logger, type LogLevel } from "./logger.ts";
+export { scrubText } from "./redact.ts";

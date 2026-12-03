@@ -37,7 +37,7 @@ Rules for working through this plan are in `CLAUDE.md`. Task IDs (`2.4`) go in b
 | [x] 0.6  | Vitest unit + integration setup; integration tests run against local Postgres, each inside a rolled-back transaction              | Sample unit and integration tests pass                                        |
 | [x] 0.7  | Playwright + axe-core setup                                                                                                       | Sample end-to-end test opens the home page and passes axe                     |
 | [x] 0.8  | ESLint, Prettier, dependency-cruiser boundary rules, lefthook pre-commit; `pnpm check` runs lint + typecheck + unit + integration | A deliberate `import "next/server"` inside `packages/core` fails `pnpm check` |
-| [ ] 0.9  | pino logger with redaction; typed `AppError` classes and one error mapper                                                         | Unit test: a phone number in a log line is redacted                           |
+| [x] 0.9  | pino logger with redaction; typed `AppError` classes and one error mapper                                                         | Unit test: a phone number in a log line is redacted                           |
 | [ ] 0.10 | GitHub Actions: on every pull request run `pnpm check` and `pnpm test:e2e` against a Supabase local stack in CI                   | A pull request shows green checks                                             |
 
 **Not in this stage:** any business tables or screens.
