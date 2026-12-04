@@ -130,3 +130,12 @@ export {
   type TaskItem,
 } from "./tasks/tasks.ts";
 export { dayBounds, instantToZoned, isTimeZone, zonedToInstant } from "./tasks/zoned-time.ts";
+export {
+  MATCH_END,
+  MATCH_START,
+  searchEverything,
+  searchQuery,
+  type RecordHit,
+  type SearchResults,
+  type TextHit,
+} from "./search/search.ts";

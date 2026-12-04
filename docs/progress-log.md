@@ -68,7 +68,17 @@ violations (`23P01`) map to `ConflictError`, permission `tasks.manage` (everyone
 `timezone` field, `Member.workspaceTimezone`, tRPC `tasks.*`, Tasks section on every detail page,
 `/tasks` page (Due today / Overdue / Upcoming, mine or everyone's), "Tasks" nav link.
 `pnpm check` green (197 unit, 137 integration); E2E 74 passed.
-**Next:** 3.7 (search across contacts, companies, notes and transcripts).
+**Paused mid-3.7** (Dec 4, 2026, owner asked to stop near the usage limit). Committed as
+`wip(3.7)`, `pnpm check` green. Done: migration `0009_stage_3_search_indexes.sql` (trigram GIN
+indexes on contact/company/lead names and contact email; applied locally) and
+`packages/core/src/search/search.ts` (`searchEverything`: names by substring or near-miss via
+`extensions.similarity` / `%`, timeline and transcripts by `websearch_to_tsquery('simple')` with
+`ts_headline` snippets marked by `MATCH_START`/`MATCH_END`, each text hit linked to the record
+it's filed under), exported from `@leadline/core`. **Not yet done / untested:** the integration
+test (acceptance: a word only in a transcript finds its contact), a tRPC `search.all` procedure
+plus permission test, the header search box and `/search` results page, an E2E with axe. Then
+tick 3.7, then 3.8 (home dashboard) and the Stage 3 gate. Run `pnpm db:reset` first on a fresh
+machine (0009 is new).
 
 Note: uploads from E2E runs stay in the local bucket after their workspaces are deleted (the
 database rows go, the objects don't). Harmless locally; `pnpm db:reset` clears storage too.
