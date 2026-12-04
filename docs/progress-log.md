@@ -33,7 +33,7 @@ production build (29 tests, desktop and 360 px, axe on every screen). The gate's
 Dec 4, 2026 at the owner's request (merge commits, in order). Note: the GitHub repo's default
 branch is still the old `feat/stage-0-foundations`; the owner may want it switched to `main`.
 
-**Stage 3: in progress** on branch `feat/phase1-stage-3` (from `main`). **3.1 to 3.8 done**, draft PR #4 (base `main`). 3.1: migrations 0007 and 0008,
+**Stage 3: done**, gate passed, on branch `feat/phase1-stage-3` (from `main`). **3.1 to 3.8 done**, draft PR #4 (base `main`). 3.1: migrations 0007 and 0008,
 `tenancy/timeline-schema.int.test.ts`, runbook `docs/runbooks/timeline-partitions.md`. 3.2:
 `packages/core/src/timeline/log-activity.ts` (`logActivity`, `linksFor`, `writeOutboxEvent`; an
 entry logged on a deal or case is also filed under its contact and company, on a contact under
@@ -87,7 +87,13 @@ run (`seed/tasks.ts`: two in the next few hours, two missed callbacks, one next 
 `ANALYZE` after loading. "Overdue" and similar badges are outlined instead of tinted (the tint
 failed axe colour contrast). `pnpm check` green (200 unit, 149 integration); E2E 84 passed
 against the production build.
-**Next:** the Stage 3 gate.
+**Stage 3 gate passed** (Dec 5, 2026): `e2e/stage-3-gate.spec.ts`, as a member in a fresh
+workspace (rerunnable, leaves the seed alone, like the Stage 2 gate): 5 contacts, 10 calls with
+outcomes, a note each, 3 callbacks, a transcript, the contact found by a word only in the
+transcript, and the dashboard's Recently viewed. `pnpm check` green (200 unit, 149
+integration); E2E 86 passed against the production build. The owner may still want to run the
+day by hand as a seeded user (e.g. `sara@northwind.test`).
+**Next:** Stage 4 (import and export), starting with the fixture files (4.1).
 
 **Gotcha (3.8):** `lists.spec.ts` "respond in under a second" can fail when the whole E2E
 suite runs against `pnpm dev` (the list request goes from ~110 ms to 300–700 ms under parallel

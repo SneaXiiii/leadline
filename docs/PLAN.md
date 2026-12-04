@@ -129,7 +129,7 @@ Rules for working through this plan are in `CLAUDE.md`. Task IDs (`2.4`) go in b
 
 **Gate**
 
-- [ ] A seeded user runs a full "day" by hand: logs 10 calls, adds notes, schedules callbacks, finds a contact by a word in a transcript.
+- [x] A seeded user runs a full "day" by hand: logs 10 calls, adds notes, schedules callbacks, finds a contact by a word in a transcript.
 
 ---
 
