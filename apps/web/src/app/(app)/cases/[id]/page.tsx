@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { loadDetail } from "@/components/record-detail/load.ts";
+import { EditRecord } from "@/components/record-form/edit-record.tsx";
+import { formDefaults } from "@/components/record-form/fields.ts";
 import { DetailPage, Facts, RecordLink, Section } from "@/components/record-detail/parts.tsx";
 import { formatDate } from "@/lib/format.ts";
 
@@ -16,6 +18,15 @@ export default async function CasePage({ params }: PageProps<"/cases/[id]">) {
       type="case"
       title={record.subject}
       subtitle={`${detail.status} · ${detail.priority} priority`}
+      actions={
+        <EditRecord
+          type="case"
+          record={record}
+          name={record.subject}
+          defaults={formDefaults("case", record)}
+          labels={{ accountId: detail.company?.name ?? "", contactId: detail.contact?.name ?? "" }}
+        />
+      }
     >
       <Section title="Details">
         <Facts

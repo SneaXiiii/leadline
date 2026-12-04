@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { loadDetail } from "@/components/record-detail/load.ts";
+import { EditRecord } from "@/components/record-form/edit-record.tsx";
+import { formDefaults } from "@/components/record-form/fields.ts";
+import { AddRelatedButton } from "@/components/record-form/quick-add.tsx";
 import {
   DetailPage,
   Facts,
@@ -23,8 +26,27 @@ export async function generateMetadata({ params }: PageProps<"/contacts/[id]">):
 export default async function ContactPage({ params }: PageProps<"/contacts/[id]">) {
   const { record, company, deals, cases, leads } = await loadDetail("contact", (await params).id);
   const subtitle = [record.title, company?.name].filter(Boolean).join(" at ");
+  const name = nameOf(record);
+  // New deals and cases from here are linked to this contact and their company.
+  const links = {
+    values: { contactId: record.id, ...(company ? { accountId: company.id } : {}) },
+    labels: { contactId: name, ...(company ? { accountId: company.name } : {}) },
+  };
   return (
-    <DetailPage type="contact" title={nameOf(record)} subtitle={subtitle}>
+    <DetailPage
+      type="contact"
+      title={name}
+      subtitle={subtitle}
+      actions={
+        <EditRecord
+          type="contact"
+          record={record}
+          name={name}
+          defaults={formDefaults("contact", record)}
+          labels={{ accountId: company?.name ?? "" }}
+        />
+      }
+    >
       <Section title="Details">
         <Facts
           items={[
@@ -47,8 +69,22 @@ export default async function ContactPage({ params }: PageProps<"/contacts/[id]"
         />
       </Section>
       <div className="grid gap-6">
-        <RelatedDeals deals={deals} />
-        <RelatedCases cases={cases} />
+        <RelatedDeals
+          deals={deals}
+          action={
+            <AddRelatedButton type="deal" prefill={links}>
+              Add a deal
+            </AddRelatedButton>
+          }
+        />
+        <RelatedCases
+          cases={cases}
+          action={
+            <AddRelatedButton type="case" prefill={links}>
+              Add a case
+            </AddRelatedButton>
+          }
+        />
         {leads.length ? (
           <Section title="Came from leads" count={leads.length}>
             <RelatedList

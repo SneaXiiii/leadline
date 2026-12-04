@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { loadDetail } from "@/components/record-detail/load.ts";
+import { EditRecord } from "@/components/record-form/edit-record.tsx";
+import { formDefaults } from "@/components/record-form/fields.ts";
 import { DetailPage, Facts, RecordLink, Section } from "@/components/record-detail/parts.tsx";
 import { formatDate, formatMoney } from "@/lib/format.ts";
 
@@ -15,7 +17,20 @@ export default async function DealPage({ params }: PageProps<"/deals/[id]">) {
     .filter(Boolean)
     .join(" · ");
   return (
-    <DetailPage type="deal" title={record.name} subtitle={subtitle}>
+    <DetailPage
+      type="deal"
+      title={record.name}
+      subtitle={subtitle}
+      actions={
+        <EditRecord
+          type="deal"
+          record={record}
+          name={record.name}
+          defaults={formDefaults("deal", record)}
+          labels={{ accountId: detail.company?.name ?? "", contactId: detail.contact?.name ?? "" }}
+        />
+      }
+    >
       <Section title="Details">
         <Facts
           items={[

@@ -13,11 +13,14 @@ export function DetailPage({
   type,
   title,
   subtitle,
+  actions,
   children,
 }: {
   type: ListType;
   title: string;
   subtitle?: ReactNode;
+  /** Buttons for the record, e.g. Edit. */
+  actions?: ReactNode;
   children: ReactNode;
 }) {
   const list = LIST_DEFINITIONS[type];
@@ -35,9 +38,12 @@ export function DetailPage({
           {title}
         </span>
       </nav>
-      <header className="grid gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight break-words">{title}</h1>
-        {subtitle ? <p className="text-muted-foreground">{subtitle}</p> : null}
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="grid min-w-0 gap-1">
+          <h1 className="text-2xl font-semibold tracking-tight break-words">{title}</h1>
+          {subtitle ? <p className="text-muted-foreground">{subtitle}</p> : null}
+        </div>
+        {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
       </header>
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
         {children}
@@ -50,21 +56,27 @@ export function DetailPage({
 export function Section({
   title,
   count,
+  action,
   children,
 }: {
   title: string;
   count?: number;
+  /** A button beside the heading, e.g. "Add a deal". */
+  action?: ReactNode;
   children: ReactNode;
 }) {
   const id = useId();
   return (
     <section aria-labelledby={id} className="grid gap-3 rounded-xl border p-4">
-      <h2 id={id} className="text-lg font-semibold">
-        {title}
-        {count !== undefined ? (
-          <span className="ml-2 text-sm font-normal text-muted-foreground">{count}</span>
-        ) : null}
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id={id} className="text-lg font-semibold">
+          {title}
+          {count !== undefined ? (
+            <span className="ml-2 text-sm font-normal text-muted-foreground">{count}</span>
+          ) : null}
+        </h2>
+        {action}
+      </div>
       {children}
     </section>
   );
@@ -166,9 +178,15 @@ export function RelatedList({
   );
 }
 
-export function RelatedDeals({ deals }: { deals: Related<DealSummary> }) {
+export function RelatedDeals({
+  deals,
+  action,
+}: {
+  deals: Related<DealSummary>;
+  action?: ReactNode;
+}) {
   return (
-    <Section title="Deals" count={deals.total}>
+    <Section title="Deals" count={deals.total} action={action}>
       <RelatedList
         type="deal"
         total={deals.total}
@@ -187,9 +205,15 @@ export function RelatedDeals({ deals }: { deals: Related<DealSummary> }) {
   );
 }
 
-export function RelatedCases({ cases }: { cases: Related<CaseSummary> }) {
+export function RelatedCases({
+  cases,
+  action,
+}: {
+  cases: Related<CaseSummary>;
+  action?: ReactNode;
+}) {
   return (
-    <Section title="Cases" count={cases.total}>
+    <Section title="Cases" count={cases.total} action={action}>
       <RelatedList
         type="case"
         total={cases.total}

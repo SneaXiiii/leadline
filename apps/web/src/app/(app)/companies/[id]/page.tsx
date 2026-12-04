@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { loadDetail } from "@/components/record-detail/load.ts";
+import { EditRecord } from "@/components/record-form/edit-record.tsx";
+import { formDefaults } from "@/components/record-form/fields.ts";
+import { AddRelatedButton } from "@/components/record-form/quick-add.tsx";
 import {
   DetailPage,
   Facts,
@@ -23,8 +26,22 @@ export default async function CompanyPage({ params }: PageProps<"/companies/[id]
   const subtitle = [record.industry, record.city, countryName(record.country)]
     .filter(Boolean)
     .join(" · ");
+  const links = { values: { accountId: record.id }, labels: { accountId: record.name } };
   return (
-    <DetailPage type="account" title={record.name} subtitle={subtitle}>
+    <DetailPage
+      type="account"
+      title={record.name}
+      subtitle={subtitle}
+      actions={
+        <EditRecord
+          type="account"
+          record={record}
+          name={record.name}
+          defaults={formDefaults("account", record)}
+          labels={{}}
+        />
+      }
+    >
       <Section title="Details">
         <Facts
           items={[
@@ -47,7 +64,15 @@ export default async function CompanyPage({ params }: PageProps<"/companies/[id]
         />
       </Section>
       <div className="grid gap-6">
-        <Section title="Contacts" count={contacts.total}>
+        <Section
+          title="Contacts"
+          count={contacts.total}
+          action={
+            <AddRelatedButton type="contact" prefill={links}>
+              Add a contact
+            </AddRelatedButton>
+          }
+        >
           <RelatedList
             type="contact"
             total={contacts.total}
@@ -59,8 +84,22 @@ export default async function CompanyPage({ params }: PageProps<"/companies/[id]
             }))}
           />
         </Section>
-        <RelatedDeals deals={deals} />
-        <RelatedCases cases={cases} />
+        <RelatedDeals
+          deals={deals}
+          action={
+            <AddRelatedButton type="deal" prefill={links}>
+              Add a deal
+            </AddRelatedButton>
+          }
+        />
+        <RelatedCases
+          cases={cases}
+          action={
+            <AddRelatedButton type="case" prefill={links}>
+              Add a case
+            </AddRelatedButton>
+          }
+        />
       </div>
     </DetailPage>
   );

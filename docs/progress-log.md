@@ -29,15 +29,36 @@ production build (29 tests, desktop and 360 px, axe on every screen). The gate's
 - **WSL2:** the plan says to run inside WSL2 on Windows. This machine has no Linux distro, and
   everything (Docker, Supabase CLI, tests) runs natively on Windows without problems so far.
 
-**Stage 2: 6 of 10 tasks done** on branch `feat/phase1-stage-2` (draft PR #3, stacked on #2):
+**Stage 2: 7 of 10 tasks done** on branch `feat/phase1-stage-2` (draft PR #3, stacked on #2):
 2.1 schema + RLS, 2.2 phone/email normalization, 2.3 record services with audit, 2.4 list views,
-2.5 saved views, 2.6 detail pages. `pnpm check` is green (117 unit, 83 integration tests);
-`pnpm test:e2e` green against the dev server (49 tests).
+2.5 saved views, 2.6 detail pages, 2.7 quick-add (plus editing on detail pages). `pnpm check` is
+green (130 unit, 87 integration tests); `pnpm test:e2e` green against the dev server (53 tests).
 
-**Next:** 2.7 (quick-add dialogs for every record type, keyboard shortcut + button). Plan: build
-one form per record type with React Hook Form and the shared Zod create schemas, use them in the
-quick-add dialog, and reuse them as edit forms on the detail pages (nothing edits records in the
-UI yet, and the Stage 2 gate needs "create and update 20 records"). Then 2.8 to 2.10.
+**Next:** 2.8 (custom fields: admins define fields per object; values validated on save and shown
+in forms, lists and filters), then 2.9 and 2.10.
+
+**2.7, quick-add (done):**
+
+- New dependency `@radix-ui/react-dialog` 1.3.1 in `packages/ui` (the dialog shadcn/ui is built
+  on; Radix is in the pinned stack). `packages/ui` gained `dialog.tsx` and `textarea.tsx`.
+- Core `createRecord` / `updateRecord` (`packages/core/src/records/write.ts`) route
+  `{ type, data }` to each type's service and return `{ type, id, name, version, accountId }`.
+  tRPC `records.create` (`records.create` permission) and `records.update` (`records.update`).
+- `apps/web/src/components/record-form/`: `fields.ts` describes each type's form (shared by
+  create and edit; values are strings, `toPayload` converts, the services' own create schemas
+  validate in the browser); `record-form.tsx` (React Hook Form); `record-picker.tsx` (combobox
+  that searches `records.list`); `quick-add.tsx` (provider in the app layout, "New" button in the
+  header, Alt+N, starts on the page's record type, offers "Add a deal/case for X" after a save);
+  `edit-record.tsx` ("Edit" on every detail page; converted leads aren't editable).
+- Detail pages have "Add a deal / case / contact" buttons that prefill the links.
+- Updates send only the fields that changed (compared with the starting values; RHF's
+  `dirtyFields` is empty unless read during render, which bit once).
+- The E2E `account` fixture now gives its workspace the default pipeline and case settings.
+- `expectNoA11yViolations` now waits for a `<title>` first (Next streams it after client
+  navigation and `router.refresh()`; axe flagged `document-title` intermittently).
+- `e2e/quick-add.spec.ts`: Alt+N on /cases -> contact -> "Add a case for Zara Ahmed" -> case,
+  URL unchanged, list shows it; New button -> company -> contact picking the company by typing ->
+  edit the contact -> add a deal from its page.
 
 **2.6, detail pages (done):**
 
@@ -163,7 +184,7 @@ backslashes. Write code that contains backslashes with the editor tools, then gr
 
 ### Dec 4, 2026 (Stage 2, part 3)
 
-- Resumed after the pause. Built 2.5 (saved views) and 2.6 (detail pages).
+- Resumed after the pause. Built 2.5 (saved views), 2.6 (detail pages) and 2.7 (quick-add).
 
 ### Dec 4, 2026 (Stage 2, part 2)
 

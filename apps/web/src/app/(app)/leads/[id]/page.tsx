@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { loadDetail } from "@/components/record-detail/load.ts";
+import { EditRecord } from "@/components/record-form/edit-record.tsx";
+import { formDefaults } from "@/components/record-form/fields.ts";
 import {
   DetailPage,
   Facts,
@@ -21,7 +23,22 @@ export default async function LeadPage({ params }: PageProps<"/leads/[id]">) {
   const { record, contact, company, deal } = await loadDetail("lead", (await params).id);
   const subtitle = [record.title, record.companyName].filter(Boolean).join(" at ");
   return (
-    <DetailPage type="lead" title={nameOf(record)} subtitle={subtitle}>
+    <DetailPage
+      type="lead"
+      title={nameOf(record)}
+      subtitle={subtitle}
+      actions={
+        record.convertedAt ? null : (
+          <EditRecord
+            type="lead"
+            record={record}
+            name={nameOf(record)}
+            defaults={formDefaults("lead", record)}
+            labels={{}}
+          />
+        )
+      }
+    >
       <Section title="Details">
         <Facts
           items={[

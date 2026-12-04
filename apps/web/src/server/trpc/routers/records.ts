@@ -1,6 +1,6 @@
 import "server-only";
-import { listFilterOptions, listRecords } from "@leadline/core";
-import { listOptionsInput, listQuery } from "@leadline/core/schemas";
+import { createRecord, listFilterOptions, listRecords, updateRecord } from "@leadline/core";
+import { listOptionsInput, listQuery, recordCreate, recordUpdate } from "@leadline/core/schemas";
 import { procedure, router } from "../init.ts";
 
 export const recordsRouter = router({
@@ -13,4 +13,14 @@ export const recordsRouter = router({
     .meta({ permission: "records.read" })
     .input(listOptionsInput)
     .query(({ ctx, input }) => listFilterOptions(ctx.db, ctx.member, input)),
+  /** Creates a contact, company, lead, deal or case; returns its id and name. */
+  create: procedure
+    .meta({ permission: "records.create" })
+    .input(recordCreate)
+    .mutation(({ ctx, input }) => createRecord(ctx.db, ctx.member, input)),
+  /** Updates the fields sent (plus `id` and an optional `version` check). */
+  update: procedure
+    .meta({ permission: "records.update" })
+    .input(recordUpdate)
+    .mutation(({ ctx, input }) => updateRecord(ctx.db, ctx.member, input)),
 });

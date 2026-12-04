@@ -126,3 +126,11 @@ export const archiveInput = z.object({ id: recordId, version });
 /** Which record: its type and id, e.g. for a detail page. */
 export const recordRef = z.object({ type: z.enum(LIST_TYPES), id: recordId });
 export type RecordRefInput = z.infer<typeof recordRef>;
+
+/** Create a record of any type; `data` is checked against that type's create schema. */
+export const recordCreate = z.object({
+  type: z.enum(LIST_TYPES),
+  data: z.record(z.string(), z.unknown()),
+});
+/** Update a record of any type; `data` holds the changed fields plus `id` and `version`. */
+export const recordUpdate = recordCreate;

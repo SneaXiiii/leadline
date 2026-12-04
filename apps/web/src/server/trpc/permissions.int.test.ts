@@ -1,3 +1,4 @@
+import { createWorkspaceDefaults } from "@leadline/db";
 import { addMember, createUser, createWorkspaceWithUser } from "@leadline/testing";
 import { test } from "@leadline/testing/db";
 import { TRPCError } from "@trpc/server";
@@ -80,6 +81,26 @@ describe("tRPC permission middleware", () => {
     expect(
       await codeOf(() => caller.members.changeRole({ membershipId: someId, role: "member" })),
     ).toBe("NOT_FOUND");
+  });
+
+  test("members create and update records; signed-out callers can't", async ({ db }) => {
+    const { workspaceId, user } = await createWorkspaceWithUser(db, "member");
+    await createWorkspaceDefaults(db, workspaceId, user.id);
+    const caller = createCaller({ db, userId: user.id, origin });
+    const company = await caller.records.create({ type: "account", data: { name: "Acme" } });
+    const renamed = await caller.records.update({
+      type: "account",
+      data: { id: company.id, name: "Acme Ltd" },
+    });
+    expect(renamed.name).toBe("Acme Ltd");
+
+    const signedOut = createCaller({ db, userId: null, origin });
+    expect(
+      await codeOf(() => signedOut.records.create({ type: "account", data: { name: "X" } })),
+    ).toBe("UNAUTHORIZED");
+    expect(
+      await codeOf(() => signedOut.records.update({ type: "account", data: { id: company.id } })),
+    ).toBe("UNAUTHORIZED");
   });
 
   test("every role manages its own saved views; signed-out callers can't", async ({ db }) => {
