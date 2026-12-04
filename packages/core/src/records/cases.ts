@@ -3,6 +3,7 @@ import { and, asc, desc, eq, ilike } from "drizzle-orm";
 import { ValidationError } from "../errors.ts";
 import { assertCan } from "../permissions/permissions.ts";
 import { archiveInput, caseCreate, caseUpdate } from "../schemas/records.ts";
+import { checkCustomFields } from "../custom-fields/definitions.ts";
 import type { Member } from "../workspaces/membership.ts";
 import {
   archiveRow,
@@ -76,6 +77,7 @@ export async function createCase(db: Db, actor: Member, input: unknown) {
     await assertLinkable(tx, accounts, data.accountId, "accountId", "company");
     const status = await resolveStatus(tx, actor, data.statusId);
     const values = {
+      customFields: await checkCustomFields(tx, actor, "case", data.customFields, null),
       subject: data.subject,
       description: data.description,
       contactId: data.contactId ?? null,
@@ -118,6 +120,15 @@ export async function updateCase(db: Db, actor: Member, input: unknown) {
     }
     if (data.priorityId !== undefined) {
       patch.priorityId = await resolvePriority(tx, actor, data.priorityId);
+    }
+    if (data.customFields !== undefined) {
+      patch.customFields = await checkCustomFields(
+        tx,
+        actor,
+        "case",
+        data.customFields,
+        before.customFields,
+      );
     }
     return saveChanges(tx, actor, "case", before, patch, (set) =>
       tx.update(cases).set(set).where(eq(cases.id, id)).returning(),

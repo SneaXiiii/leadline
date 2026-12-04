@@ -7,6 +7,7 @@ const adminOnly: Action[] = [
   "members.change_role",
   "invitations.read",
   "invitations.revoke",
+  "fields.manage",
 ];
 
 describe("permissions", () => {

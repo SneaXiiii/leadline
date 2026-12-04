@@ -1,4 +1,4 @@
-import type { ListType } from "@leadline/core/schemas";
+import type { FieldDefinitionInfo, ListType } from "@leadline/core/schemas";
 import { formatDate, formatMoney, labelOf } from "@/lib/format.ts";
 
 /** A row as the list API returns it. */
@@ -127,3 +127,36 @@ export const LIST_DEFINITIONS: Record<ListType, ListDefinition> = {
     defaultColumns: ["subject", "contact", "status", "priority", "created"],
   },
 };
+
+/** A custom value as text: yes/no, dates formatted, numbers and text as they are. */
+export function formatCustomValue(def: FieldDefinitionInfo, value: unknown): string {
+  if (value === null || value === undefined) return "";
+  if (def.type === "boolean") return value === true ? "Yes" : value === false ? "No" : "";
+  if (def.type === "date") return formatDate(value);
+  if (def.type === "number" && typeof value === "number") return value.toLocaleString("en-US");
+  return asText(value);
+}
+
+/** The list's columns plus one per custom field (`cf.<key>`), hidden until chosen. */
+export function withCustomColumns(
+  definition: ListDefinition,
+  defs: readonly FieldDefinitionInfo[],
+): ListDefinition {
+  if (defs.length === 0) return definition;
+  return {
+    ...definition,
+    columns: [
+      ...definition.columns,
+      ...defs.map((def) => ({
+        id: `cf.${def.key}`,
+        header: def.label,
+        render: (row: ListRow) => {
+          const custom = row.customFields;
+          return custom && typeof custom === "object"
+            ? formatCustomValue(def, (custom as Record<string, unknown>)[def.key])
+            : "";
+        },
+      })),
+    ],
+  };
+}

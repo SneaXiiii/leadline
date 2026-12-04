@@ -1,7 +1,7 @@
 "use client";
 
 import type { SavedRecord } from "@leadline/core";
-import type { ListType } from "@leadline/core/schemas";
+import type { FieldDefinitionInfo, ListType } from "@leadline/core/schemas";
 import { Alert } from "@leadline/ui/alert";
 import { Button } from "@leadline/ui/button";
 import { Field } from "@leadline/ui/field";
@@ -15,6 +15,7 @@ import { useTRPC } from "@/trpc/client.tsx";
 import {
   choiceLabel,
   CREATE_SCHEMAS,
+  customFieldErrors,
   fieldsFor,
   toMinor,
   toPayload,
@@ -24,14 +25,21 @@ import {
 import { RecordPicker } from "./record-picker.tsx";
 
 /** Checks the whole form with the type's create schema: the same rules the service applies. */
-function resolverFor(type: ListType, fields: FieldSpec[]): Resolver<FormValues> {
+function resolverFor(
+  type: ListType,
+  fields: FieldSpec[],
+  defs: readonly FieldDefinitionInfo[],
+): Resolver<FormValues> {
   return (values) => {
     const errors: FieldErrors<FormValues> = {};
+    for (const [name, message] of Object.entries(customFieldErrors(defs, values))) {
+      errors[name] = { type: "custom", message };
+    }
     const money = fields.find((f) => f.kind === "money");
     if (money && Number.isNaN(toMinor(values[money.name] ?? ""))) {
       errors[money.name] = { type: "format", message: "Enter an amount like 250000 or 1,500.50." };
     }
-    const result = CREATE_SCHEMAS[type].safeParse(toPayload(type, values));
+    const result = CREATE_SCHEMAS[type].safeParse(toPayload(type, values, undefined, defs));
     if (!result.success) {
       for (const issue of result.error.issues) {
         const key = typeof issue.path[0] === "string" ? issue.path[0] : "";
@@ -47,15 +55,7 @@ function resolverFor(type: ListType, fields: FieldSpec[]): Resolver<FormValues> 
  * The form for one record type, to create a record or edit one. Validates in the browser with
  * the service's schema, then saves through tRPC; the service checks everything again.
  */
-export function RecordForm({
-  type,
-  mode,
-  defaults = {},
-  labels = {},
-  record,
-  submitLabel,
-  onSaved,
-}: {
+interface RecordFormProps {
   type: ListType;
   mode: "create" | "update";
   defaults?: FormValues;
@@ -65,21 +65,48 @@ export function RecordForm({
   record?: { id: string; version: number };
   submitLabel: string;
   onSaved: (saved: SavedRecord) => void;
-}) {
+}
+
+type Settings = { key: string; options: { value: string; label: string }[] }[];
+
+export function RecordForm(props: RecordFormProps) {
+  const trpc = useTRPC();
+  const { type, mode } = props;
+  // The workspace's custom fields, and the choices for stages, statuses and priorities. The
+  // form starts once they're here, so selects can show the current values.
+  const defs = useQuery(trpc.fields.list.queryOptions({ type }));
+  const needsSettings = fieldsFor(type, mode).some((f) => f.kind === "setting");
+  const settings = useQuery({
+    ...trpc.records.listOptions.queryOptions({ type }),
+    enabled: needsSettings,
+  });
+  if (defs.isPending || (needsSettings && settings.isPending)) {
+    return <p className="text-sm text-muted-foreground">Loading…</p>;
+  }
+  return <FormBody {...props} defs={defs.data ?? []} settings={settings.data?.filters ?? []} />;
+}
+
+function FormBody({
+  type,
+  mode,
+  defaults = {},
+  labels = {},
+  record,
+  submitLabel,
+  onSaved,
+  defs,
+  settings,
+}: RecordFormProps & { defs: FieldDefinitionInfo[]; settings: Settings }) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const formId = useId();
-  const fields = fieldsFor(type, mode);
+  const fields = fieldsFor(type, mode, defs);
   const [pickerLabels, setPickerLabels] = useState(labels);
   const [error, setError] = useState<string>();
   const initial = Object.fromEntries(fields.map((f) => [f.name, defaults[f.name] ?? ""]));
   const form = useForm<FormValues>({
     defaultValues: initial,
-    resolver: resolverFor(type, fields),
-  });
-  const settings = useQuery({
-    ...trpc.records.listOptions.queryOptions({ type }),
-    enabled: fields.some((f) => f.kind === "setting"),
+    resolver: resolverFor(type, fields, defs),
   });
 
   const onSuccess = async (saved: SavedRecord) => {
@@ -97,22 +124,21 @@ export function RecordForm({
   const submit = form.handleSubmit((values) => {
     setError(undefined);
     if (mode === "create" || !record) {
-      create.mutate({ type, data: toPayload(type, values) });
+      create.mutate({ type, data: toPayload(type, values, undefined, defs) });
       return;
     }
     // Send only what changed, so a save never overwrites someone else's edit to another field.
     const changed = new Set(fields.map((f) => f.name).filter((n) => values[n] !== initial[n]));
     update.mutate({
       type,
-      data: { ...toPayload(type, values, changed), id: record.id, version: record.version },
+      data: {
+        ...toPayload(type, values, changed, defs),
+        id: record.id,
+        version: record.version,
+      },
     });
   });
   const { errors } = form.formState;
-
-  // Selects for stages and priorities need their options before they can show the current value.
-  if (settings.isPending && fields.some((f) => f.kind === "setting")) {
-    return <p className="text-sm text-muted-foreground">Loading…</p>;
-  }
 
   return (
     <form
@@ -159,7 +185,7 @@ export function RecordForm({
           return (
             <div key={field.name} className={wide}>
               <Field id={id} label={field.label} error={message}>
-                {control(field, form.register(field.name), settings.data?.filters)}
+                {control(field, form.register(field.name), settings)}
               </Field>
             </div>
           );
@@ -180,7 +206,7 @@ type Registered = ReturnType<ReturnType<typeof useForm<FormValues>>["register"]>
 function control(
   field: Exclude<FieldSpec, { kind: "record" }>,
   registered: Registered,
-  settings: { key: string; options: { value: string; label: string }[] }[] | undefined,
+  settings: Settings,
 ) {
   switch (field.kind) {
     case "textarea":
@@ -200,13 +226,15 @@ function control(
       return (
         <NativeSelect {...registered}>
           <option value="">Default</option>
-          {(settings?.find((s) => s.key === field.filter)?.options ?? []).map((option) => (
+          {(settings.find((s) => s.key === field.filter)?.options ?? []).map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
             </option>
           ))}
         </NativeSelect>
       );
+    case "custom":
+      return customControl(field.def, registered);
     case "date":
       return <Input type="date" {...registered} />;
     case "money":
@@ -222,5 +250,35 @@ function control(
           {...registered}
         />
       );
+  }
+}
+
+function customControl(def: FieldDefinitionInfo, registered: Registered) {
+  switch (def.type) {
+    case "picklist":
+      return (
+        <NativeSelect aria-required={def.required} {...registered}>
+          <option value="">Choose…</option>
+          {def.options.map((option) => (
+            <option key={option} value={option}>
+              {option}
+            </option>
+          ))}
+        </NativeSelect>
+      );
+    case "boolean":
+      return (
+        <NativeSelect aria-required={def.required} {...registered}>
+          <option value="">Choose…</option>
+          <option value="true">Yes</option>
+          <option value="false">No</option>
+        </NativeSelect>
+      );
+    case "date":
+      return <Input type="date" aria-required={def.required} {...registered} />;
+    case "number":
+      return <Input inputMode="decimal" aria-required={def.required} {...registered} />;
+    case "text":
+      return <Input aria-required={def.required} {...registered} />;
   }
 }

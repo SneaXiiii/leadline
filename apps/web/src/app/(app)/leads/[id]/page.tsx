@@ -3,6 +3,7 @@ import { loadDetail } from "@/components/record-detail/load.ts";
 import { EditRecord } from "@/components/record-form/edit-record.tsx";
 import { formDefaults } from "@/components/record-form/fields.ts";
 import {
+  customFacts,
   DetailPage,
   Facts,
   Phone,
@@ -20,7 +21,7 @@ export async function generateMetadata({ params }: PageProps<"/leads/[id]">): Pr
 }
 
 export default async function LeadPage({ params }: PageProps<"/leads/[id]">) {
-  const { record, contact, company, deal } = await loadDetail("lead", (await params).id);
+  const { record, contact, company, deal, fields } = await loadDetail("lead", (await params).id);
   const subtitle = [record.title, record.companyName].filter(Boolean).join(" at ");
   return (
     <DetailPage
@@ -57,6 +58,7 @@ export default async function LeadPage({ params }: PageProps<"/leads/[id]">) {
             ],
             ["Source", record.source],
             ["Added", formatDate(record.createdAt)],
+            ...customFacts(fields, record.customFields),
           ]}
         />
       </Section>

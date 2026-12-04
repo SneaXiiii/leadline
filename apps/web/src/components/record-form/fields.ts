@@ -1,11 +1,13 @@
 import {
   accountCreate,
   caseCreate,
+  cleanCustomFields,
   contactCreate,
   dealCreate,
   LEAD_STATUSES,
   leadCreate,
   LIFECYCLE_STAGES,
+  type FieldDefinitionInfo,
   type ListType,
 } from "@leadline/core/schemas";
 import type { z } from "zod";
@@ -32,6 +34,8 @@ export type FieldSpec = Base &
     /** Choices this workspace defines (stages, statuses, priorities), from the list's filters. */
     | { kind: "setting"; list: ListType; filter: string }
     | { kind: "record"; recordType: ListType }
+    /** One of the workspace's custom fields (task 2.8), named `cf__<key>`. */
+    | { kind: "custom"; def: FieldDefinitionInfo }
   );
 
 export type FormValues = Record<string, string>;
@@ -101,8 +105,36 @@ export const CREATE_SCHEMAS: Record<ListType, z.ZodType> = {
   case: caseCreate,
 };
 
-export function fieldsFor(type: ListType, mode: "create" | "update"): FieldSpec[] {
-  return FORM_FIELDS[type].filter((field) => mode === "update" || !field.editOnly);
+/** Form field names for custom fields: "cf__budget_band" (a dot would nest in React Hook Form). */
+export const CF_PREFIX = "cf__";
+
+/** The type's fields for a create or edit form, its custom fields last. */
+export function fieldsFor(
+  type: ListType,
+  mode: "create" | "update",
+  defs: readonly FieldDefinitionInfo[] = [],
+): FieldSpec[] {
+  return [
+    ...FORM_FIELDS[type].filter((field) => mode === "update" || !field.editOnly),
+    ...defs.map((def) => ({
+      name: `${CF_PREFIX}${def.key}`,
+      label: def.label,
+      kind: "custom" as const,
+      def,
+    })),
+  ];
+}
+
+/** Problems with the custom values in a form, by form field name. */
+export function customFieldErrors(
+  defs: readonly FieldDefinitionInfo[],
+  values: FormValues,
+): Record<string, string> {
+  const input = Object.fromEntries(
+    defs.map((def) => [def.key, values[`${CF_PREFIX}${def.key}`] ?? ""]),
+  );
+  const { issues } = cleanCustomFields(defs, input, {}, true);
+  return Object.fromEntries(issues.map((i) => [`${CF_PREFIX}${i.key}`, i.message]));
 }
 
 export function choiceLabel(value: string): string {
@@ -125,8 +157,18 @@ export function toPayload(
   type: ListType,
   values: FormValues,
   only?: ReadonlySet<string>,
+  defs: readonly FieldDefinitionInfo[] = [],
 ): Record<string, unknown> {
   const payload: Record<string, unknown> = {};
+  // Custom values go together under customFields; a blank one clears the value.
+  const custom: Record<string, unknown> = {};
+  for (const def of defs) {
+    const name = `${CF_PREFIX}${def.key}`;
+    if (only && !only.has(name)) continue;
+    const value = values[name] ?? "";
+    custom[def.key] = value === "" ? null : value;
+  }
+  if (Object.keys(custom).length) payload.customFields = custom;
   for (const field of FORM_FIELDS[type]) {
     if (only && !only.has(field.name)) continue;
     const value = values[field.name] ?? "";
@@ -153,6 +195,15 @@ export function toPayload(
 /** A record's current values as form values, for the edit form. */
 export function formDefaults(type: ListType, record: Record<string, unknown>): FormValues {
   const values: FormValues = {};
+  const custom = record.customFields;
+  if (custom && typeof custom === "object") {
+    for (const [key, value] of Object.entries(custom)) {
+      values[`${CF_PREFIX}${key}`] =
+        typeof value === "string" || typeof value === "number" || typeof value === "boolean"
+          ? String(value)
+          : "";
+    }
+  }
   for (const field of FORM_FIELDS[type]) {
     const value = field.name === "phone" ? record.phoneRaw : record[field.name];
     if (field.kind === "money") {

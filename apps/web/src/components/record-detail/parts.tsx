@@ -1,8 +1,8 @@
 import type { CaseSummary, DealSummary, RecordRef, Related } from "@leadline/core";
-import type { ListType } from "@leadline/core/schemas";
+import type { FieldDefinitionInfo, ListType } from "@leadline/core/schemas";
 import Link from "next/link";
 import { useId, type ReactNode } from "react";
-import { LIST_DEFINITIONS } from "@/components/record-list/definitions.ts";
+import { formatCustomValue, LIST_DEFINITIONS } from "@/components/record-list/definitions.ts";
 import { formatDate, formatMoney } from "@/lib/format.ts";
 import { listPath, recordPath } from "@/lib/record-paths.ts";
 
@@ -226,4 +226,12 @@ export function RelatedCases({
       />
     </Section>
   );
+}
+
+/** Facts rows for the record type's custom fields. */
+export function customFacts(
+  fields: readonly FieldDefinitionInfo[],
+  values: Record<string, unknown>,
+): [string, ReactNode][] {
+  return fields.map((field) => [field.label, formatCustomValue(field, values[field.key])]);
 }

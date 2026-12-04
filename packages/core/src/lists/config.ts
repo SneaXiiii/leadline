@@ -27,6 +27,8 @@ export interface ListConfig {
   idColumn: SQL;
   workspaceColumn: SQL;
   archivedColumn: SQL;
+  /** The jsonb column holding custom field values (task 2.8). */
+  customFieldsColumn: SQL;
   search: (pattern: string, digits: string | null) => SQL;
   filters: Record<string, FilterDef>;
   sorts: Record<string, SortDef>;
@@ -77,6 +79,7 @@ const contactList: ListConfig = {
   idColumn: sql`${contacts.id}`,
   workspaceColumn: sql`${contacts.workspaceId}`,
   archivedColumn: sql`${contacts.archivedAt}`,
+  customFieldsColumn: sql`${contacts.customFields}`,
   search: (p, digits) =>
     sql`(${contactName} ilike ${p} or ${contacts.emailNormalized} ilike ${p}
          or ${contacts.title} ilike ${p}
@@ -130,6 +133,7 @@ const contactList: ListConfig = {
         stage: contacts.lifecycleStage,
         created: contacts.createdAt,
         updated: contacts.updatedAt,
+        customFields: contacts.customFields,
         _sort: sql<string>`${q.sortKey}::text`,
       })
       .from(contacts)
@@ -149,6 +153,7 @@ const accountList: ListConfig = {
   idColumn: sql`${accounts.id}`,
   workspaceColumn: sql`${accounts.workspaceId}`,
   archivedColumn: sql`${accounts.archivedAt}`,
+  customFieldsColumn: sql`${accounts.customFields}`,
   search: (p, digits) =>
     sql`(${accounts.name} ilike ${p} or ${accounts.domain} ilike ${p} or ${accounts.city} ilike ${p}
          ${digits ? sql`or ${accounts.phoneE164} like ${`%${digits}%`}` : sql``})`,
@@ -182,6 +187,7 @@ const accountList: ListConfig = {
         country: accounts.country,
         phone: sql<string | null>`coalesce(${accounts.phoneE164}, ${accounts.phoneRaw})`,
         created: accounts.createdAt,
+        customFields: accounts.customFields,
         _sort: sql<string>`${q.sortKey}::text`,
       })
       .from(accounts)
@@ -195,6 +201,7 @@ const leadList: ListConfig = {
   idColumn: sql`${leads.id}`,
   workspaceColumn: sql`${leads.workspaceId}`,
   archivedColumn: sql`${leads.archivedAt}`,
+  customFieldsColumn: sql`${leads.customFields}`,
   search: (p, digits) =>
     sql`(${leadName} ilike ${p} or ${leads.companyName} ilike ${p} or ${leads.emailNormalized} ilike ${p}
          ${digits ? sql`or ${leads.phoneE164} like ${`%${digits}%`}` : sql``})`,
@@ -228,6 +235,7 @@ const leadList: ListConfig = {
         source: leads.source,
         status: leads.status,
         created: leads.createdAt,
+        customFields: leads.customFields,
         _sort: sql<string>`${q.sortKey}::text`,
       })
       .from(leads)
@@ -241,6 +249,7 @@ const dealList: ListConfig = {
   idColumn: sql`${deals.id}`,
   workspaceColumn: sql`${deals.workspaceId}`,
   archivedColumn: sql`${deals.archivedAt}`,
+  customFieldsColumn: sql`${deals.customFields}`,
   search: (p) => sql`(${deals.name} ilike ${p} or ${accounts.name} ilike ${p})`,
   filters: {
     stage: {
@@ -285,6 +294,7 @@ const dealList: ListConfig = {
         currency: deals.currency,
         close: deals.expectedCloseDate,
         created: deals.createdAt,
+        customFields: deals.customFields,
         _sort: sql<string>`${q.sortKey}::text`,
       })
       .from(deals)
@@ -307,6 +317,7 @@ const caseList: ListConfig = {
   idColumn: sql`${cases.id}`,
   workspaceColumn: sql`${cases.workspaceId}`,
   archivedColumn: sql`${cases.archivedAt}`,
+  customFieldsColumn: sql`${cases.customFields}`,
   search: (p) =>
     sql`(${cases.subject} ilike ${p} or ${accounts.name} ilike ${p}
          or btrim(${contacts.firstName} || ' ' || ${contacts.lastName}) ilike ${p})`,
@@ -361,6 +372,7 @@ const caseList: ListConfig = {
         state: caseStatuses.kind,
         priority: casePriorities.name,
         created: cases.createdAt,
+        customFields: cases.customFields,
         _sort: sql<string>`${q.sortKey}::text`,
       })
       .from(cases)

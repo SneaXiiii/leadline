@@ -15,6 +15,7 @@ export const ACTIONS = [
   "records.update",
   "records.archive",
   "views.manage",
+  "fields.manage",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 

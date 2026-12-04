@@ -2,7 +2,13 @@ import type { Metadata } from "next";
 import { loadDetail } from "@/components/record-detail/load.ts";
 import { EditRecord } from "@/components/record-form/edit-record.tsx";
 import { formDefaults } from "@/components/record-form/fields.ts";
-import { DetailPage, Facts, RecordLink, Section } from "@/components/record-detail/parts.tsx";
+import {
+  customFacts,
+  DetailPage,
+  Facts,
+  RecordLink,
+  Section,
+} from "@/components/record-detail/parts.tsx";
 import { formatDate } from "@/lib/format.ts";
 
 export async function generateMetadata({ params }: PageProps<"/cases/[id]">): Promise<Metadata> {
@@ -37,6 +43,7 @@ export default async function CasePage({ params }: PageProps<"/cases/[id]">) {
             ["Company", <RecordLink key="company" type="account" to={detail.company} />],
             ["Opened", formatDate(record.createdAt)],
             ["Closed", formatDate(record.closedAt)],
+            ...customFacts(detail.fields, record.customFields),
           ]}
         />
       </Section>

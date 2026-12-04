@@ -23,6 +23,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
               <Link href="/deals">Deals</Link>
               <Link href="/cases">Cases</Link>
               <Link href="/team">Team</Link>
+              {member.role === "admin" ? <Link href="/settings/fields">Custom fields</Link> : null}
             </nav>
             <div className="flex items-center gap-3 text-sm">
               <QuickAddButton />

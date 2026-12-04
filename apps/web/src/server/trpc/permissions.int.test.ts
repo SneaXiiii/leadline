@@ -103,6 +103,31 @@ describe("tRPC permission middleware", () => {
     ).toBe("UNAUTHORIZED");
   });
 
+  test("only admins define custom fields; everyone reads them", async ({ db }) => {
+    const { workspaceId, user: admin } = await createWorkspaceWithUser(db, "admin");
+    const member = await createUser(db);
+    await addMember(db, workspaceId, member.id, "member");
+    const asAdmin = createCaller({ db, userId: admin.id, origin });
+    const asMember = createCaller({ db, userId: member.id, origin });
+
+    const field = await asAdmin.fields.create({
+      recordType: "contact",
+      label: "Tier",
+      type: "text",
+    });
+    expect(await asMember.fields.list({ type: "contact" })).toHaveLength(1);
+    expect(
+      await codeOf(() =>
+        asMember.fields.create({ recordType: "contact", label: "X", type: "text" }),
+      ),
+    ).toBe("FORBIDDEN");
+    expect(await codeOf(() => asMember.fields.update({ id: field.id, label: "Y" }))).toBe(
+      "FORBIDDEN",
+    );
+    expect(await codeOf(() => asMember.fields.archive({ id: field.id }))).toBe("FORBIDDEN");
+    expect(await codeOf(() => asAdmin.fields.archive({ id: field.id }))).toBe("OK");
+  });
+
   test("every role manages its own saved views; signed-out callers can't", async ({ db }) => {
     const { workspaceId } = await createWorkspaceWithUser(db, "admin");
     for (const role of ["admin", "manager", "member"] as const) {

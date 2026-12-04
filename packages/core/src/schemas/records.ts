@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { customFieldsInput } from "./custom-fields.ts";
 import { LIST_TYPES } from "./lists.ts";
 
 const text = (max: number) =>
@@ -31,6 +32,8 @@ const accountFields = z.object({
   city: optionalText(),
   country: optionalText(60),
   ...phone,
+  /** Values for the workspace's custom fields, by key (task 2.8). */
+  customFields: customFieldsInput.optional(),
 });
 export const accountCreate = accountFields;
 export const accountUpdate = accountFields.partial().extend({ id: recordId, version });
@@ -43,6 +46,8 @@ const contactFields = z.object({
   title: optionalText(),
   accountId: optionalId,
   lifecycleStage: z.enum(LIFECYCLE_STAGES).optional(),
+  /** Values for the workspace's custom fields, by key (task 2.8). */
+  customFields: customFieldsInput.optional(),
 });
 export const contactCreate = contactFields.refine((c) => c.firstName !== "" || c.lastName !== "", {
   error: "Enter a first or last name.",
@@ -65,6 +70,8 @@ const leadFields = z.object({
   ...phone,
   source: optionalText(),
   status: z.enum(LEAD_STATUSES).optional(),
+  /** Values for the workspace's custom fields, by key (task 2.8). */
+  customFields: customFieldsInput.optional(),
 });
 export const leadCreate = leadFields.refine(
   (l) => l.firstName !== "" || l.lastName !== "" || Boolean(l.companyName),
@@ -99,6 +106,8 @@ const dealFields = z.object({
     .regex(/^[A-Z]{3}$/, { error: "Use a 3-letter currency code, e.g. PKR." })
     .optional(),
   expectedCloseDate: z.iso.date({ error: "Use a date like 2027-01-31." }).nullable().optional(),
+  /** Values for the workspace's custom fields, by key (task 2.8). */
+  customFields: customFieldsInput.optional(),
 });
 export const dealCreate = dealFields;
 export const dealUpdate = dealFields.partial().extend({ id: recordId, version });
@@ -112,6 +121,8 @@ const caseFields = z.object({
   statusId: recordId.optional(),
   /** Defaults to "Normal" (or the first priority). */
   priorityId: recordId.optional(),
+  /** Values for the workspace's custom fields, by key (task 2.8). */
+  customFields: customFieldsInput.optional(),
 });
 export const caseCreate = caseFields.refine((c) => Boolean(c.contactId ?? c.accountId), {
   error: "Choose the contact or company this case is about.",

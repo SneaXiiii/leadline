@@ -2,7 +2,13 @@ import type { Metadata } from "next";
 import { loadDetail } from "@/components/record-detail/load.ts";
 import { EditRecord } from "@/components/record-form/edit-record.tsx";
 import { formDefaults } from "@/components/record-form/fields.ts";
-import { DetailPage, Facts, RecordLink, Section } from "@/components/record-detail/parts.tsx";
+import {
+  customFacts,
+  DetailPage,
+  Facts,
+  RecordLink,
+  Section,
+} from "@/components/record-detail/parts.tsx";
 import { formatDate, formatMoney } from "@/lib/format.ts";
 
 export async function generateMetadata({ params }: PageProps<"/deals/[id]">): Promise<Metadata> {
@@ -40,6 +46,7 @@ export default async function DealPage({ params }: PageProps<"/deals/[id]">) {
             ["Expected close", formatDate(record.expectedCloseDate)],
             ["Closed", formatDate(record.closedAt)],
             ["Added", formatDate(record.createdAt)],
+            ...customFacts(detail.fields, record.customFields),
           ]}
         />
       </Section>

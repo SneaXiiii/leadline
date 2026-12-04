@@ -4,6 +4,7 @@ import { EditRecord } from "@/components/record-form/edit-record.tsx";
 import { formDefaults } from "@/components/record-form/fields.ts";
 import { AddRelatedButton } from "@/components/record-form/quick-add.tsx";
 import {
+  customFacts,
   DetailPage,
   Facts,
   Phone,
@@ -22,7 +23,7 @@ export async function generateMetadata({
 }
 
 export default async function CompanyPage({ params }: PageProps<"/companies/[id]">) {
-  const { record, contacts, deals, cases } = await loadDetail("account", (await params).id);
+  const { record, contacts, deals, cases, fields } = await loadDetail("account", (await params).id);
   const subtitle = [record.industry, record.city, countryName(record.country)]
     .filter(Boolean)
     .join(" · ");
@@ -60,6 +61,7 @@ export default async function CompanyPage({ params }: PageProps<"/companies/[id]
               />,
             ],
             ["Added", formatDate(record.createdAt)],
+            ...customFacts(fields, record.customFields),
           ]}
         />
       </Section>

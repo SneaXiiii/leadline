@@ -4,6 +4,7 @@ import { ValidationError } from "../errors.ts";
 import { emailFields, phoneFields } from "../normalize/record-fields.ts";
 import { assertCan } from "../permissions/permissions.ts";
 import { archiveInput, leadCreate, leadUpdate } from "../schemas/records.ts";
+import { checkCustomFields } from "../custom-fields/definitions.ts";
 import type { Member } from "../workspaces/membership.ts";
 import {
   archiveRow,
@@ -33,6 +34,7 @@ export async function createLead(db: Db, actor: Member, input: unknown) {
   const data = leadCreate.parse(input);
   return asActor(db, actor, async (tx) => {
     const values = {
+      customFields: await checkCustomFields(tx, actor, "lead", data.customFields, null),
       firstName: data.firstName,
       lastName: data.lastName,
       companyName: data.companyName ?? null,
@@ -81,6 +83,15 @@ export async function updateLead(db: Db, actor: Member, input: unknown) {
           data.phoneCountry !== undefined ? data.phoneCountry : before.phoneCountry,
           await workspaceCountry(tx, actor.workspaceId),
         ),
+      );
+    }
+    if (data.customFields !== undefined) {
+      patch.customFields = await checkCustomFields(
+        tx,
+        actor,
+        "lead",
+        data.customFields,
+        before.customFields,
       );
     }
     return saveChanges(tx, actor, "lead", before, patch, (set) =>

@@ -1,6 +1,8 @@
 import { notArchived, schema, type Db, type Transaction } from "@leadline/db";
 import { and, desc, eq, sql, type SQL } from "drizzle-orm";
+import { fieldDefinitionsFor, type FieldDefinitionView } from "../custom-fields/definitions.ts";
 import { assertCan } from "../permissions/permissions.ts";
+import type { ListType } from "../schemas/lists.ts";
 import { recordRef } from "../schemas/records.ts";
 import type { Member } from "../workspaces/membership.ts";
 import type { Account } from "./accounts.ts";
@@ -68,7 +70,7 @@ export interface LeadSummary {
   convertedAt: Date | null;
 }
 
-export type RecordDetail =
+type DetailByType =
   | {
       type: "contact";
       record: Contact;
@@ -110,6 +112,9 @@ export type RecordDetail =
       company: RecordRef | null;
       contact: RecordRef | null;
     };
+
+/** A record's detail plus its type's custom fields, to show its custom values. */
+export type RecordDetail = DetailByType & { fields: FieldDefinitionView[] };
 
 const contactName = sql<string>`btrim(${contacts.firstName} || ' ' || ${contacts.lastName})`;
 const leadName = sql<string>`coalesce(nullif(btrim(${leads.firstName} || ' ' || ${leads.lastName}), ''), ${leads.companyName}, '')`;
@@ -241,92 +246,102 @@ export async function getRecordDetail(
   assertCan(actor, "records.read");
   const { type, id } = recordRef.parse(input);
   return asActor(db, actor, async (tx): Promise<RecordDetail> => {
-    switch (type) {
-      case "contact": {
-        const record = await one<Contact>(tx, actor, contacts, id, "contact");
-        return {
-          type,
-          record,
-          company: await companyRef(tx, record.accountId),
-          deals: await relatedDeals(tx, actor, eq(deals.contactId, id)),
-          cases: await relatedCases(tx, actor, eq(cases.contactId, id)),
-          leads: await tx
-            .select({ id: leads.id, name: leadName, convertedAt: leads.convertedAt })
-            .from(leads)
-            .where(
-              and(
-                eq(leads.workspaceId, actor.workspaceId),
-                eq(leads.convertedContactId, id),
-                notArchived(leads),
-              ),
-            )
-            .orderBy(desc(leads.convertedAt)),
-        };
-      }
-      case "account": {
-        const record = await one<Account>(tx, actor, accounts, id, "company");
-        return {
-          type,
-          record,
-          contacts: await relatedContacts(tx, actor, eq(contacts.accountId, id)),
-          deals: await relatedDeals(tx, actor, eq(deals.accountId, id)),
-          cases: await relatedCases(tx, actor, eq(cases.accountId, id)),
-        };
-      }
-      case "lead": {
-        const record = await one<Lead>(tx, actor, leads, id, "lead");
-        return {
-          type,
-          record,
-          contact: await contactRef(tx, record.convertedContactId),
-          company: await companyRef(tx, record.convertedAccountId),
-          deal: await dealRef(tx, record.convertedDealId),
-        };
-      }
-      case "deal": {
-        const record = await one<Deal>(tx, actor, deals, id, "deal");
-        const [stage] = await tx
-          .select({
-            pipeline: pipelines.name,
-            stage: pipelineStages.name,
-            kind: pipelineStages.kind,
-          })
-          .from(pipelineStages)
-          .innerJoin(pipelines, eq(pipelines.id, pipelineStages.pipelineId))
-          .where(eq(pipelineStages.id, record.stageId));
-        const { pipeline, stage: stageName, kind } = found(stage, "deal stage");
-        return {
-          type,
-          record,
-          pipeline,
-          stage: stageName,
-          stageKind: kind,
-          company: await companyRef(tx, record.accountId),
-          contact: await contactRef(tx, record.contactId),
-        };
-      }
-      case "case": {
-        const record = await one<Case>(tx, actor, cases, id, "case");
-        const [labels] = await tx
-          .select({
-            status: caseStatuses.name,
-            kind: caseStatuses.kind,
-            priority: casePriorities.name,
-          })
-          .from(caseStatuses)
-          .innerJoin(casePriorities, eq(casePriorities.id, record.priorityId))
-          .where(eq(caseStatuses.id, record.statusId));
-        const { status, kind, priority } = found(labels, "case status");
-        return {
-          type,
-          record,
-          status,
-          statusKind: kind,
-          priority,
-          company: await companyRef(tx, record.accountId),
-          contact: await contactRef(tx, record.contactId),
-        };
-      }
-    }
+    const detail = await detailOf(tx, actor, type, id);
+    return { ...detail, fields: await fieldDefinitionsFor(tx, actor.workspaceId, type) };
   });
+}
+
+async function detailOf(
+  tx: Transaction,
+  actor: Member,
+  type: ListType,
+  id: string,
+): Promise<DetailByType> {
+  switch (type) {
+    case "contact": {
+      const record = await one<Contact>(tx, actor, contacts, id, "contact");
+      return {
+        type,
+        record,
+        company: await companyRef(tx, record.accountId),
+        deals: await relatedDeals(tx, actor, eq(deals.contactId, id)),
+        cases: await relatedCases(tx, actor, eq(cases.contactId, id)),
+        leads: await tx
+          .select({ id: leads.id, name: leadName, convertedAt: leads.convertedAt })
+          .from(leads)
+          .where(
+            and(
+              eq(leads.workspaceId, actor.workspaceId),
+              eq(leads.convertedContactId, id),
+              notArchived(leads),
+            ),
+          )
+          .orderBy(desc(leads.convertedAt)),
+      };
+    }
+    case "account": {
+      const record = await one<Account>(tx, actor, accounts, id, "company");
+      return {
+        type,
+        record,
+        contacts: await relatedContacts(tx, actor, eq(contacts.accountId, id)),
+        deals: await relatedDeals(tx, actor, eq(deals.accountId, id)),
+        cases: await relatedCases(tx, actor, eq(cases.accountId, id)),
+      };
+    }
+    case "lead": {
+      const record = await one<Lead>(tx, actor, leads, id, "lead");
+      return {
+        type,
+        record,
+        contact: await contactRef(tx, record.convertedContactId),
+        company: await companyRef(tx, record.convertedAccountId),
+        deal: await dealRef(tx, record.convertedDealId),
+      };
+    }
+    case "deal": {
+      const record = await one<Deal>(tx, actor, deals, id, "deal");
+      const [stage] = await tx
+        .select({
+          pipeline: pipelines.name,
+          stage: pipelineStages.name,
+          kind: pipelineStages.kind,
+        })
+        .from(pipelineStages)
+        .innerJoin(pipelines, eq(pipelines.id, pipelineStages.pipelineId))
+        .where(eq(pipelineStages.id, record.stageId));
+      const { pipeline, stage: stageName, kind } = found(stage, "deal stage");
+      return {
+        type,
+        record,
+        pipeline,
+        stage: stageName,
+        stageKind: kind,
+        company: await companyRef(tx, record.accountId),
+        contact: await contactRef(tx, record.contactId),
+      };
+    }
+    case "case": {
+      const record = await one<Case>(tx, actor, cases, id, "case");
+      const [labels] = await tx
+        .select({
+          status: caseStatuses.name,
+          kind: caseStatuses.kind,
+          priority: casePriorities.name,
+        })
+        .from(caseStatuses)
+        .innerJoin(casePriorities, eq(casePriorities.id, record.priorityId))
+        .where(eq(caseStatuses.id, record.statusId));
+      const { status, kind, priority } = found(labels, "case status");
+      return {
+        type,
+        record,
+        status,
+        statusKind: kind,
+        priority,
+        company: await companyRef(tx, record.accountId),
+        contact: await contactRef(tx, record.contactId),
+      };
+    }
+  }
 }

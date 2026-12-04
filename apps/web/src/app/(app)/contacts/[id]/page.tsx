@@ -4,6 +4,7 @@ import { EditRecord } from "@/components/record-form/edit-record.tsx";
 import { formDefaults } from "@/components/record-form/fields.ts";
 import { AddRelatedButton } from "@/components/record-form/quick-add.tsx";
 import {
+  customFacts,
   DetailPage,
   Facts,
   Phone,
@@ -24,7 +25,10 @@ export async function generateMetadata({ params }: PageProps<"/contacts/[id]">):
 }
 
 export default async function ContactPage({ params }: PageProps<"/contacts/[id]">) {
-  const { record, company, deals, cases, leads } = await loadDetail("contact", (await params).id);
+  const { record, company, deals, cases, leads, fields } = await loadDetail(
+    "contact",
+    (await params).id,
+  );
   const subtitle = [record.title, company?.name].filter(Boolean).join(" at ");
   const name = nameOf(record);
   // New deals and cases from here are linked to this contact and their company.
@@ -65,6 +69,7 @@ export default async function ContactPage({ params }: PageProps<"/contacts/[id]"
             ["Lifecycle stage", labelOf(record.lifecycleStage)],
             ["Added", formatDate(record.createdAt)],
             ["Updated", formatDate(record.updatedAt)],
+            ...customFacts(fields, record.customFields),
           ]}
         />
       </Section>

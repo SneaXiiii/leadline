@@ -8,7 +8,7 @@ export const listQuery = z.object({
   type: z.enum(LIST_TYPES),
   q: z.string().trim().max(200).optional(),
   /** Filter key -> accepted values (OR within a key, AND across keys). */
-  filters: z.record(z.string().max(40), z.array(z.string().max(100)).max(100)).optional(),
+  filters: z.record(z.string().max(80), z.array(z.string().max(100)).max(100)).optional(),
   sort: z.object({ field: z.string().max(40), dir: z.enum(["asc", "desc"]) }).optional(),
   /** Opaque cursor from the previous page. */
   cursor: z.string().max(1000).optional(),

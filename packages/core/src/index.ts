@@ -64,3 +64,12 @@ export {
   saveView,
   type SavedView,
 } from "./views/saved-views.ts";
+export {
+  archiveFieldDefinition,
+  checkCustomFields,
+  createFieldDefinition,
+  fieldDefinitionsFor,
+  listFieldDefinitions,
+  updateFieldDefinition,
+  type FieldDefinitionView,
+} from "./custom-fields/definitions.ts";

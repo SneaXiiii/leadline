@@ -3,6 +3,7 @@ import { and, asc, eq, ilike, or } from "drizzle-orm";
 import { emailFields, phoneFields } from "../normalize/record-fields.ts";
 import { assertCan } from "../permissions/permissions.ts";
 import { archiveInput, contactCreate, contactUpdate } from "../schemas/records.ts";
+import { checkCustomFields } from "../custom-fields/definitions.ts";
 import type { Member } from "../workspaces/membership.ts";
 import {
   archiveRow,
@@ -36,6 +37,7 @@ export async function createContact(db: Db, actor: Member, input: unknown) {
   return asActor(db, actor, async (tx) => {
     await assertLinkable(tx, accounts, data.accountId, "accountId", "company");
     const values = {
+      customFields: await checkCustomFields(tx, actor, "contact", data.customFields, null),
       firstName: data.firstName,
       lastName: data.lastName,
       ...emailFields(data.email),
@@ -77,6 +79,15 @@ export async function updateContact(db: Db, actor: Member, input: unknown) {
           data.phoneCountry !== undefined ? data.phoneCountry : before.phoneCountry,
           await workspaceCountry(tx, actor.workspaceId),
         ),
+      );
+    }
+    if (data.customFields !== undefined) {
+      patch.customFields = await checkCustomFields(
+        tx,
+        actor,
+        "contact",
+        data.customFields,
+        before.customFields,
       );
     }
     return saveChanges(tx, actor, "contact", before, patch, (set) =>

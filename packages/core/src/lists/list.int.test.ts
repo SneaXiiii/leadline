@@ -7,6 +7,7 @@ import { archiveContact, createContact } from "../records/contacts.ts";
 import { createAccount } from "../records/accounts.ts";
 import { createCase } from "../records/cases.ts";
 import { createDeal } from "../records/deals.ts";
+import { createFieldDefinition } from "../custom-fields/definitions.ts";
 import { findMember, type Member } from "../workspaces/membership.ts";
 import { listFilterOptions, listRecords, type ListPage } from "./list.ts";
 
@@ -162,5 +163,48 @@ describe("list views", () => {
     await expect(listRecords(db, actor, { type: "contact", cursor: "garbage" })).rejects.toThrow(
       "That page link is no longer valid",
     );
+  });
+
+  test("custom fields: values come with each row; picklists and yes/no filter", async ({ db }) => {
+    const { workspaceId, user } = await createWorkspaceWithUser(db, "admin");
+    await createWorkspaceDefaults(db, workspaceId, user.id);
+    const actor = await findMember(db, user.id);
+    if (!actor) throw new Error("no member");
+    const admin = actor;
+    await createFieldDefinition(db, admin, {
+      recordType: "contact",
+      label: "Tier",
+      type: "picklist",
+      options: ["Gold", "Silver"],
+    });
+    await createFieldDefinition(db, admin, {
+      recordType: "contact",
+      label: "VIP",
+      type: "boolean",
+    });
+    await createFieldDefinition(db, admin, { recordType: "contact", label: "Notes", type: "text" });
+    await createContact(db, actor, { firstName: "A", customFields: { tier: "Gold", vip: true } });
+    await createContact(db, actor, { firstName: "B", customFields: { tier: "Silver" } });
+    await createContact(db, actor, { firstName: "C" });
+
+    const options = await listFilterOptions(db, actor, { type: "contact" });
+    expect(options.filters.map((f) => f.key)).toEqual(["stage", "phone", "cf.tier", "cf.vip"]);
+
+    const gold = await listRecords(db, actor, {
+      type: "contact",
+      filters: { "cf.tier": ["Gold"] },
+    });
+    expect(gold.rows.map((r) => r.name)).toEqual(["A"]);
+    expect(gold.rows[0]?.customFields).toEqual({ tier: "Gold", vip: true });
+    const either = await listRecords(db, actor, {
+      type: "contact",
+      filters: { "cf.tier": ["Gold", "Silver"] },
+    });
+    expect(either.total).toBe(2);
+    const vip = await listRecords(db, actor, { type: "contact", filters: { "cf.vip": ["true"] } });
+    expect(vip.total).toBe(1);
+    await expect(
+      listRecords(db, actor, { type: "contact", filters: { "cf.notes": ["x"] } }),
+    ).rejects.toThrow(ValidationError);
   });
 });

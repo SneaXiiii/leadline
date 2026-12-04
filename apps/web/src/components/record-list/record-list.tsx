@@ -28,7 +28,12 @@ import {
 } from "react";
 import { recordPath } from "@/lib/record-paths.ts";
 import { useTRPC } from "@/trpc/client.tsx";
-import { LIST_DEFINITIONS, type ListDefinition, type ListRow } from "./definitions.ts";
+import {
+  LIST_DEFINITIONS,
+  withCustomColumns,
+  type ListDefinition,
+  type ListRow,
+} from "./definitions.ts";
 import { Check, Menu } from "./menu.tsx";
 import { SavedViews, type ViewRef } from "./saved-views.tsx";
 import { readListState, writeListState, type ListState } from "./url-state.ts";
@@ -71,9 +76,6 @@ function buildColumns(definition: ListDefinition) {
     ),
   );
 }
-const COLUMNS = Object.fromEntries(
-  Object.values(LIST_DEFINITIONS).map((d) => [d.type, buildColumns(d)]),
-) as Record<ListType, ReturnType<typeof buildColumns>>;
 
 interface UrlState {
   list: ListState;
@@ -127,9 +129,15 @@ function useListState() {
 
 /** A server-filtered, virtualized list of records with search, filters, sort and columns. */
 export function RecordList({ type }: { type: ListType }) {
-  const definition = LIST_DEFINITIONS[type];
   const { state, viewId, setState, openView } = useListState();
   const trpc = useTRPC();
+  // Custom fields (task 2.8) are extra columns, off until someone picks them.
+  const fieldDefs = useQuery(trpc.fields.list.queryOptions({ type }));
+  const definition = useMemo(
+    () => withCustomColumns(LIST_DEFINITIONS[type], fieldDefs.data ?? []),
+    [type, fieldDefs.data],
+  );
+  const columns = useMemo(() => buildColumns(definition), [definition]);
 
   const options = useQuery(trpc.records.listOptions.queryOptions({ type }));
   const input: Omit<ListQuery, "cursor"> = {
@@ -163,7 +171,7 @@ export function RecordList({ type }: { type: ListType }) {
 
   const table = useTable({
     features,
-    columns: COLUMNS[type],
+    columns,
     data: rows,
     getRowId: (row) => row.id,
     state: { columnVisibility },

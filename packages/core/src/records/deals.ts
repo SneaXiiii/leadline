@@ -3,6 +3,7 @@ import { and, asc, desc, eq, ilike } from "drizzle-orm";
 import { ValidationError } from "../errors.ts";
 import { assertCan } from "../permissions/permissions.ts";
 import { archiveInput, dealCreate, dealUpdate } from "../schemas/records.ts";
+import { checkCustomFields } from "../custom-fields/definitions.ts";
 import type { Member } from "../workspaces/membership.ts";
 import {
   archiveRow,
@@ -81,6 +82,7 @@ export async function createDeal(db: Db, actor: Member, input: unknown) {
     const pipelineId = await resolvePipeline(tx, actor, data.pipelineId);
     const stage = await resolveStage(tx, pipelineId, data.stageId);
     const values = {
+      customFields: await checkCustomFields(tx, actor, "deal", data.customFields, null),
       name: data.name,
       accountId: data.accountId ?? null,
       contactId: data.contactId ?? null,
@@ -130,6 +132,15 @@ export async function updateDeal(db: Db, actor: Member, input: unknown) {
       if (stage.id !== before.stageId) {
         patch.closedAt = stage.kind === "open" ? null : (before.closedAt ?? new Date());
       }
+    }
+    if (data.customFields !== undefined) {
+      patch.customFields = await checkCustomFields(
+        tx,
+        actor,
+        "deal",
+        data.customFields,
+        before.customFields,
+      );
     }
     return saveChanges(tx, actor, "deal", before, patch, (set) =>
       tx.update(deals).set(set).where(eq(deals.id, id)).returning(),

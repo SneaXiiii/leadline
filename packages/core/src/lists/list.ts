@@ -1,6 +1,7 @@
 import { type Db } from "@leadline/db";
 import { and, asc, desc, sql, type SQL } from "drizzle-orm";
 import { ValidationError } from "../errors.ts";
+import { fieldDefinitionsFor } from "../custom-fields/definitions.ts";
 import { assertCan } from "../permissions/permissions.ts";
 import { asActor } from "../records/shared.ts";
 import { listOptionsInput, listQuery } from "../schemas/lists.ts";
@@ -8,6 +9,10 @@ import type { Member } from "../workspaces/membership.ts";
 import { LISTS, type ListRow } from "./config.ts";
 
 export type { ListRow } from "./config.ts";
+
+/** Filters on custom fields are keyed "cf.<field key>". */
+export const CUSTOM_PREFIX = "cf.";
+const FILTERABLE = new Set(["picklist", "boolean"]);
 
 export interface ListPage {
   rows: ListRow[];
@@ -68,7 +73,12 @@ export async function listRecords(db: Db, actor: Member, input: unknown): Promis
     sql`${config.archivedColumn} is null`,
   ];
   if (query.q) conditions.push(config.search(likePattern(query.q), phoneDigits(query.q)));
+  const customFilters: [string, string[]][] = [];
   for (const [key, values] of Object.entries(query.filters ?? {})) {
+    if (key.startsWith(CUSTOM_PREFIX)) {
+      customFilters.push([key.slice(CUSTOM_PREFIX.length), values]);
+      continue;
+    }
     const filter = config.filters[key];
     if (!filter) {
       throw new ValidationError("Some fields need fixing.", [
@@ -77,20 +87,38 @@ export async function listRecords(db: Db, actor: Member, input: unknown): Promis
     }
     conditions.push(filter.where(values));
   }
-  const matching = and(...conditions);
-
-  let where = matching;
-  if (query.cursor) {
-    const [value, id] = decodeCursor(query.cursor);
-    const after = dir === "asc" ? sql`>` : sql`<`;
-    where = and(
-      matching,
-      sql`(${sort.expr}, ${config.idColumn}) ${after} (${value}::${sql.raw(sort.type)}, ${id}::uuid)`,
-    );
-  }
   const order = dir === "asc" ? asc : desc;
 
   return asActor(db, actor, async (tx) => {
+    if (customFilters.length) {
+      const defs = await fieldDefinitionsFor(tx, actor.workspaceId, query.type);
+      for (const [key, values] of customFilters) {
+        const def = defs.find((d) => d.key === key);
+        if (!def || !FILTERABLE.has(def.type)) {
+          throw new ValidationError("Some fields need fixing.", [
+            { path: `filters.${CUSTOM_PREFIX}${key}`, message: "Unknown filter." },
+          ]);
+        }
+        if (values.length) {
+          conditions.push(
+            sql`${config.customFieldsColumn}->>${key} in (${sql.join(
+              values.map((v) => sql`${v}`),
+              sql`, `,
+            )})`,
+          );
+        }
+      }
+    }
+    const matching = and(...conditions);
+    let where = matching;
+    if (query.cursor) {
+      const [value, id] = decodeCursor(query.cursor);
+      const after = dir === "asc" ? sql`>` : sql`<`;
+      where = and(
+        matching,
+        sql`(${sort.expr}, ${config.idColumn}) ${after} (${value}::${sql.raw(sort.type)}, ${id}::uuid)`,
+      );
+    }
     const rows = await config.run(tx, {
       where,
       orderBy: [order(sort.expr), order(config.idColumn)],
@@ -122,8 +150,8 @@ export async function listFilterOptions(
   assertCan(actor, "records.read");
   const { type } = listOptionsInput.parse(input);
   const config = LISTS[type];
-  return asActor(db, actor, async (tx) => ({
-    filters: await Promise.all(
+  return asActor(db, actor, async (tx) => {
+    const builtIn = await Promise.all(
       Object.entries(config.filters).map(async ([key, filter]) => ({
         key,
         label: filter.label,
@@ -131,7 +159,21 @@ export async function listFilterOptions(
           ? [...filter.choices]
           : ((await filter.options?.(tx, actor.workspaceId)) ?? []),
       })),
-    ),
-    sorts: Object.keys(config.sorts),
-  }));
+    );
+    // Picklist and yes/no custom fields filter like built-in ones, under "cf.<key>".
+    const custom = (await fieldDefinitionsFor(tx, actor.workspaceId, type))
+      .filter((def) => FILTERABLE.has(def.type))
+      .map((def) => ({
+        key: `${CUSTOM_PREFIX}${def.key}`,
+        label: def.label,
+        options:
+          def.type === "boolean"
+            ? [
+                { value: "true", label: "Yes" },
+                { value: "false", label: "No" },
+              ]
+            : def.options.map((o) => ({ value: o, label: o })),
+      }));
+    return { filters: [...builtIn, ...custom], sorts: Object.keys(config.sorts) };
+  });
 }

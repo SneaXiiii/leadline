@@ -1,10 +1,12 @@
 import "server-only";
 import { createCallerFactory, router } from "./init.ts";
+import { fieldsRouter } from "./routers/fields.ts";
 import { membersRouter } from "./routers/members.ts";
 import { recordsRouter } from "./routers/records.ts";
 import { viewsRouter } from "./routers/views.ts";
 
 export const appRouter = router({
+  fields: fieldsRouter,
   members: membersRouter,
   records: recordsRouter,
   views: viewsRouter,

@@ -29,13 +29,37 @@ production build (29 tests, desktop and 360 px, axe on every screen). The gate's
 - **WSL2:** the plan says to run inside WSL2 on Windows. This machine has no Linux distro, and
   everything (Docker, Supabase CLI, tests) runs natively on Windows without problems so far.
 
-**Stage 2: 7 of 10 tasks done** on branch `feat/phase1-stage-2` (draft PR #3, stacked on #2):
+**Stage 2: 8 of 10 tasks done** on branch `feat/phase1-stage-2` (draft PR #3, stacked on #2):
 2.1 schema + RLS, 2.2 phone/email normalization, 2.3 record services with audit, 2.4 list views,
-2.5 saved views, 2.6 detail pages, 2.7 quick-add (plus editing on detail pages). `pnpm check` is
-green (130 unit, 87 integration tests); `pnpm test:e2e` green against the dev server (53 tests).
+2.5 saved views, 2.6 detail pages, 2.7 quick-add (plus editing), 2.8 custom fields. `pnpm check`
+is green (144 unit, 95 integration tests); `pnpm test:e2e` green against the dev server (57).
 
-**Next:** 2.8 (custom fields: admins define fields per object; values validated on save and shown
-in forms, lists and filters), then 2.9 and 2.10.
+**Next:** 2.9 (lifecycle stages on contacts; lead conversion: link to an existing contact by
+email/phone or create one, plus company and optional deal), then 2.10 (pipelines, stages, case
+statuses and priorities editable by admins), then the Stage 2 gate.
+
+**2.8, custom fields (done):**
+
+- Shared rules in `packages/core/src/schemas/custom-fields.ts` (browser-safe): definition
+  schemas, `fieldKeyFromLabel`, and `cleanCustomFields(defs, input, existing, creating)`, which
+  both the services and the forms use. Types: text, number, date, picklist, yes/no. Blank clears a
+  value; unknown keys, wrong types, choices outside a picklist, and blank required fields are
+  refused (a single problem comes back as the error message, e.g. "Choose one of: …").
+- Core `packages/core/src/custom-fields/definitions.ts`: list (anyone), create/update/archive
+  (new permission `fields.manage`, admins only; RLS already limited writes to admins). Keys come
+  from the label, never change, and are never reused (archived fields keep theirs; a new "Tier"
+  after an archived one is `tier_2`). Archiving keeps stored values. Every change is audited.
+- All five record services check `customFields` on create and update (`checkCustomFields`);
+  updates merge into the stored values.
+- Lists: rows carry `customFields`; picklist and yes/no fields are filters keyed `cf.<key>`;
+  every custom field is an optional column `cf.<key>` (off by default).
+- Forms: custom fields render after the standard ones as `cf__<key>` (a dot would nest in React
+  Hook Form); `RecordForm` now loads field definitions and setting choices before it starts.
+- Detail pages list custom values under Details. Admin page `/settings/fields` ("Custom fields"
+  in the nav for admins): add, rename, change choices, make required, remove. Members get a
+  read-only view.
+- Tests: `custom-fields/definitions.int.test.ts` (the acceptance check: an invalid picklist value
+  is refused), list filter test, permission tests, unit tests, `e2e/custom-fields.spec.ts`.
 
 **2.7, quick-add (done):**
 
@@ -184,7 +208,7 @@ backslashes. Write code that contains backslashes with the editor tools, then gr
 
 ### Dec 4, 2026 (Stage 2, part 3)
 
-- Resumed after the pause. Built 2.5 (saved views), 2.6 (detail pages) and 2.7 (quick-add).
+- Resumed after the pause. Built 2.5 (saved views), 2.6 (detail pages), 2.7 (quick-add) and 2.8 (custom fields).
 
 ### Dec 4, 2026 (Stage 2, part 2)
 
