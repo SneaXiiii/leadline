@@ -25,16 +25,21 @@ production build (29 tests, desktop and 360 px, axe on every screen). The gate's
 
 **Waiting on the owner:**
 
-- **Review and merge** PR #1 (Stage 0), then PR #2 (Stage 1).
+- **Review and merge** PR #1 (Stage 0), then PR #2 (Stage 1), then PR #3 (Stage 2).
 - **WSL2:** the plan says to run inside WSL2 on Windows. This machine has no Linux distro, and
   everything (Docker, Supabase CLI, tests) runs natively on Windows without problems so far.
 
-**Stage 2: all 10 tasks done** on branch `feat/phase1-stage-2` (draft PR #3, stacked on #2).
+**Stage 2: done**, gate passed: CI green on PR #3 (stacked on #2), which is now ready for review.
 `pnpm check` is green (155 unit, 109 integration tests); `pnpm test:e2e` green against the dev
-server (63 tests).
+server locally and the production build in CI (66 tests). The gate's checks are
+`e2e/stage-2-gate.spec.ts`: a member creates 20 records of mixed types and updates all 20 through
+the UI with no errors; every screen, dialog and settings page passes axe at 360 px with no
+sideways scrolling.
 
-**Next:** the Stage 2 gate (a member creates and updates 20 records of mixed types with no
-errors; every screen works at 360 px and passes axe).
+**Waiting on the owner:** review and merge PR #1, then #2, then #3.
+
+**Next:** Stage 3 (timeline, notes, tasks and search), the first stage in PLAN.md with unticked
+tasks. Start by posting the plan for it.
 
 **2.10, pipelines and case settings (done):**
 
@@ -242,7 +247,7 @@ backslashes. Write code that contains backslashes with the editor tools, then gr
 
 ### Dec 4, 2026 (Stage 2, part 3)
 
-- Resumed after the pause. Built 2.5 (saved views), 2.6 (detail pages), 2.7 (quick-add), 2.8 (custom fields), 2.9 (lead conversion) and 2.10 (pipelines and case settings).
+- Resumed after the pause. Built 2.5 (saved views), 2.6 (detail pages), 2.7 (quick-add), 2.8 (custom fields), 2.9 (lead conversion) and 2.10 (pipelines and case settings). Stage 2 gate passed (CI green).
 
 ### Dec 4, 2026 (Stage 2, part 2)
 

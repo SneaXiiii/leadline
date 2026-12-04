@@ -101,8 +101,8 @@ Rules for working through this plan are in `CLAUDE.md`. Task IDs (`2.4`) go in b
 
 **Gate**
 
-- [ ] Signed in as a member, create and update 20 records of mixed types with no errors.
-- [ ] Every screen works at 360 px wide and passes axe.
+- [x] Signed in as a member, create and update 20 records of mixed types with no errors.
+- [x] Every screen works at 360 px wide and passes axe.
 
 ---
 
