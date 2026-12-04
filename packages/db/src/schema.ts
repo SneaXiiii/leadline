@@ -543,3 +543,35 @@ export const consents = pgTable(
     unique("consents_contact_channel_key").on(t.workspaceId, t.contactId, t.channel),
   ],
 );
+
+/**
+ * A list view someone saved: a name for a list's search, filters, sort and columns. Personal, so
+ * each person sees only their own. `query` is the list's URL query string.
+ */
+export const savedViews = pgTable(
+  "saved_views",
+  {
+    id: id(),
+    workspaceId: workspaceId(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    recordType: recordType().notNull(),
+    name: text().notNull(),
+    query: text().notNull().default(""),
+    ...timestamps,
+    ...authorship,
+    version: integer().notNull().default(1),
+  },
+  (t) => [
+    notBlank("saved_views_name_not_blank", t.name),
+    check("saved_views_name_length", sql`char_length(${t.name}) <= 80`),
+    check("saved_views_query_length", sql`char_length(${t.query}) <= 2000`),
+    uniqueIndex("saved_views_name_unique").on(
+      t.workspaceId,
+      t.userId,
+      t.recordType,
+      sql`lower(${t.name})`,
+    ),
+  ],
+);

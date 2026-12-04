@@ -4,4 +4,5 @@ export * from "./auth.ts";
 export * from "./lists.ts";
 export * from "./members.ts";
 export * from "./records.ts";
+export * from "./views.ts";
 export * from "./workspaces.ts";

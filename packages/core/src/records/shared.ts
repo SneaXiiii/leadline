@@ -78,6 +78,7 @@ const CONSTRAINT_MESSAGES: Record<string, string> = {
   cases_is_about_someone: "Choose the contact or company this case is about.",
   deals_stage_in_pipeline_fk: "That stage isn't in the deal's pipeline.",
   deals_amount_not_negative: "Amounts can't be negative.",
+  saved_views_name_unique: "You already have a view with that name.",
 };
 
 /**

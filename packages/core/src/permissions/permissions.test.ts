@@ -26,6 +26,12 @@ describe("permissions", () => {
     }
   });
 
+  test("everyone manages their own saved views", () => {
+    for (const role of ["admin", "manager", "member"] as const) {
+      expect(can(role, "views.manage")).toBe(true);
+    }
+  });
+
   test("managers read the audit log; members don't", () => {
     expect(can("manager", "audit.read")).toBe(true);
     expect(can("member", "audit.read")).toBe(false);

@@ -29,16 +29,31 @@ production build (29 tests, desktop and 360 px, axe on every screen). The gate's
 - **WSL2:** the plan says to run inside WSL2 on Windows. This machine has no Linux distro, and
   everything (Docker, Supabase CLI, tests) runs natively on Windows without problems so far.
 
-**Stage 2: 4 of 10 tasks done** on branch `feat/phase1-stage-2` (draft PR #3, stacked on #2):
-2.1 schema + RLS, 2.2 phone/email normalization, 2.3 record services with audit, 2.4 list views.
-`pnpm check` is green (113 unit, 67 integration tests); `pnpm test:e2e` green against both the dev
-server and the production build (39 tests).
+**Stage 2: 5 of 10 tasks done** on branch `feat/phase1-stage-2` (draft PR #3, stacked on #2):
+2.1 schema + RLS, 2.2 phone/email normalization, 2.3 record services with audit, 2.4 list views,
+2.5 saved views. `pnpm check` is green (117 unit, 78 integration tests); `pnpm test:e2e` green
+against the dev server (41 tests).
 
-**Paused here at the owner's request** (Dec 4, 2026), at a clean point: 2.4 is done, committed and
-pushed; nothing is half-built. **Next:** 2.5 (saved views: name the current list URL state per user,
-reopen it; the list state is already a query string from `writeListState`, so a `saved_views`
-table with `user_id`, `record_type`, `name`, `query` plus a menu on the list toolbar is enough),
-then 2.6 to 2.10 in order.
+**Next:** 2.6 (detail pages with related records: contact -> company, deals, cases), then 2.7 to
+2.10 in order.
+
+**2.5, saved views (done):**
+
+- Table `saved_views` (migration 0005) with `user_id`, `record_type`, `name`, `query` (the list's
+  URL query string); names unique per person and list, ignoring case. RLS (0006): a person sees
+  and changes only their own views, in a workspace they belong to. Hard delete is allowed: a view
+  is a preference, not a business record. No audit entries for the same reason.
+- Permission `views.manage` for every role. Core service `packages/core/src/views` (list, save,
+  delete); `view` and `cursor` keys are stripped before saving. tRPC `views.list/save/delete`.
+- UI: a "Saved views" menu on every list toolbar (`record-list/saved-views.tsx`): open a view,
+  save the current list under a name, delete one. `?view=<id>` marks the open view; any change
+  to the list drops it, and the menu label goes back from "View: <name>" to "Saved views".
+  `Menu`/`Check` moved to `record-list/menu.tsx`. The search box now follows the URL when a view
+  opens (it used to only push to the URL).
+- `e2e/saved-views.spec.ts`: save, reload, reopen (list, search box and filter come back),
+  duplicate name refused, changing the list leaves the view, delete; axe on the open menu.
+- The list's "filter under 1 s" check can miss on the dev server's first, cold compile (1.4 s
+  once); it passes warm. CI runs the production build, where it's fast.
 
 **2.4, list views (done):**
 
@@ -126,6 +141,10 @@ backslashes. Write code that contains backslashes with the editor tools, then gr
 - **Supabase's own SQL seed is off** (`supabase/config.toml`); seeding is task 1.7.
 
 ## Log
+
+### Dec 4, 2026 (Stage 2, part 3)
+
+- Resumed after the pause. Built 2.5 (saved views).
 
 ### Dec 4, 2026 (Stage 2, part 2)
 

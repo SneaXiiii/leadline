@@ -36,6 +36,20 @@
       "when": 1796339193095,
       "tag": "0004_stage_2_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796384043530,
+      "tag": "0005_stage_2_saved_views",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796384050992,
+      "tag": "0006_stage_2_saved_views_rls",
+      "breakpoints": true
     }
   ]
 }

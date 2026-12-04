@@ -81,4 +81,22 @@ describe("tRPC permission middleware", () => {
       await codeOf(() => caller.members.changeRole({ membershipId: someId, role: "member" })),
     ).toBe("NOT_FOUND");
   });
+
+  test("every role manages its own saved views; signed-out callers can't", async ({ db }) => {
+    const { workspaceId } = await createWorkspaceWithUser(db, "admin");
+    for (const role of ["admin", "manager", "member"] as const) {
+      const person = await createUser(db);
+      await addMember(db, workspaceId, person.id, role);
+      const caller = createCaller({ db, userId: person.id, origin });
+      const view = await caller.views.save({ type: "contact", name: "Mine", query: "q=a" });
+      expect(await caller.views.list({ type: "contact" })).toEqual([view]);
+      expect(await codeOf(() => caller.views.delete({ id: view.id }))).toBe("OK");
+    }
+    const signedOut = createCaller({ db, userId: null, origin });
+    expect(await codeOf(() => signedOut.views.list({ type: "contact" }))).toBe("UNAUTHORIZED");
+    expect(
+      await codeOf(() => signedOut.views.save({ type: "contact", name: "x", query: "" })),
+    ).toBe("UNAUTHORIZED");
+    expect(await codeOf(() => signedOut.views.delete({ id: someId }))).toBe("UNAUTHORIZED");
+  });
 });

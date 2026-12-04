@@ -27,6 +27,8 @@ import {
 } from "react";
 import { useTRPC } from "@/trpc/client.tsx";
 import { LIST_DEFINITIONS, type ListDefinition, type ListRow } from "./definitions.ts";
+import { Check, Menu } from "./menu.tsx";
+import { SavedViews, type ViewRef } from "./saved-views.tsx";
 import { readListState, writeListState, type ListState } from "./url-state.ts";
 
 const features = tableFeatures({ columnVisibilityFeature });
@@ -62,33 +64,60 @@ const COLUMNS = Object.fromEntries(
   Object.values(LIST_DEFINITIONS).map((d) => [d.type, buildColumns(d)]),
 ) as Record<ListType, ReturnType<typeof buildColumns>>;
 
+interface UrlState {
+  list: ListState;
+  /** The saved view that is open, until the list is changed. */
+  view: string | null;
+}
+
 /** Keeps the list's state in the URL, so views can be bookmarked, shared and saved. */
-function useListState(): [ListState, (next: ListState) => void] {
+function useListState() {
   const pathname = usePathname();
   const params = useSearchParams();
-  const urlState = useMemo(() => readListState(new URLSearchParams(params.toString())), [params]);
+  const urlState = useMemo<UrlState>(
+    () => ({
+      list: readListState(new URLSearchParams(params.toString())),
+      view: params.get("view"),
+    }),
+    [params],
+  );
   // Show a change at once; useSearchParams catches up in a transition.
-  const [state, setOptimistic] = useOptimistic(urlState);
+  const [current, setOptimistic] = useOptimistic(urlState);
   const [, startTransition] = useTransition();
-  const setState = useCallback(
-    (next: ListState) => {
+  const go = useCallback(
+    (next: UrlState) => {
       startTransition(() => {
         setOptimistic(next);
-        const query = writeListState(next);
+        const query = new URLSearchParams(writeListState(next.list));
+        if (next.view) query.set("view", next.view);
+        const search = query.toString();
         // The History API updates the URL without re-rendering the page on the server
         // (Next.js keeps useSearchParams in sync), so only the list query runs.
-        window.history.replaceState(null, "", query ? `${pathname}?${query}` : pathname);
+        window.history.replaceState(null, "", search ? `${pathname}?${search}` : pathname);
       });
     },
     [pathname, setOptimistic],
   );
-  return [state, setState];
+  // Any change to the list leaves the saved view it came from.
+  const setState = useCallback(
+    (list: ListState) => {
+      go({ list, view: null });
+    },
+    [go],
+  );
+  const openView = useCallback(
+    (view: ViewRef) => {
+      go({ list: readListState(new URLSearchParams(view.query)), view: view.id });
+    },
+    [go],
+  );
+  return { state: current.list, viewId: current.view, setState, openView };
 }
 
 /** A server-filtered, virtualized list of records with search, filters, sort and columns. */
 export function RecordList({ type }: { type: ListType }) {
   const definition = LIST_DEFINITIONS[type];
-  const [state, setState] = useListState();
+  const { state, viewId, setState, openView } = useListState();
   const trpc = useTRPC();
 
   const options = useQuery(trpc.records.listOptions.queryOptions({ type }));
@@ -136,6 +165,14 @@ export function RecordList({ type }: { type: ListType }) {
         definition={definition}
         state={state}
         setState={setState}
+        views={
+          <SavedViews
+            type={type}
+            currentQuery={writeListState(state)}
+            viewId={viewId}
+            onOpen={openView}
+          />
+        }
         filters={options.data?.filters ?? []}
         columns={table.getAllLeafColumns().map((c) => ({
           id: c.id,
@@ -314,18 +351,26 @@ function Toolbar({
   setState,
   filters,
   columns,
+  views,
 }: {
   definition: ListDefinition;
   state: ListState;
   setState: (next: ListState) => void;
   filters: { key: string; label: string; options: { value: string; label: string }[] }[];
   columns: { id: string; header: string; visible: boolean; toggle: (visible: boolean) => void }[];
+  views: React.ReactNode;
 }) {
   const searchId = useId();
   const [search, setSearch] = useState(state.q);
+  // When the search changes from outside (a saved view opened), show it in the box.
+  const [shownQ, setShownQ] = useState(state.q);
+  if (state.q !== shownQ) {
+    setShownQ(state.q);
+    if (search.trim() !== state.q) setSearch(state.q);
+  }
   // Typing updates the URL (and the query) after a short pause.
   useEffect(() => {
-    if (search === state.q) return;
+    if (search.trim() === state.q) return;
     const timer = setTimeout(() => {
       setState({ ...state, q: search.trim() });
     }, 250);
@@ -359,6 +404,7 @@ function Toolbar({
           }}
         />
       </div>
+      {views}
       {filters.map((filter) => (
         <Menu key={filter.key} label={filter.label} count={state.filters[filter.key]?.length ?? 0}>
           {filter.options.length === 0 ? (
@@ -399,77 +445,5 @@ function Toolbar({
         </Button>
       ) : null}
     </div>
-  );
-}
-
-/** A small disclosure menu (native <details>), so it works with keyboard and screen readers. */
-function Menu({
-  label,
-  count = 0,
-  children,
-}: {
-  label: string;
-  count?: number;
-  children: React.ReactNode;
-}) {
-  const ref = useRef<HTMLDetailsElement>(null);
-  // Close on Escape or a click elsewhere, so an open menu never covers the page.
-  useEffect(() => {
-    const close = (event: Event) => {
-      const menu = ref.current;
-      if (!menu?.open) return;
-      const outside = event instanceof MouseEvent && !menu.contains(event.target as Node);
-      const escape = event instanceof KeyboardEvent && event.key === "Escape";
-      if (outside || escape) {
-        menu.open = false;
-        if (escape) menu.querySelector("summary")?.focus();
-      }
-    };
-    document.addEventListener("mousedown", close);
-    document.addEventListener("keydown", close);
-    return () => {
-      document.removeEventListener("mousedown", close);
-      document.removeEventListener("keydown", close);
-    };
-  }, []);
-  return (
-    <details ref={ref} className="relative">
-      <summary className="inline-flex h-9 cursor-pointer list-none items-center gap-1 rounded-md border px-3 text-sm font-medium hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none">
-        {label}
-        {count > 0 ? (
-          <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground">
-            {count}
-          </span>
-        ) : null}
-        <span aria-hidden="true">▾</span>
-      </summary>
-      <fieldset className="absolute z-20 mt-1 grid max-h-72 min-w-48 gap-1 overflow-auto rounded-md border bg-background p-2 shadow-md">
-        <legend className="sr-only">{label}</legend>
-        {children}
-      </fieldset>
-    </details>
-  );
-}
-
-function Check({
-  label,
-  checked,
-  onChange,
-}: {
-  label: string;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-}) {
-  return (
-    <label className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm hover:bg-accent">
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(e) => {
-          onChange(e.target.checked);
-        }}
-      />
-      {label}
-    </label>
   );
 }
