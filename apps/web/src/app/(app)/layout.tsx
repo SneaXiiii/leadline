@@ -1,5 +1,6 @@
 import { Button } from "@leadline/ui/button";
 import Link from "next/link";
+import { QuickAddButton, QuickAddProvider } from "@/components/record-form/quick-add.tsx";
 import { requireMember } from "@/lib/session.ts";
 import { signOut } from "../(auth)/actions.ts";
 
@@ -7,30 +8,39 @@ import { signOut } from "../(auth)/actions.ts";
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const member = await requireMember();
   return (
-    <div className="flex min-h-full flex-1 flex-col">
-      <header className="border-b">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-          <Link href="/" className="font-semibold">
-            {member.workspaceName}
-          </Link>
-          <nav aria-label="Main" className="flex flex-1 gap-4 text-sm">
-            <Link href="/">Dashboard</Link>
-            <Link href="/team">Team</Link>
-          </nav>
-          <div className="flex items-center gap-3 text-sm">
-            <span data-testid="signed-in-as">
-              {member.fullName || member.email}
-              <span className="text-muted-foreground"> · {member.role}</span>
-            </span>
-            <form action={signOut}>
-              <Button type="submit" variant="outline" size="sm">
-                Sign out
-              </Button>
-            </form>
+    <QuickAddProvider>
+      <div className="flex min-h-full flex-1 flex-col">
+        <header className="border-b">
+          <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
+            <Link href="/" className="font-semibold">
+              {member.workspaceName}
+            </Link>
+            <nav aria-label="Main" className="flex flex-1 flex-wrap gap-x-4 gap-y-1 text-sm">
+              <Link href="/">Dashboard</Link>
+              <Link href="/contacts">Contacts</Link>
+              <Link href="/companies">Companies</Link>
+              <Link href="/leads">Leads</Link>
+              <Link href="/deals">Deals</Link>
+              <Link href="/cases">Cases</Link>
+              <Link href="/team">Team</Link>
+              {member.role === "admin" ? <Link href="/settings">Settings</Link> : null}
+            </nav>
+            <div className="flex items-center gap-3 text-sm">
+              <QuickAddButton />
+              <span data-testid="signed-in-as">
+                {member.fullName || member.email}
+                <span className="text-muted-foreground"> · {member.role}</span>
+              </span>
+              <form action={signOut}>
+                <Button type="submit" variant="outline" size="sm">
+                  Sign out
+                </Button>
+              </form>
+            </div>
           </div>
-        </div>
-      </header>
-      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-8">{children}</div>
-    </div>
+        </header>
+        <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-8">{children}</div>
+      </div>
+    </QuickAddProvider>
   );
 }

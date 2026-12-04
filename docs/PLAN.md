@@ -86,23 +86,23 @@ Rules for working through this plan are in `CLAUDE.md`. Task IDs (`2.4`) go in b
 
 | #        | Task                                                                                                                                                                               | Acceptance check                                                                                           |
 | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| [ ] 2.1  | Schema: `accounts`, `contacts`, `leads`, `deals`, `cases`, `field_definitions`, `consents`; standard columns, `version`, soft delete, composite indexes led by `workspace_id`; RLS | Integration: constraints reject bad rows; soft-deleted rows are hidden                                     |
-| [ ] 2.2  | Phone and email normalization (`libphonenumber-js`); default country per workspace, overridable per record                                                                         | Unit: a table of messy inputs from several countries → expected E.164 output; unresolvable numbers flagged |
-| [ ] 2.3  | Core services for each record type (create, update, archive, get, list) with permission checks and audit-log entries                                                               | Integration: every write creates an audit entry with old and new values                                    |
-| [ ] 2.4  | List views: virtualized table, server-side cursor paging, search box, filters, sort, column picker; filters stored in the URL                                                      | E2E on 5,000 seeded contacts; filtering responds in under 1 second locally                                 |
-| [ ] 2.5  | Saved views per user (name a filter set, reopen it)                                                                                                                                | E2E: save a view, reload, reopen it                                                                        |
-| [ ] 2.6  | Detail pages with related records (contact → company, deals, cases)                                                                                                                | E2E: open a contact, navigate to its company and deals                                                     |
-| [ ] 2.7  | Quick-add dialogs for every record type, reachable from anywhere (keyboard shortcut + button)                                                                                      | E2E: create a contact, then a case on it, without leaving the page                                         |
-| [ ] 2.8  | Custom fields: admins define fields per object (text, number, date, picklist, yes/no); values validated on save and shown in forms, lists and filters                              | Integration: an invalid picklist value is refused                                                          |
-| [ ] 2.9  | Lifecycle stages on contacts; lead conversion (link to an existing contact by email/phone or create one, plus company and optional deal)                                           | Integration: converting a lead whose email exists links to that contact, no duplicate                      |
-| [ ] 2.10 | Deal pipelines and stages; case statuses and priorities; all editable by admins                                                                                                    | Integration: renaming a stage keeps existing records readable                                              |
+| [x] 2.1  | Schema: `accounts`, `contacts`, `leads`, `deals`, `cases`, `field_definitions`, `consents`; standard columns, `version`, soft delete, composite indexes led by `workspace_id`; RLS | Integration: constraints reject bad rows; soft-deleted rows are hidden                                     |
+| [x] 2.2  | Phone and email normalization (`libphonenumber-js`); default country per workspace, overridable per record                                                                         | Unit: a table of messy inputs from several countries → expected E.164 output; unresolvable numbers flagged |
+| [x] 2.3  | Core services for each record type (create, update, archive, get, list) with permission checks and audit-log entries                                                               | Integration: every write creates an audit entry with old and new values                                    |
+| [x] 2.4  | List views: virtualized table, server-side cursor paging, search box, filters, sort, column picker; filters stored in the URL                                                      | E2E on 5,000 seeded contacts; filtering responds in under 1 second locally                                 |
+| [x] 2.5  | Saved views per user (name a filter set, reopen it)                                                                                                                                | E2E: save a view, reload, reopen it                                                                        |
+| [x] 2.6  | Detail pages with related records (contact → company, deals, cases)                                                                                                                | E2E: open a contact, navigate to its company and deals                                                     |
+| [x] 2.7  | Quick-add dialogs for every record type, reachable from anywhere (keyboard shortcut + button)                                                                                      | E2E: create a contact, then a case on it, without leaving the page                                         |
+| [x] 2.8  | Custom fields: admins define fields per object (text, number, date, picklist, yes/no); values validated on save and shown in forms, lists and filters                              | Integration: an invalid picklist value is refused                                                          |
+| [x] 2.9  | Lifecycle stages on contacts; lead conversion (link to an existing contact by email/phone or create one, plus company and optional deal)                                           | Integration: converting a lead whose email exists links to that contact, no duplicate                      |
+| [x] 2.10 | Deal pipelines and stages; case statuses and priorities; all editable by admins                                                                                                    | Integration: renaming a stage keeps existing records readable                                              |
 
 **Not in this stage:** the timeline, imports, live updates.
 
 **Gate**
 
-- [ ] Signed in as a member, create and update 20 records of mixed types with no errors.
-- [ ] Every screen works at 360 px wide and passes axe.
+- [x] Signed in as a member, create and update 20 records of mixed types with no errors.
+- [x] Every screen works at 360 px wide and passes axe.
 
 ---
 

@@ -27,7 +27,9 @@
     "@trpc/client": "11.36.2",
     "@trpc/server": "11.36.2",
     "@trpc/tanstack-react-query": "11.36.2",
-    "superjson": "2.2.7"
+    "superjson": "2.2.7",
+    "@tanstack/react-table": "9.3.1",
+    "@tanstack/react-virtual": "3.14.32"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

@@ -25,12 +25,164 @@ production build (29 tests, desktop and 360 px, axe on every screen). The gate's
 
 **Waiting on the owner:**
 
-- **Review and merge** PR #1 (Stage 0), then PR #2 (Stage 1).
+- **Review and merge** PR #1 (Stage 0), then PR #2 (Stage 1), then PR #3 (Stage 2).
 - **WSL2:** the plan says to run inside WSL2 on Windows. This machine has no Linux distro, and
   everything (Docker, Supabase CLI, tests) runs natively on Windows without problems so far.
 
-**Next:** Stage 2 (core records). Its kickoff asks for the schema to be posted for review before
-writing migrations.
+**Stage 2: done**, gate passed: CI green on PR #3 (stacked on #2), which is now ready for review.
+`pnpm check` is green (155 unit, 109 integration tests); `pnpm test:e2e` green against the dev
+server locally and the production build in CI (66 tests). The gate's checks are
+`e2e/stage-2-gate.spec.ts`: a member creates 20 records of mixed types and updates all 20 through
+the UI with no errors; every screen, dialog and settings page passes axe at 360 px with no
+sideways scrolling.
+
+**Waiting on the owner:** review and merge PR #1, then #2, then #3.
+
+**Next:** Stage 3 (timeline, notes, tasks and search), the first stage in PLAN.md with unticked
+tasks. Start by posting the plan for it.
+
+**2.10, pipelines and case settings (done):**
+
+- Core `packages/core/src/settings/workflow.ts`: `getWorkflowSettings` (anyone) and, for admins
+  (new permission `settings.manage`; RLS already limited writes to admins): add, update (name,
+  kind, probability), move up/down, archive for stages, case statuses and priorities; create,
+  rename, archive pipelines (a new pipeline starts with New, Won, Lost). All audited.
+- Records point at stages, statuses and priorities by id, so a rename shows everywhere at once.
+  Removing is archiving, refused while active records use it ("1 deal is still in …"), and a
+  pipeline keeps an open stage, cases keep an open status and a priority, the workspace keeps a
+  pipeline. Archived ones drop out of form and filter choices but old records still show them.
+- tRPC `settings.*`. UI: `/settings` (admins get a "Settings" nav link, which replaced "Custom
+  fields") linking to `/settings/workflow` ("Pipelines and cases") and `/settings/fields`.
+- Tests: `settings/workflow.int.test.ts` (acceptance: renaming a stage keeps existing records
+  readable, under the new name), permission test, `e2e/workflow-settings.spec.ts`.
+- **Gotcha:** pressing Alt+N right after `page.goto` can beat hydration; wait for something the
+  client renders (e.g. the list count) first.
+
+**2.9, lifecycle stages and lead conversion (done):**
+
+- Lifecycle stages on contacts were already in place (enum, form field, list filter, audit). A
+  converted lead moves a linked contact from "lead" to "prospect"; new contacts from conversion
+  start as "prospect".
+- Core `packages/core/src/records/convert.ts`: `previewLeadConversion` (the contact matching the
+  lead's email, else its phone; the company matching its company name) and `convertLead` (one
+  transaction as the user: link or create the contact, match or create the company, optional
+  deal in the first stage, mark the lead converted with links, audit `lead.converted`). Options:
+  `contactId` to pick a contact, `newContact` to force a new one, `accountId` to pick a company.
+  A lead with only a company name can't be converted (a contact needs a name). Required custom
+  fields on contacts, companies or deals block conversion (the message names the field).
+- tRPC `records.convertPreview` (`records.read`) and `records.convertLead` (`records.update`; the
+  service also checks `records.create`).
+- UI: "Convert lead" dialog on the lead page (shows the match and lets you create a new contact
+  anyway, says which company it links or creates, optional deal), then opens the contact.
+- Tests: `records/convert.int.test.ts` (acceptance: a lead whose email exists links to that
+  contact, no duplicate), permission test, `e2e/convert-lead.spec.ts`.
+
+**2.8, custom fields (done):**
+
+- Shared rules in `packages/core/src/schemas/custom-fields.ts` (browser-safe): definition
+  schemas, `fieldKeyFromLabel`, and `cleanCustomFields(defs, input, existing, creating)`, which
+  both the services and the forms use. Types: text, number, date, picklist, yes/no. Blank clears a
+  value; unknown keys, wrong types, choices outside a picklist, and blank required fields are
+  refused (a single problem comes back as the error message, e.g. "Choose one of: …").
+- Core `packages/core/src/custom-fields/definitions.ts`: list (anyone), create/update/archive
+  (new permission `fields.manage`, admins only; RLS already limited writes to admins). Keys come
+  from the label, never change, and are never reused (archived fields keep theirs; a new "Tier"
+  after an archived one is `tier_2`). Archiving keeps stored values. Every change is audited.
+- All five record services check `customFields` on create and update (`checkCustomFields`);
+  updates merge into the stored values.
+- Lists: rows carry `customFields`; picklist and yes/no fields are filters keyed `cf.<key>`;
+  every custom field is an optional column `cf.<key>` (off by default).
+- Forms: custom fields render after the standard ones as `cf__<key>` (a dot would nest in React
+  Hook Form); `RecordForm` now loads field definitions and setting choices before it starts.
+- Detail pages list custom values under Details. Admin page `/settings/fields` ("Custom fields"
+  in the nav for admins): add, rename, change choices, make required, remove. Members get a
+  read-only view.
+- Tests: `custom-fields/definitions.int.test.ts` (the acceptance check: an invalid picklist value
+  is refused), list filter test, permission tests, unit tests, `e2e/custom-fields.spec.ts`.
+
+**2.7, quick-add (done):**
+
+- New dependency `@radix-ui/react-dialog` 1.3.1 in `packages/ui` (the dialog shadcn/ui is built
+  on; Radix is in the pinned stack). `packages/ui` gained `dialog.tsx` and `textarea.tsx`.
+- Core `createRecord` / `updateRecord` (`packages/core/src/records/write.ts`) route
+  `{ type, data }` to each type's service and return `{ type, id, name, version, accountId }`.
+  tRPC `records.create` (`records.create` permission) and `records.update` (`records.update`).
+- `apps/web/src/components/record-form/`: `fields.ts` describes each type's form (shared by
+  create and edit; values are strings, `toPayload` converts, the services' own create schemas
+  validate in the browser); `record-form.tsx` (React Hook Form); `record-picker.tsx` (combobox
+  that searches `records.list`); `quick-add.tsx` (provider in the app layout, "New" button in the
+  header, Alt+N, starts on the page's record type, offers "Add a deal/case for X" after a save);
+  `edit-record.tsx` ("Edit" on every detail page; converted leads aren't editable).
+- Detail pages have "Add a deal / case / contact" buttons that prefill the links.
+- Updates send only the fields that changed (compared with the starting values; RHF's
+  `dirtyFields` is empty unless read during render, which bit once).
+- The E2E `account` fixture now gives its workspace the default pipeline and case settings.
+- `expectNoA11yViolations` now waits for a `<title>` first (Next streams it after client
+  navigation and `router.refresh()`; axe flagged `document-title` intermittently).
+- `e2e/quick-add.spec.ts`: Alt+N on /cases -> contact -> "Add a case for Zara Ahmed" -> case,
+  URL unchanged, list shows it; New button -> company -> contact picking the company by typing ->
+  edit the contact -> add a deal from its page.
+
+**2.6, detail pages (done):**
+
+- Core `getRecordDetail` (`packages/core/src/records/detail.ts`): one record plus its links. A
+  contact: company, deals, cases, leads converted into it. A company: contacts, deals, cases. A
+  deal: pipeline, stage, company, contact. A case: status, priority, company, contact. A lead:
+  the contact, company and deal it became. Archived records are left out; related lists show
+  the latest 50 with the total.
+- Pages `/contacts/[id]`, `/companies/[id]`, `/leads/[id]`, `/deals/[id]`, `/cases/[id]` are
+  server components that call the service through `components/record-detail/load.ts` (missing,
+  archived, other-workspace and malformed ids are all a 404). Shared parts in
+  `components/record-detail/parts.tsx`; formatters moved to `lib/format.ts`, paths to
+  `lib/record-paths.ts`. Each list's first column now links to the record.
+- `e2e/record-detail.spec.ts`: deal -> its contact -> the contact's company (lists the contact)
+  -> back -> the contact's deal; every list opens a record; 404s; signed-out redirect; axe.
+- **Gotcha:** Next streams `<title>` from `generateMetadata` after a client navigation, so axe
+  can run before it exists. Wait with `toHaveTitle(...)` before `expectNoA11yViolations`.
+
+**2.5, saved views (done):**
+
+- Table `saved_views` (migration 0005) with `user_id`, `record_type`, `name`, `query` (the list's
+  URL query string); names unique per person and list, ignoring case. RLS (0006): a person sees
+  and changes only their own views, in a workspace they belong to. Hard delete is allowed: a view
+  is a preference, not a business record. No audit entries for the same reason.
+- Permission `views.manage` for every role. Core service `packages/core/src/views` (list, save,
+  delete); `view` and `cursor` keys are stripped before saving. tRPC `views.list/save/delete`.
+- UI: a "Saved views" menu on every list toolbar (`record-list/saved-views.tsx`): open a view,
+  save the current list under a name, delete one. `?view=<id>` marks the open view; any change
+  to the list drops it, and the menu label goes back from "View: <name>" to "Saved views".
+  `Menu`/`Check` moved to `record-list/menu.tsx`. The search box now follows the URL when a view
+  opens (it used to only push to the URL).
+- `e2e/saved-views.spec.ts`: save, reload, reopen (list, search box and filter come back),
+  duplicate name refused, changing the list leaves the view, delete; axe on the open menu.
+- The list's "filter under 1 s" check can miss on the dev server's first, cold compile (1.4 s
+  once); it passes warm. CI runs the production build, where it's fast.
+
+**2.4, list views (done):**
+
+- The seed loads fictional records with faker (fixed seed, fixed reference date, deterministic
+  UUIDv7 ids): 200 companies, 5,000 contacts, 300 leads, 120 deals, 60 cases
+  (`packages/db/src/seed/records.ts`). `pnpm db:seed` takes about 2.5 s.
+- Core list service `listRecords` / `listFilterOptions` (`packages/core/src/lists`): search,
+  filters (OR within a key, AND across keys), sort, keyset cursor paging on (sort value, id), the
+  total on the first page. Integration tests pass, including paging that visits every row exactly
+  once for every sort in both directions.
+- tRPC `records.list` and `records.listOptions`.
+- UI: `apps/web/src/components/record-list` (TanStack Table v9 with column visibility, TanStack
+  Virtual rows, infinite query, search box, filter and column menus, sortable headers; all state in
+  the URL: `?q=…&stage=…&sort=name.asc&cols=…`) and pages /contacts, /companies, /leads, /deals,
+  /cases with nav links.
+- URL updates use `window.history.replaceState` (Next keeps `useSearchParams` in sync) plus
+  `useOptimistic`, so a filter change runs only the list query, not a server re-render of the page.
+  With `router.replace` a filter took about 1.4 s in dev; now well under the 1 s budget.
+- Filter and column menus are native `<details>` that also close on Escape or an outside click.
+- `e2e/lists.spec.ts` (desktop and 360 px): 5,000 contacts listed with only a window of rows in
+  the page; a stage filter and a search each respond in under 1 s; the view survives a reload from
+  the URL; header sorting with `aria-sort`; the column picker; scrolling loads further pages; every
+  record list loads with its seeded count; axe passes.
+
+**Gotcha:** writing files through bash heredocs or inline node scripts sometimes collapses double
+backslashes. Write code that contains backslashes with the editor tools, then grep to check.
 
 ## Decisions made along the way
 
@@ -72,6 +224,19 @@ writing migrations.
   email; they see the invitation on /welcome after signing in.
 - **Seed:** fixed ids, password `leadline-demo` for every seeded user, created through the
   Supabase admin API. Logins are in `docs/runbooks/demo.md`.
+- **Archived rows are hidden by services, not RLS.** RLS on records is about the workspace only;
+  every read uses `notArchived()` from `@leadline/db`. Filtering archived rows in an RLS SELECT
+  policy makes Postgres refuse the UPDATE that archives a row.
+- **Record services** (`packages/core/src/records`): parse with the shared Zod schema, check the
+  permission, run as the actor (`asActor`), lock the row before updating, audit only changed
+  fields, bump `version` (optional expected-version check), translate database refusals into
+  `ValidationError`/`ConflictError`. Update schemas must not carry `.default()`s (Zod 4 keeps
+  defaults through `.partial()`, which would blank unsent fields).
+- **Archiving** is for admins and managers; members create and update. Easy to change in
+  `permissions.ts` if the team wants otherwise.
+- **Workspace defaults:** every new workspace gets a Sales pipeline (New, Qualified, Proposal,
+  Negotiation, Won, Lost), case statuses (Open, Waiting on customer, Resolved) and priorities (Low,
+  Normal, High, Urgent); `default_country` is `PK`.
 - **Local Supabase config:** `site_url` is `http://localhost:3000` (cookies are per host), and
   the local rate limits are raised so repeated E2E runs aren't throttled.
 - **Package boundaries** are dependency-cruiser rules in `.dependency-cruiser.cjs`, with a unit
@@ -79,6 +244,22 @@ writing migrations.
 - **Supabase's own SQL seed is off** (`supabase/config.toml`); seeding is task 1.7.
 
 ## Log
+
+### Dec 4, 2026 (Stage 2, part 3)
+
+- Resumed after the pause. Built 2.5 (saved views), 2.6 (detail pages), 2.7 (quick-add), 2.8 (custom fields), 2.9 (lead conversion) and 2.10 (pipelines and case settings). Stage 2 gate passed (CI green).
+
+### Dec 4, 2026 (Stage 2, part 2)
+
+- Owner said to keep working, stop near the usage limit, and log everything. Started 2.4: record
+  seed, list service, records router, list UI.
+- TanStack Table is on v9 (since Aug 2026). Its bundled guidance in
+  `node_modules/@tanstack/react-table/skills` documents the v9 API (`useTable`, `tableFeatures`,
+  `createColumnHelper<typeof features, Row>`, controlled `state` + `on…Change`).
+
+### Dec 4, 2026 (Stage 2, part 1)
+
+- Posted the Stage 2 schema, then built 2.1 to 2.3 on `feat/phase1-stage-2`.
 
 ### Dec 4, 2026 (Stage 1)
 

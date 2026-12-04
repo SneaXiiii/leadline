@@ -1,7 +1,9 @@
 import { createClient } from "@supabase/supabase-js";
 import { eq, inArray } from "drizzle-orm";
 import { connect } from "../client.ts";
+import { createWorkspaceDefaults } from "../defaults.ts";
 import { auditLog, memberships, users, workspaces, type MembershipRole } from "../schema.ts";
+import { seedRecords } from "./records.ts";
 
 /** The demo password for every seeded user. Listed in docs/runbooks/demo.md. Local only. */
 export const SEED_PASSWORD = "leadline-demo";
@@ -60,7 +62,8 @@ export function assertLocal(url: string): void {
 }
 
 /**
- * Loads the demo workspace and its four users (1 admin, 1 manager, 2 members). Safe to run
+ * Loads the demo workspace, its four users (1 admin, 1 manager, 2 members) and fictional
+ * records (see SEED_COUNTS). Safe to run
  * again: it first removes what an earlier run created, then creates it all afresh.
  */
 export async function seed(options: SeedOptions): Promise<void> {
@@ -104,6 +107,7 @@ export async function seed(options: SeedOptions): Promise<void> {
         createdBy: first.id,
         updatedBy: first.id,
       });
+      await createWorkspaceDefaults(tx, SEED_WORKSPACE.id, first.id);
       await tx.insert(auditLog).values({
         workspaceId: SEED_WORKSPACE.id,
         actorId: first.id,
@@ -132,8 +136,14 @@ export async function seed(options: SeedOptions): Promise<void> {
           newValues: { userId: user.id, role: user.role },
         });
       }
+      await seedRecords(
+        tx,
+        SEED_WORKSPACE.id,
+        SEED_USERS.map((u) => u.id),
+      );
     });
   } finally {
     await close();
   }
 }
+export { SEED_COUNTS } from "./records.ts";

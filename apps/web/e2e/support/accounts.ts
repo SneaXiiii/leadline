@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { connect, schema, type MembershipRole } from "@leadline/db";
+import { connect, createWorkspaceDefaults, schema, type MembershipRole } from "@leadline/db";
 import { createClient } from "@supabase/supabase-js";
 import { eq } from "drizzle-orm";
 
@@ -52,6 +52,8 @@ export async function createAccount(role: MembershipRole = "admin"): Promise<Acc
       .returning({ id: schema.workspaces.id });
     if (!workspace) throw new Error("workspace insert returned nothing");
     await db.insert(schema.memberships).values({ workspaceId: workspace.id, userId, role });
+    // Pipeline, case statuses and priorities, as first-run setup creates them.
+    await createWorkspaceDefaults(db, workspace.id, userId);
     return { ...account, userId, workspaceId: workspace.id };
   } finally {
     await close();

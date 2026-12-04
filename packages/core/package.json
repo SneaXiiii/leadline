@@ -14,7 +14,8 @@
     "@leadline/db": "workspace:*",
     "zod": "4.6.7",
     "pino": "10.4.0",
-    "drizzle-orm": "0.45.4"
+    "drizzle-orm": "0.45.4",
+    "libphonenumber-js": "1.13.18"
   },
   "devDependencies": {
     "@leadline/config": "workspace:*",

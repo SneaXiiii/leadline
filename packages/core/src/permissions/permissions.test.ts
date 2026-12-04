@@ -7,6 +7,8 @@ const adminOnly: Action[] = [
   "members.change_role",
   "invitations.read",
   "invitations.revoke",
+  "fields.manage",
+  "settings.manage",
 ];
 
 describe("permissions", () => {
@@ -23,6 +25,12 @@ describe("permissions", () => {
     for (const role of ["admin", "manager", "member"] as const) {
       expect(can(role, "workspace.read")).toBe(true);
       expect(can(role, "members.read")).toBe(true);
+    }
+  });
+
+  test("everyone manages their own saved views", () => {
+    for (const role of ["admin", "manager", "member"] as const) {
+      expect(can(role, "views.manage")).toBe(true);
     }
   });
 

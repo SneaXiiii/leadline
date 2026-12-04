@@ -1,3 +1,4 @@
+import { createWorkspaceDefaults } from "@leadline/db";
 import { addMember, createUser, createWorkspaceWithUser } from "@leadline/testing";
 import { test } from "@leadline/testing/db";
 import { TRPCError } from "@trpc/server";
@@ -80,5 +81,102 @@ describe("tRPC permission middleware", () => {
     expect(
       await codeOf(() => caller.members.changeRole({ membershipId: someId, role: "member" })),
     ).toBe("NOT_FOUND");
+  });
+
+  test("members create and update records; signed-out callers can't", async ({ db }) => {
+    const { workspaceId, user } = await createWorkspaceWithUser(db, "member");
+    await createWorkspaceDefaults(db, workspaceId, user.id);
+    const caller = createCaller({ db, userId: user.id, origin });
+    const company = await caller.records.create({ type: "account", data: { name: "Acme" } });
+    const renamed = await caller.records.update({
+      type: "account",
+      data: { id: company.id, name: "Acme Ltd" },
+    });
+    expect(renamed.name).toBe("Acme Ltd");
+
+    const lead = await caller.records.create({ type: "lead", data: { firstName: "Lena" } });
+    expect(await caller.records.convertPreview({ id: lead.id })).toMatchObject({ contact: null });
+    expect(await caller.records.convertLead({ id: lead.id })).toMatchObject({
+      linkedExistingContact: false,
+    });
+
+    const signedOut = createCaller({ db, userId: null, origin });
+    expect(await codeOf(() => signedOut.records.convertLead({ id: lead.id }))).toBe("UNAUTHORIZED");
+    expect(
+      await codeOf(() => signedOut.records.create({ type: "account", data: { name: "X" } })),
+    ).toBe("UNAUTHORIZED");
+    expect(
+      await codeOf(() => signedOut.records.update({ type: "account", data: { id: company.id } })),
+    ).toBe("UNAUTHORIZED");
+  });
+
+  test("only admins define custom fields; everyone reads them", async ({ db }) => {
+    const { workspaceId, user: admin } = await createWorkspaceWithUser(db, "admin");
+    const member = await createUser(db);
+    await addMember(db, workspaceId, member.id, "member");
+    const asAdmin = createCaller({ db, userId: admin.id, origin });
+    const asMember = createCaller({ db, userId: member.id, origin });
+
+    const field = await asAdmin.fields.create({
+      recordType: "contact",
+      label: "Tier",
+      type: "text",
+    });
+    expect(await asMember.fields.list({ type: "contact" })).toHaveLength(1);
+    expect(
+      await codeOf(() =>
+        asMember.fields.create({ recordType: "contact", label: "X", type: "text" }),
+      ),
+    ).toBe("FORBIDDEN");
+    expect(await codeOf(() => asMember.fields.update({ id: field.id, label: "Y" }))).toBe(
+      "FORBIDDEN",
+    );
+    expect(await codeOf(() => asMember.fields.archive({ id: field.id }))).toBe("FORBIDDEN");
+    expect(await codeOf(() => asAdmin.fields.archive({ id: field.id }))).toBe("OK");
+  });
+
+  test("only admins edit pipelines and case settings; everyone reads them", async ({ db }) => {
+    const { workspaceId, user: admin } = await createWorkspaceWithUser(db, "admin");
+    await createWorkspaceDefaults(db, workspaceId, admin.id);
+    const member = await createUser(db);
+    await addMember(db, workspaceId, member.id, "member");
+    const asAdmin = createCaller({ db, userId: admin.id, origin });
+    const asMember = createCaller({ db, userId: member.id, origin });
+
+    const settings = await asMember.settings.workflow();
+    const stage = settings.pipelines[0]?.stages[0];
+    if (!stage) throw new Error("no stage");
+    const pipelineId = settings.pipelines[0]?.id ?? "";
+    const attempts = [
+      () => asMember.settings.update({ list: "stage", id: stage.id, name: "X" }),
+      () => asMember.settings.add({ list: "case_priority", name: "X" }),
+      () => asMember.settings.move({ list: "stage", id: stage.id, direction: "down" }),
+      () => asMember.settings.archive({ list: "stage", id: stage.id }),
+      () => asMember.settings.createPipeline({ name: "X" }),
+      () => asMember.settings.renamePipeline({ id: pipelineId, name: "X" }),
+      () => asMember.settings.archivePipeline({ id: pipelineId }),
+    ];
+    for (const attempt of attempts) expect(await codeOf(attempt)).toBe("FORBIDDEN");
+    expect(
+      await codeOf(() => asAdmin.settings.update({ list: "stage", id: stage.id, name: "Inbound" })),
+    ).toBe("OK");
+  });
+
+  test("every role manages its own saved views; signed-out callers can't", async ({ db }) => {
+    const { workspaceId } = await createWorkspaceWithUser(db, "admin");
+    for (const role of ["admin", "manager", "member"] as const) {
+      const person = await createUser(db);
+      await addMember(db, workspaceId, person.id, role);
+      const caller = createCaller({ db, userId: person.id, origin });
+      const view = await caller.views.save({ type: "contact", name: "Mine", query: "q=a" });
+      expect(await caller.views.list({ type: "contact" })).toEqual([view]);
+      expect(await codeOf(() => caller.views.delete({ id: view.id }))).toBe("OK");
+    }
+    const signedOut = createCaller({ db, userId: null, origin });
+    expect(await codeOf(() => signedOut.views.list({ type: "contact" }))).toBe("UNAUTHORIZED");
+    expect(
+      await codeOf(() => signedOut.views.save({ type: "contact", name: "x", query: "" })),
+    ).toBe("UNAUTHORIZED");
+    expect(await codeOf(() => signedOut.views.delete({ id: someId }))).toBe("UNAUTHORIZED");
   });
 });
