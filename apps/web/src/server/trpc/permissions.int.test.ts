@@ -135,6 +135,33 @@ describe("tRPC permission middleware", () => {
     expect(await codeOf(() => asAdmin.fields.archive({ id: field.id }))).toBe("OK");
   });
 
+  test("only admins edit pipelines and case settings; everyone reads them", async ({ db }) => {
+    const { workspaceId, user: admin } = await createWorkspaceWithUser(db, "admin");
+    await createWorkspaceDefaults(db, workspaceId, admin.id);
+    const member = await createUser(db);
+    await addMember(db, workspaceId, member.id, "member");
+    const asAdmin = createCaller({ db, userId: admin.id, origin });
+    const asMember = createCaller({ db, userId: member.id, origin });
+
+    const settings = await asMember.settings.workflow();
+    const stage = settings.pipelines[0]?.stages[0];
+    if (!stage) throw new Error("no stage");
+    const pipelineId = settings.pipelines[0]?.id ?? "";
+    const attempts = [
+      () => asMember.settings.update({ list: "stage", id: stage.id, name: "X" }),
+      () => asMember.settings.add({ list: "case_priority", name: "X" }),
+      () => asMember.settings.move({ list: "stage", id: stage.id, direction: "down" }),
+      () => asMember.settings.archive({ list: "stage", id: stage.id }),
+      () => asMember.settings.createPipeline({ name: "X" }),
+      () => asMember.settings.renamePipeline({ id: pipelineId, name: "X" }),
+      () => asMember.settings.archivePipeline({ id: pipelineId }),
+    ];
+    for (const attempt of attempts) expect(await codeOf(attempt)).toBe("FORBIDDEN");
+    expect(
+      await codeOf(() => asAdmin.settings.update({ list: "stage", id: stage.id, name: "Inbound" })),
+    ).toBe("OK");
+  });
+
   test("every role manages its own saved views; signed-out callers can't", async ({ db }) => {
     const { workspaceId } = await createWorkspaceWithUser(db, "admin");
     for (const role of ["admin", "manager", "member"] as const) {

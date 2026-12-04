@@ -27,6 +27,7 @@ test("define a picklist field, fill it in, see it in the list, filter by it", as
   account,
 }) => {
   await signIn(page, account.email, account.password);
+  await page.getByRole("link", { name: "Settings" }).click();
   await page.getByRole("link", { name: "Custom fields" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Custom fields" })).toBeVisible();
   await expect(page.getByText("No custom fields for contacts yet.")).toBeVisible();
@@ -78,11 +79,11 @@ test("define a picklist field, fill it in, see it in the list, filter by it", as
 });
 
 test("members see custom fields but can't change them", async ({ page }) => {
-  // The seeded member: the Custom fields page isn't in their menu and is read-only for them.
+  // The seeded member: Settings isn't in their menu, and the fields page is read-only for them.
   const member = SEED_USERS.find((u) => u.role === "member");
   if (!member) throw new Error("no seeded member");
   await signIn(page, member.email, SEED_PASSWORD);
-  await expect(page.getByRole("link", { name: "Custom fields" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Settings" })).toHaveCount(0);
   await page.goto("/settings/fields");
   await expect(page.getByText("Only admins can add or change fields.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Add field" })).toHaveCount(0);

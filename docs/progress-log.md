@@ -29,14 +29,29 @@ production build (29 tests, desktop and 360 px, axe on every screen). The gate's
 - **WSL2:** the plan says to run inside WSL2 on Windows. This machine has no Linux distro, and
   everything (Docker, Supabase CLI, tests) runs natively on Windows without problems so far.
 
-**Stage 2: 9 of 10 tasks done** on branch `feat/phase1-stage-2` (draft PR #3, stacked on #2):
-2.1 schema + RLS, 2.2 phone/email normalization, 2.3 record services with audit, 2.4 list views,
-2.5 saved views, 2.6 detail pages, 2.7 quick-add (plus editing), 2.8 custom fields, 2.9 lead
-conversion. `pnpm check` is green (146 unit, 101 integration tests); `pnpm test:e2e` green against
-the dev server (59 tests).
+**Stage 2: all 10 tasks done** on branch `feat/phase1-stage-2` (draft PR #3, stacked on #2).
+`pnpm check` is green (155 unit, 109 integration tests); `pnpm test:e2e` green against the dev
+server (63 tests).
 
-**Next:** 2.10 (deal pipelines and stages; case statuses and priorities; all editable by admins;
-acceptance: renaming a stage keeps existing records readable), then the Stage 2 gate.
+**Next:** the Stage 2 gate (a member creates and updates 20 records of mixed types with no
+errors; every screen works at 360 px and passes axe).
+
+**2.10, pipelines and case settings (done):**
+
+- Core `packages/core/src/settings/workflow.ts`: `getWorkflowSettings` (anyone) and, for admins
+  (new permission `settings.manage`; RLS already limited writes to admins): add, update (name,
+  kind, probability), move up/down, archive for stages, case statuses and priorities; create,
+  rename, archive pipelines (a new pipeline starts with New, Won, Lost). All audited.
+- Records point at stages, statuses and priorities by id, so a rename shows everywhere at once.
+  Removing is archiving, refused while active records use it ("1 deal is still in …"), and a
+  pipeline keeps an open stage, cases keep an open status and a priority, the workspace keeps a
+  pipeline. Archived ones drop out of form and filter choices but old records still show them.
+- tRPC `settings.*`. UI: `/settings` (admins get a "Settings" nav link, which replaced "Custom
+  fields") linking to `/settings/workflow` ("Pipelines and cases") and `/settings/fields`.
+- Tests: `settings/workflow.int.test.ts` (acceptance: renaming a stage keeps existing records
+  readable, under the new name), permission test, `e2e/workflow-settings.spec.ts`.
+- **Gotcha:** pressing Alt+N right after `page.goto` can beat hydration; wait for something the
+  client renders (e.g. the list count) first.
 
 **2.9, lifecycle stages and lead conversion (done):**
 
@@ -227,7 +242,7 @@ backslashes. Write code that contains backslashes with the editor tools, then gr
 
 ### Dec 4, 2026 (Stage 2, part 3)
 
-- Resumed after the pause. Built 2.5 (saved views), 2.6 (detail pages), 2.7 (quick-add), 2.8 (custom fields) and 2.9 (lead conversion).
+- Resumed after the pause. Built 2.5 (saved views), 2.6 (detail pages), 2.7 (quick-add), 2.8 (custom fields), 2.9 (lead conversion) and 2.10 (pipelines and case settings).
 
 ### Dec 4, 2026 (Stage 2, part 2)
 

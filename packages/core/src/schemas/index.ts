@@ -7,3 +7,4 @@ export * from "./members.ts";
 export * from "./records.ts";
 export * from "./views.ts";
 export * from "./workspaces.ts";
+export * from "./workflow.ts";

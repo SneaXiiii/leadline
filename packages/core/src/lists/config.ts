@@ -1,5 +1,5 @@
-import { schema, type Transaction } from "@leadline/db";
-import { asc, eq, inArray, sql, type SQL } from "drizzle-orm";
+import { notArchived, schema, type Transaction } from "@leadline/db";
+import { and, asc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import type { ListType } from "../schemas/lists.ts";
 
 const { accounts, casePriorities, caseStatuses, cases, contacts, deals, leads, pipelineStages } =
@@ -263,7 +263,7 @@ const dealList: ListConfig = {
           await tx
             .select({ value: pipelineStages.id, label: pipelineStages.name })
             .from(pipelineStages)
-            .where(eq(pipelineStages.workspaceId, workspaceId))
+            .where(and(eq(pipelineStages.workspaceId, workspaceId), notArchived(pipelineStages)))
             .orderBy(asc(pipelineStages.position))
         ).map((r) => ({ value: r.value, label: r.label })),
     },
@@ -332,7 +332,7 @@ const caseList: ListConfig = {
         tx
           .select({ value: caseStatuses.id, label: caseStatuses.name })
           .from(caseStatuses)
-          .where(eq(caseStatuses.workspaceId, workspaceId))
+          .where(and(eq(caseStatuses.workspaceId, workspaceId), notArchived(caseStatuses)))
           .orderBy(asc(caseStatuses.position)),
     },
     priority: {
@@ -345,7 +345,7 @@ const caseList: ListConfig = {
         tx
           .select({ value: casePriorities.id, label: casePriorities.name })
           .from(casePriorities)
-          .where(eq(casePriorities.workspaceId, workspaceId))
+          .where(and(eq(casePriorities.workspaceId, workspaceId), notArchived(casePriorities)))
           .orderBy(asc(casePriorities.position)),
     },
     state: {
