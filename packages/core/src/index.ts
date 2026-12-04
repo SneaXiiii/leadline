@@ -110,3 +110,11 @@ export {
   extensionOf,
   type DetectedType,
 } from "./timeline/file-type.ts";
+export {
+  addTranscript,
+  getTranscript,
+  MAX_TRANSCRIPT_BYTES,
+  transcriptUpload,
+  type TranscriptView,
+} from "./timeline/transcripts.ts";
+export { transcriptText, TRANSCRIPT_FORMATS } from "./timeline/transcript-text.ts";

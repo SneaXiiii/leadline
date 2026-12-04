@@ -51,8 +51,15 @@ signed link), `providers/file-store.ts` (`FileStore`, `MemoryFileStore`), web
 `lib/file-store.ts` (Supabase Storage, bucket `attachments`, always served as a download),
 routes `POST /api/attachments` and `GET /api/attachments/[id]` (`lib/api-member.ts` checks
 sign-in, workspace, permission and Origin), "Attach file" on every timeline entry.
-`pnpm check` green (174 unit, 126 integration); E2E 70 passed.
-**Next:** 3.5 (transcripts: .txt, .docx, .vtt, .srt to plain text on a call).
+3.5: `timeline/transcript-text.ts` (.vtt and .srt
+cues to one line each, voice tags kept as "Name: …", timings/numbers/markup removed; .docx read
+with a small zip reader on `node:zlib`, one line per paragraph; .txt tidied), `timeline/
+transcripts.ts` (`addTranscript`: calls only, one per call, content must match the extension,
+outbox event `transcript.added`; `getTranscript`), route `POST /api/transcripts`, tRPC
+`timeline.transcript`, "Add transcript" on calls and a folded "Transcript" view that loads on
+open. Test helpers `makeZip` / `makeDocx` in `@leadline/testing`.
+`pnpm check` green (180 unit, 130 integration); E2E 72 passed.
+**Next:** 3.6 (tasks and callbacks, timezones, Due today / Overdue, no overlapping callbacks).
 
 Note: uploads from E2E runs stay in the local bucket after their workspaces are deleted (the
 database rows go, the objects don't). Harmless locally; `pnpm db:reset` clears storage too.

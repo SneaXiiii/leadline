@@ -7,11 +7,25 @@ import { useRef, useState } from "react";
 import { useTRPC } from "@/trpc/client.tsx";
 
 /** Files people may attach; the server checks the real content as well. */
-const ACCEPT =
+export const ATTACHMENT_ACCEPT =
   ".pdf,.png,.jpg,.jpeg,.gif,.webp,.docx,.xlsx,.pptx,.mp3,.wav,.ogg,.m4a,.txt,.csv,.vtt,.srt";
+export const TRANSCRIPT_ACCEPT = ".txt,.docx,.vtt,.srt";
 
-/** "Attach file" on a timeline entry: picks a file and uploads it to the entry. */
-export function AttachFile({ interactionId }: { interactionId: string }) {
+/**
+ * A button that picks one file and posts it to `endpoint` for a timeline entry, then refreshes
+ * the timeline. Used for "Attach file" and "Add transcript".
+ */
+export function UploadButton({
+  endpoint,
+  interactionId,
+  label,
+  accept,
+}: {
+  endpoint: "/api/attachments" | "/api/transcripts";
+  interactionId: string;
+  label: string;
+  accept: string;
+}) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
@@ -25,7 +39,7 @@ export function AttachFile({ interactionId }: { interactionId: string }) {
     form.set("interactionId", interactionId);
     form.set("file", file);
     try {
-      const response = await fetch("/api/attachments", { method: "POST", body: form });
+      const response = await fetch(endpoint, { method: "POST", body: form });
       if (!response.ok) {
         const body = (await response.json().catch(() => null)) as { message?: string } | null;
         setError(body?.message ?? "That file didn't upload. Try again.");
@@ -46,8 +60,8 @@ export function AttachFile({ interactionId }: { interactionId: string }) {
         ref={input}
         type="file"
         hidden
-        accept={ACCEPT}
-        aria-label="File to attach"
+        accept={accept}
+        aria-label={label}
         onChange={(e) => {
           const file = e.target.files?.[0];
           if (file) void upload(file);
@@ -62,7 +76,7 @@ export function AttachFile({ interactionId }: { interactionId: string }) {
             input.current?.click();
           }}
         >
-          {busy ? "Uploading…" : "Attach file"}
+          {busy ? "Uploading…" : label}
         </Button>
       </div>
       {error ? <Alert tone="error">{error}</Alert> : null}

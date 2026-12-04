@@ -8,8 +8,9 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useId } from "react";
 import { labelOf } from "@/lib/format.ts";
 import { useTRPC } from "@/trpc/client.tsx";
-import { AttachFile } from "./attach-file.tsx";
+import { ATTACHMENT_ACCEPT, TRANSCRIPT_ACCEPT, UploadButton } from "./upload-button.tsx";
 import { LogActivity } from "./log-activity.tsx";
+import { TranscriptView } from "./transcript-view.tsx";
 
 const when = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" });
 
@@ -104,7 +105,28 @@ export function Timeline({ record }: { record: { type: ListType; id: string } })
                   ))}
                 </ul>
               ) : null}
-              <AttachFile interactionId={entry.id} />
+              {entry.transcript ? (
+                <TranscriptView
+                  id={entry.transcript.id}
+                  fileName={entry.transcript.sourceFileName}
+                />
+              ) : null}
+              <div className="flex flex-wrap gap-2">
+                <UploadButton
+                  endpoint="/api/attachments"
+                  interactionId={entry.id}
+                  label="Attach file"
+                  accept={ATTACHMENT_ACCEPT}
+                />
+                {entry.type === "call" && !entry.transcript ? (
+                  <UploadButton
+                    endpoint="/api/transcripts"
+                    interactionId={entry.id}
+                    label="Add transcript"
+                    accept={TRANSCRIPT_ACCEPT}
+                  />
+                ) : null}
+              </div>
             </li>
           ))}
         </ol>
