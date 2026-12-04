@@ -1,6 +1,7 @@
 import { Button } from "@leadline/ui/button";
 import Link from "next/link";
 import { QuickAddButton, QuickAddProvider } from "@/components/record-form/quick-add.tsx";
+import { SearchForm } from "@/components/search/search-form.tsx";
 import { requireMember } from "@/lib/session.ts";
 import { signOut } from "../(auth)/actions.ts";
 
@@ -26,6 +27,9 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
               <Link href="/team">Team</Link>
               {member.role === "admin" ? <Link href="/settings">Settings</Link> : null}
             </nav>
+            <div className="w-full sm:w-64">
+              <SearchForm label="Search everything" />
+            </div>
             <div className="flex items-center gap-3 text-sm">
               <QuickAddButton />
               <span data-testid="signed-in-as">

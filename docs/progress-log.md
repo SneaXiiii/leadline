@@ -33,7 +33,7 @@ production build (29 tests, desktop and 360 px, axe on every screen). The gate's
 Dec 4, 2026 at the owner's request (merge commits, in order). Note: the GitHub repo's default
 branch is still the old `feat/stage-0-foundations`; the owner may want it switched to `main`.
 
-**Stage 3: in progress** on branch `feat/phase1-stage-3` (from `main`). **3.1 to 3.3 done**, draft PR #4 (base `main`). 3.1: migrations 0007 and 0008,
+**Stage 3: in progress** on branch `feat/phase1-stage-3` (from `main`). **3.1 to 3.7 done**, draft PR #4 (base `main`). 3.1: migrations 0007 and 0008,
 `tenancy/timeline-schema.int.test.ts`, runbook `docs/runbooks/timeline-partitions.md`. 3.2:
 `packages/core/src/timeline/log-activity.ts` (`logActivity`, `linksFor`, `writeOutboxEvent`; an
 entry logged on a deal or case is also filed under its contact and company, on a contact under
@@ -68,17 +68,16 @@ violations (`23P01`) map to `ConflictError`, permission `tasks.manage` (everyone
 `timezone` field, `Member.workspaceTimezone`, tRPC `tasks.*`, Tasks section on every detail page,
 `/tasks` page (Due today / Overdue / Upcoming, mine or everyone's), "Tasks" nav link.
 `pnpm check` green (197 unit, 137 integration); E2E 74 passed.
-**Paused mid-3.7** (Dec 4, 2026, owner asked to stop near the usage limit). Committed as
-`wip(3.7)`, `pnpm check` green. Done: migration `0009_stage_3_search_indexes.sql` (trigram GIN
-indexes on contact/company/lead names and contact email; applied locally) and
-`packages/core/src/search/search.ts` (`searchEverything`: names by substring or near-miss via
-`extensions.similarity` / `%`, timeline and transcripts by `websearch_to_tsquery('simple')` with
-`ts_headline` snippets marked by `MATCH_START`/`MATCH_END`, each text hit linked to the record
-it's filed under), exported from `@leadline/core`. **Not yet done / untested:** the integration
-test (acceptance: a word only in a transcript finds its contact), a tRPC `search.all` procedure
-plus permission test, the header search box and `/search` results page, an E2E with axe. Then
-tick 3.7, then 3.8 (home dashboard) and the Stage 3 gate. Run `pnpm db:reset` first on a fresh
-machine (0009 is new).
+3.7: migration `0009_stage_3_search_indexes.sql` (trigram GIN indexes on contact/company/lead
+names and contact email), `search/search.ts` (`searchEverything`: names by substring or near-miss
+via `extensions.similarity` / `%`, contacts also by email; timeline and transcripts by
+`websearch_to_tsquery('simple')` with `ts_headline` snippets; each text hit linked to the record
+it's filed under; archived records and entries filed under them are left out), schema
+`schemas/search.ts` (`searchQuery`, `MATCH_START`/`MATCH_END` snippet markers), tRPC
+`search.all`, a search box in the header (`next/form`, works before JS loads) and a `/search`
+page grouped into Contacts, Companies, Leads, Timeline and Call transcripts with highlighted
+matches, `e2e/search.spec.ts`. `pnpm check` green (198 unit, 144 integration); E2E 78 passed.
+**Next:** 3.8 (home dashboard), then the Stage 3 gate.
 
 Note: uploads from E2E runs stay in the local bucket after their workspaces are deleted (the
 database rows go, the objects don't). Harmless locally; `pnpm db:reset` clears storage too.

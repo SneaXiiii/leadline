@@ -1,22 +1,13 @@
 import { schema, type Db } from "@leadline/db";
 import { sql } from "drizzle-orm";
-import { z } from "zod";
 import { assertCan } from "../permissions/permissions.ts";
 import { asActor } from "../records/shared.ts";
 import type { ListType } from "../schemas/lists.ts";
+import { MATCH_END, MATCH_START, searchQuery } from "../schemas/search.ts";
 import type { InteractionTypeName } from "../schemas/timeline.ts";
 import type { Member } from "../workspaces/membership.ts";
 
 const { accounts, contacts, interactions, leads, transcripts } = schema;
-
-export const searchQuery = z.object({
-  q: z.string().trim().min(2, { error: "Type at least 2 characters." }).max(200),
-  limit: z.number().int().min(1).max(50).optional(),
-});
-
-/** Marks around the matching words in snippets; the UI turns them into highlights. */
-export const MATCH_START = "⁣[";
-export const MATCH_END = "]⁣";
 
 export interface RecordHit {
   type: ListType;
@@ -70,6 +61,14 @@ const filedUnderJoins = sql`
   left join public.deals d on d.id = i.deal_id
   left join public.cases k on k.id = i.case_id`;
 
+/** Leaves out entries whose record (the one the hit links to) has been archived. */
+const filedUnderLive = sql`(case
+    when i.contact_id is not null then c.archived_at
+    when i.lead_id is not null then l.archived_at
+    when i.account_id is not null then a.archived_at
+    when i.deal_id is not null then d.archived_at
+    else k.archived_at end) is null`;
+
 interface TextRow extends Record<string, unknown> {
   interaction_id: string;
   type: InteractionTypeName;
@@ -91,7 +90,7 @@ const toTextHit = (r: TextRow): TextHit => ({
 /**
  * Searches contacts, companies and leads by name (and contacts by email), allowing small typos,
  * and the timeline and call transcripts by their words. Only the actor's workspace is searched;
- * archived records are left out.
+ * archived records, and entries filed under them, are left out.
  */
 export async function searchEverything(
   db: Db,
@@ -147,7 +146,7 @@ export async function searchEverything(
              ${headline(sql`coalesce(i.subject, '') || ' ' || i.body`, words)} as snippet,
              ${filedUnder}
       from ${interactions} i ${filedUnderJoins}
-      where i.workspace_id = ${ws} and i.search_vector @@ ${words}
+      where i.workspace_id = ${ws} and i.search_vector @@ ${words} and ${filedUnderLive}
       order by ts_rank(i.search_vector, ${words}) desc, i.occurred_at desc
       limit ${limit}`);
 
@@ -158,7 +157,7 @@ export async function searchEverything(
       from ${transcripts} t
       join ${interactions} i on i.id = t.interaction_id and i.occurred_at = t.interaction_occurred_at
       ${filedUnderJoins}
-      where t.workspace_id = ${ws} and t.search_vector @@ ${words}
+      where t.workspace_id = ${ws} and t.search_vector @@ ${words} and ${filedUnderLive}
       order by ts_rank(t.search_vector, ${words}) desc, i.occurred_at desc
       limit ${limit}`);
 

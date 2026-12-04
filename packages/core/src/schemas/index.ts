@@ -10,3 +10,4 @@ export * from "./workspaces.ts";
 export * from "./workflow.ts";
 export * from "./timeline.ts";
 export * from "./tasks.ts";
+export * from "./search.ts";
