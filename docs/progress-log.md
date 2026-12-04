@@ -58,8 +58,17 @@ transcripts.ts` (`addTranscript`: calls only, one per call, content must match t
 outbox event `transcript.added`; `getTranscript`), route `POST /api/transcripts`, tRPC
 `timeline.transcript`, "Add transcript" on calls and a folded "Transcript" view that loads on
 open. Test helpers `makeZip` / `makeDocx` in `@leadline/testing`.
-`pnpm check` green (180 unit, 130 integration); E2E 72 passed.
-**Next:** 3.6 (tasks and callbacks, timezones, Due today / Overdue, no overlapping callbacks).
+3.6: `tasks/zoned-time.ts` (wall time in an IANA
+zone to an instant and back with Intl; daylight-saving gaps move forward, overlaps take the
+earlier instant; `dayBounds`), `tasks/tasks.ts` (`createTask`, `completeTask`, `cancelTask`,
+`reopenTask`, `rescheduleTask`, `listTasks` today/overdue/upcoming mine or everyone's,
+`listRecordTasks`; times are read in the contact's timezone when there is a contact, else the
+workspace's; a callback is overdue once its slot has ended; past times refused), exclusion
+violations (`23P01`) map to `ConflictError`, permission `tasks.manage` (everyone), contact
+`timezone` field, `Member.workspaceTimezone`, tRPC `tasks.*`, Tasks section on every detail page,
+`/tasks` page (Due today / Overdue / Upcoming, mine or everyone's), "Tasks" nav link.
+`pnpm check` green (197 unit, 137 integration); E2E 74 passed.
+**Next:** 3.7 (search across contacts, companies, notes and transcripts).
 
 Note: uploads from E2E runs stay in the local bucket after their workspaces are deleted (the
 database rows go, the objects don't). Harmless locally; `pnpm db:reset` clears storage too.

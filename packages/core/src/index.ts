@@ -118,3 +118,15 @@ export {
   type TranscriptView,
 } from "./timeline/transcripts.ts";
 export { transcriptText, TRANSCRIPT_FORMATS } from "./timeline/transcript-text.ts";
+export {
+  cancelTask,
+  completeTask,
+  createTask,
+  listRecordTasks,
+  listTasks,
+  reopenTask,
+  rescheduleTask,
+  type TaskDeps,
+  type TaskItem,
+} from "./tasks/tasks.ts";
+export { dayBounds, instantToZoned, isTimeZone, zonedToInstant } from "./tasks/zoned-time.ts";

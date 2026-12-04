@@ -40,6 +40,9 @@ export type FieldSpec = Base &
 
 export type FormValues = Record<string, string>;
 
+/** Every IANA timezone, for a contact's callbacks. */
+const TIMEZONES = Intl.supportedValuesOf("timeZone");
+
 const phone: FieldSpec = { name: "phone", label: "Phone", kind: "tel", autoComplete: "off" };
 
 export const FORM_FIELDS: Record<ListType, FieldSpec[]> = {
@@ -51,6 +54,7 @@ export const FORM_FIELDS: Record<ListType, FieldSpec[]> = {
     { name: "title", label: "Job title", kind: "text" },
     { name: "accountId", label: "Company", kind: "record", recordType: "account" },
     { name: "lifecycleStage", label: "Lifecycle stage", kind: "choice", choices: LIFECYCLE_STAGES },
+    { name: "timezone", label: "Timezone", kind: "choice", choices: TIMEZONES },
   ],
   account: [
     { name: "name", label: "Name", kind: "text", required: true, autoComplete: "off" },

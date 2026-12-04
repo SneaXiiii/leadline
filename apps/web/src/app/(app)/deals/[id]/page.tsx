@@ -11,6 +11,8 @@ import {
 } from "@/components/record-detail/parts.tsx";
 import { formatDate, formatMoney } from "@/lib/format.ts";
 import { Timeline } from "@/components/timeline/timeline.tsx";
+import { TasksSection } from "@/components/tasks/tasks-section.tsx";
+import { requireMember } from "@/lib/session.ts";
 
 export async function generateMetadata({ params }: PageProps<"/deals/[id]">): Promise<Metadata> {
   const { record } = await loadDetail("deal", (await params).id);
@@ -18,6 +20,7 @@ export async function generateMetadata({ params }: PageProps<"/deals/[id]">): Pr
 }
 
 export default async function DealPage({ params }: PageProps<"/deals/[id]">) {
+  const member = await requireMember();
   const detail = await loadDetail("deal", (await params).id);
   const { record } = detail;
   const subtitle = [detail.stage, formatMoney(record.amountMinor, record.currency)]
@@ -61,7 +64,14 @@ export default async function DealPage({ params }: PageProps<"/deals/[id]">) {
           />
         </Section>
       </div>
-      <Timeline record={{ type: "deal", id: record.id }} />
+      <div className="grid gap-6">
+        <Timeline record={{ type: "deal", id: record.id }} />
+        <TasksSection
+          record={{ type: "deal", id: record.id }}
+          zone={detail.contact?.timezone ?? member.workspaceTimezone}
+          canCallback={detail.contact !== null}
+        />
+      </div>
     </DetailPage>
   );
 }

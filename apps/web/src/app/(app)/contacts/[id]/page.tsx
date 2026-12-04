@@ -17,6 +17,8 @@ import {
 } from "@/components/record-detail/parts.tsx";
 import { formatDate, labelOf } from "@/lib/format.ts";
 import { Timeline } from "@/components/timeline/timeline.tsx";
+import { TasksSection } from "@/components/tasks/tasks-section.tsx";
+import { requireMember } from "@/lib/session.ts";
 
 const nameOf = (c: { firstName: string; lastName: string }) =>
   `${c.firstName} ${c.lastName}`.trim();
@@ -27,6 +29,7 @@ export async function generateMetadata({ params }: PageProps<"/contacts/[id]">):
 }
 
 export default async function ContactPage({ params }: PageProps<"/contacts/[id]">) {
+  const member = await requireMember();
   const { record, company, deals, cases, leads, fields } = await loadDetail(
     "contact",
     (await params).id,
@@ -78,6 +81,11 @@ export default async function ContactPage({ params }: PageProps<"/contacts/[id]"
       </Section>
       <div className="grid gap-6">
         <Timeline record={{ type: "contact", id: record.id }} />
+        <TasksSection
+          record={{ type: "contact", id: record.id }}
+          zone={record.timezone ?? member.workspaceTimezone}
+          canCallback={true}
+        />
         <RelatedDeals
           deals={deals}
           action={

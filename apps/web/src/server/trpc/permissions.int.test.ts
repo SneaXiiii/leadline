@@ -182,6 +182,29 @@ describe("tRPC permission middleware", () => {
     ).toBe("OK");
   });
 
+  test("every role manages tasks; signed-out callers can't", async ({ db }) => {
+    const { workspaceId, user } = await createWorkspaceWithUser(db, "member");
+    await createWorkspaceDefaults(db, workspaceId, user.id);
+    const caller = createCaller({ db, userId: user.id, origin });
+    const task = await caller.tasks.create({ title: "Send quote", due: "2099-01-01T10:00" });
+    expect(await caller.tasks.list({ view: "upcoming" })).toEqual([
+      expect.objectContaining({ id: task.id }),
+    ]);
+    expect((await caller.tasks.complete({ id: task.id })).status).toBe("done");
+    expect((await caller.tasks.reopen({ id: task.id })).status).toBe("open");
+    expect((await caller.tasks.cancel({ id: task.id })).status).toBe("cancelled");
+
+    const signedOut = createCaller({ db, userId: null, origin });
+    for (const attempt of [
+      () => signedOut.tasks.list({ view: "today" }),
+      () => signedOut.tasks.create({ title: "x", due: "2099-01-01T10:00" }),
+      () => signedOut.tasks.complete({ id: task.id }),
+      () => signedOut.tasks.reschedule({ id: task.id, due: "2099-01-02T10:00" }),
+    ]) {
+      expect(await codeOf(attempt)).toBe("UNAUTHORIZED");
+    }
+  });
+
   test("every role manages its own saved views; signed-out callers can't", async ({ db }) => {
     const { workspaceId } = await createWorkspaceWithUser(db, "admin");
     for (const role of ["admin", "manager", "member"] as const) {

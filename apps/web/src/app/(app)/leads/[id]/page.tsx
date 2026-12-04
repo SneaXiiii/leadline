@@ -14,6 +14,8 @@ import {
 } from "@/components/record-detail/parts.tsx";
 import { formatDate, labelOf } from "@/lib/format.ts";
 import { Timeline } from "@/components/timeline/timeline.tsx";
+import { TasksSection } from "@/components/tasks/tasks-section.tsx";
+import { requireMember } from "@/lib/session.ts";
 
 const nameOf = (l: { firstName: string; lastName: string; companyName: string | null }) =>
   `${l.firstName} ${l.lastName}`.trim() || (l.companyName ?? "");
@@ -24,6 +26,7 @@ export async function generateMetadata({ params }: PageProps<"/leads/[id]">): Pr
 }
 
 export default async function LeadPage({ params }: PageProps<"/leads/[id]">) {
+  const member = await requireMember();
   const { record, contact, company, deal, fields } = await loadDetail("lead", (await params).id);
   const subtitle = [record.title, record.companyName].filter(Boolean).join(" at ");
   return (
@@ -92,7 +95,14 @@ export default async function LeadPage({ params }: PageProps<"/leads/[id]">) {
           )}
         </Section>
       </div>
-      <Timeline record={{ type: "lead", id: record.id }} />
+      <div className="grid gap-6">
+        <Timeline record={{ type: "lead", id: record.id }} />
+        <TasksSection
+          record={{ type: "lead", id: record.id }}
+          zone={member.workspaceTimezone}
+          canCallback={false}
+        />
+      </div>
     </DetailPage>
   );
 }
