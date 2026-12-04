@@ -94,7 +94,14 @@ describe("tRPC permission middleware", () => {
     });
     expect(renamed.name).toBe("Acme Ltd");
 
+    const lead = await caller.records.create({ type: "lead", data: { firstName: "Lena" } });
+    expect(await caller.records.convertPreview({ id: lead.id })).toMatchObject({ contact: null });
+    expect(await caller.records.convertLead({ id: lead.id })).toMatchObject({
+      linkedExistingContact: false,
+    });
+
     const signedOut = createCaller({ db, userId: null, origin });
+    expect(await codeOf(() => signedOut.records.convertLead({ id: lead.id }))).toBe("UNAUTHORIZED");
     expect(
       await codeOf(() => signedOut.records.create({ type: "account", data: { name: "X" } })),
     ).toBe("UNAUTHORIZED");

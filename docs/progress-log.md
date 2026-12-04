@@ -29,14 +29,33 @@ production build (29 tests, desktop and 360 px, axe on every screen). The gate's
 - **WSL2:** the plan says to run inside WSL2 on Windows. This machine has no Linux distro, and
   everything (Docker, Supabase CLI, tests) runs natively on Windows without problems so far.
 
-**Stage 2: 8 of 10 tasks done** on branch `feat/phase1-stage-2` (draft PR #3, stacked on #2):
+**Stage 2: 9 of 10 tasks done** on branch `feat/phase1-stage-2` (draft PR #3, stacked on #2):
 2.1 schema + RLS, 2.2 phone/email normalization, 2.3 record services with audit, 2.4 list views,
-2.5 saved views, 2.6 detail pages, 2.7 quick-add (plus editing), 2.8 custom fields. `pnpm check`
-is green (144 unit, 95 integration tests); `pnpm test:e2e` green against the dev server (57).
+2.5 saved views, 2.6 detail pages, 2.7 quick-add (plus editing), 2.8 custom fields, 2.9 lead
+conversion. `pnpm check` is green (146 unit, 101 integration tests); `pnpm test:e2e` green against
+the dev server (59 tests).
 
-**Next:** 2.9 (lifecycle stages on contacts; lead conversion: link to an existing contact by
-email/phone or create one, plus company and optional deal), then 2.10 (pipelines, stages, case
-statuses and priorities editable by admins), then the Stage 2 gate.
+**Next:** 2.10 (deal pipelines and stages; case statuses and priorities; all editable by admins;
+acceptance: renaming a stage keeps existing records readable), then the Stage 2 gate.
+
+**2.9, lifecycle stages and lead conversion (done):**
+
+- Lifecycle stages on contacts were already in place (enum, form field, list filter, audit). A
+  converted lead moves a linked contact from "lead" to "prospect"; new contacts from conversion
+  start as "prospect".
+- Core `packages/core/src/records/convert.ts`: `previewLeadConversion` (the contact matching the
+  lead's email, else its phone; the company matching its company name) and `convertLead` (one
+  transaction as the user: link or create the contact, match or create the company, optional
+  deal in the first stage, mark the lead converted with links, audit `lead.converted`). Options:
+  `contactId` to pick a contact, `newContact` to force a new one, `accountId` to pick a company.
+  A lead with only a company name can't be converted (a contact needs a name). Required custom
+  fields on contacts, companies or deals block conversion (the message names the field).
+- tRPC `records.convertPreview` (`records.read`) and `records.convertLead` (`records.update`; the
+  service also checks `records.create`).
+- UI: "Convert lead" dialog on the lead page (shows the match and lets you create a new contact
+  anyway, says which company it links or creates, optional deal), then opens the contact.
+- Tests: `records/convert.int.test.ts` (acceptance: a lead whose email exists links to that
+  contact, no duplicate), permission test, `e2e/convert-lead.spec.ts`.
 
 **2.8, custom fields (done):**
 
@@ -208,7 +227,7 @@ backslashes. Write code that contains backslashes with the editor tools, then gr
 
 ### Dec 4, 2026 (Stage 2, part 3)
 
-- Resumed after the pause. Built 2.5 (saved views), 2.6 (detail pages), 2.7 (quick-add) and 2.8 (custom fields).
+- Resumed after the pause. Built 2.5 (saved views), 2.6 (detail pages), 2.7 (quick-add), 2.8 (custom fields) and 2.9 (lead conversion).
 
 ### Dec 4, 2026 (Stage 2, part 2)
 

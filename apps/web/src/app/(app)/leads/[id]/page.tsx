@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { loadDetail } from "@/components/record-detail/load.ts";
+import { ConvertLead } from "@/components/record-form/convert-lead.tsx";
 import { EditRecord } from "@/components/record-form/edit-record.tsx";
 import { formDefaults } from "@/components/record-form/fields.ts";
 import {
@@ -30,13 +31,23 @@ export default async function LeadPage({ params }: PageProps<"/leads/[id]">) {
       subtitle={subtitle}
       actions={
         record.convertedAt ? null : (
-          <EditRecord
-            type="lead"
-            record={record}
-            name={nameOf(record)}
-            defaults={formDefaults("lead", record)}
-            labels={{}}
-          />
+          <>
+            <ConvertLead
+              lead={{
+                id: record.id,
+                version: record.version,
+                name: nameOf(record),
+                companyName: record.companyName,
+              }}
+            />
+            <EditRecord
+              type="lead"
+              record={record}
+              name={nameOf(record)}
+              defaults={formDefaults("lead", record)}
+              labels={{}}
+            />
+          </>
         )
       }
     >

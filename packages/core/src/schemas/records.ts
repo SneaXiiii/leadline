@@ -145,3 +145,33 @@ export const recordCreate = z.object({
 });
 /** Update a record of any type; `data` holds the changed fields plus `id` and `version`. */
 export const recordUpdate = recordCreate;
+
+/**
+ * Convert a lead (task 2.9). By default the lead links to a contact with the same email or phone
+ * and a company with the same name, creating whichever doesn't exist; a deal is optional.
+ */
+export const leadConvert = z.object({
+  id: recordId,
+  version,
+  /** Link this contact instead of matching. */
+  contactId: recordId.optional(),
+  /** Create a new contact even if one matches. */
+  newContact: z.boolean().optional(),
+  /** Link this company instead of matching by name. */
+  accountId: recordId.optional(),
+  /** Also open a deal, linked to the contact and company. */
+  deal: z
+    .object({
+      name: requiredText("a name for the deal"),
+      amountMinor: z
+        .number()
+        .int()
+        .min(0, { error: "Amounts can't be negative." })
+        .nullable()
+        .optional(),
+    })
+    .optional(),
+});
+export type LeadConvertInput = z.input<typeof leadConvert>;
+
+export const leadConvertPreview = z.object({ id: recordId });

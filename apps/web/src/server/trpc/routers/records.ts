@@ -1,6 +1,20 @@
 import "server-only";
-import { createRecord, listFilterOptions, listRecords, updateRecord } from "@leadline/core";
-import { listOptionsInput, listQuery, recordCreate, recordUpdate } from "@leadline/core/schemas";
+import {
+  convertLead,
+  createRecord,
+  listFilterOptions,
+  listRecords,
+  previewLeadConversion,
+  updateRecord,
+} from "@leadline/core";
+import {
+  leadConvert,
+  leadConvertPreview,
+  listOptionsInput,
+  listQuery,
+  recordCreate,
+  recordUpdate,
+} from "@leadline/core/schemas";
 import { procedure, router } from "../init.ts";
 
 export const recordsRouter = router({
@@ -23,4 +37,14 @@ export const recordsRouter = router({
     .meta({ permission: "records.update" })
     .input(recordUpdate)
     .mutation(({ ctx, input }) => updateRecord(ctx.db, ctx.member, input)),
+  /** What converting a lead would link to: a matching contact and company. */
+  convertPreview: procedure
+    .meta({ permission: "records.read" })
+    .input(leadConvertPreview)
+    .query(({ ctx, input }) => previewLeadConversion(ctx.db, ctx.member, input)),
+  /** Converts a lead into a contact, company and optional deal. */
+  convertLead: procedure
+    .meta({ permission: "records.update" })
+    .input(leadConvert)
+    .mutation(({ ctx, input }) => convertLead(ctx.db, ctx.member, input)),
 });
