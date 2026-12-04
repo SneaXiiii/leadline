@@ -1,4 +1,5 @@
 import type { ListType } from "@leadline/core/schemas";
+import { formatDate, formatMoney, labelOf } from "@/lib/format.ts";
 
 /** A row as the list API returns it. */
 export type ListRow = Record<string, unknown> & { id: string };
@@ -11,6 +12,8 @@ export interface ColumnDef {
   render: (row: ListRow) => string;
   /** Extra marker shown after the value, e.g. a phone that needs checking. */
   flag?: (row: ListRow) => string | null;
+  /** The column that links to the record's detail page. */
+  link?: true;
 }
 
 export interface ListDefinition {
@@ -33,27 +36,13 @@ function asText(value: unknown): string {
   return "";
 }
 const text = (key: string) => (row: ListRow) => asText(row[key]);
-const label = (key: string) => (row: ListRow) => {
-  const value = text(key)(row);
-  return value ? value.charAt(0).toUpperCase() + value.slice(1).replaceAll("_", " ") : "";
-};
-const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" });
-const date = (key: string) => (row: ListRow) => {
-  const value = row[key];
-  if (value === null || value === undefined || value === "") return "";
-  const parsed = value instanceof Date ? value : new Date(asText(value));
-  return Number.isNaN(parsed.getTime()) ? "" : dateFormat.format(parsed);
-};
-const money = (row: ListRow) => {
-  const minor = row.amountMinor;
-  if (typeof minor !== "number") return "";
-  const currency = typeof row.currency === "string" ? row.currency : "PKR";
-  return new Intl.NumberFormat("en-PK", {
-    style: "currency",
-    currency,
-    maximumFractionDigits: 0,
-  }).format(minor / 100);
-};
+const label = (key: string) => (row: ListRow) => labelOf(text(key)(row));
+const date = (key: string) => (row: ListRow) => formatDate(row[key]);
+const money = (row: ListRow) =>
+  formatMoney(
+    typeof row.amountMinor === "number" ? row.amountMinor : null,
+    typeof row.currency === "string" ? row.currency : undefined,
+  );
 const phoneFlag = (row: ListRow) => (row.phoneInvalid === true ? "needs checking" : null);
 
 export const LIST_DEFINITIONS: Record<ListType, ListDefinition> = {
@@ -63,7 +52,7 @@ export const LIST_DEFINITIONS: Record<ListType, ListDefinition> = {
     title: "Contacts",
     noun: ["contact", "contacts"],
     columns: [
-      { id: "name", header: "Name", sort: "name", render: text("name") },
+      { id: "name", header: "Name", sort: "name", render: text("name"), link: true },
       { id: "email", header: "Email", sort: "email", render: text("email") },
       { id: "phone", header: "Phone", render: text("phone"), flag: phoneFlag },
       { id: "title", header: "Title", render: text("title") },
@@ -80,7 +69,7 @@ export const LIST_DEFINITIONS: Record<ListType, ListDefinition> = {
     title: "Companies",
     noun: ["company", "companies"],
     columns: [
-      { id: "name", header: "Name", sort: "name", render: text("name") },
+      { id: "name", header: "Name", sort: "name", render: text("name"), link: true },
       { id: "domain", header: "Domain", render: text("domain") },
       { id: "industry", header: "Industry", sort: "industry", render: text("industry") },
       { id: "city", header: "City", sort: "city", render: text("city") },
@@ -96,7 +85,7 @@ export const LIST_DEFINITIONS: Record<ListType, ListDefinition> = {
     title: "Leads",
     noun: ["lead", "leads"],
     columns: [
-      { id: "name", header: "Name", sort: "name", render: text("name") },
+      { id: "name", header: "Name", sort: "name", render: text("name"), link: true },
       { id: "company", header: "Company", sort: "company", render: text("company") },
       { id: "email", header: "Email", render: text("email") },
       { id: "phone", header: "Phone", render: text("phone") },
@@ -112,7 +101,7 @@ export const LIST_DEFINITIONS: Record<ListType, ListDefinition> = {
     title: "Deals",
     noun: ["deal", "deals"],
     columns: [
-      { id: "name", header: "Deal", sort: "name", render: text("name") },
+      { id: "name", header: "Deal", sort: "name", render: text("name"), link: true },
       { id: "company", header: "Company", render: text("company") },
       { id: "contact", header: "Contact", render: text("contact") },
       { id: "stage", header: "Stage", sort: "stage", render: text("stage") },
@@ -128,7 +117,7 @@ export const LIST_DEFINITIONS: Record<ListType, ListDefinition> = {
     title: "Cases",
     noun: ["case", "cases"],
     columns: [
-      { id: "subject", header: "Subject", sort: "subject", render: text("subject") },
+      { id: "subject", header: "Subject", sort: "subject", render: text("subject"), link: true },
       { id: "contact", header: "Contact", render: text("contact") },
       { id: "company", header: "Company", render: text("company") },
       { id: "status", header: "Status", sort: "status", render: text("status") },

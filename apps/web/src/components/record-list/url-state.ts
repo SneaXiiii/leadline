@@ -1,5 +1,3 @@
-import type { ListType } from "@leadline/core/schemas";
-
 /** Query-string keys the list uses itself; every other key is a filter. */
 const RESERVED = new Set(["q", "sort", "cols", "view"]);
 
@@ -37,14 +35,4 @@ export function writeListState(state: ListState): string {
   if (state.sort) params.set("sort", `${state.sort.field}.${state.sort.dir}`);
   if (state.cols) params.set("cols", state.cols.join(","));
   return params.toString();
-}
-
-export function listPath(type: ListType): string {
-  return {
-    contact: "/contacts",
-    account: "/companies",
-    lead: "/leads",
-    deal: "/deals",
-    case: "/cases",
-  }[type];
 }

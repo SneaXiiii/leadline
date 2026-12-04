@@ -29,13 +29,32 @@ production build (29 tests, desktop and 360 px, axe on every screen). The gate's
 - **WSL2:** the plan says to run inside WSL2 on Windows. This machine has no Linux distro, and
   everything (Docker, Supabase CLI, tests) runs natively on Windows without problems so far.
 
-**Stage 2: 5 of 10 tasks done** on branch `feat/phase1-stage-2` (draft PR #3, stacked on #2):
+**Stage 2: 6 of 10 tasks done** on branch `feat/phase1-stage-2` (draft PR #3, stacked on #2):
 2.1 schema + RLS, 2.2 phone/email normalization, 2.3 record services with audit, 2.4 list views,
-2.5 saved views. `pnpm check` is green (117 unit, 78 integration tests); `pnpm test:e2e` green
-against the dev server (41 tests).
+2.5 saved views, 2.6 detail pages. `pnpm check` is green (117 unit, 83 integration tests);
+`pnpm test:e2e` green against the dev server (49 tests).
 
-**Next:** 2.6 (detail pages with related records: contact -> company, deals, cases), then 2.7 to
-2.10 in order.
+**Next:** 2.7 (quick-add dialogs for every record type, keyboard shortcut + button). Plan: build
+one form per record type with React Hook Form and the shared Zod create schemas, use them in the
+quick-add dialog, and reuse them as edit forms on the detail pages (nothing edits records in the
+UI yet, and the Stage 2 gate needs "create and update 20 records"). Then 2.8 to 2.10.
+
+**2.6, detail pages (done):**
+
+- Core `getRecordDetail` (`packages/core/src/records/detail.ts`): one record plus its links. A
+  contact: company, deals, cases, leads converted into it. A company: contacts, deals, cases. A
+  deal: pipeline, stage, company, contact. A case: status, priority, company, contact. A lead:
+  the contact, company and deal it became. Archived records are left out; related lists show
+  the latest 50 with the total.
+- Pages `/contacts/[id]`, `/companies/[id]`, `/leads/[id]`, `/deals/[id]`, `/cases/[id]` are
+  server components that call the service through `components/record-detail/load.ts` (missing,
+  archived, other-workspace and malformed ids are all a 404). Shared parts in
+  `components/record-detail/parts.tsx`; formatters moved to `lib/format.ts`, paths to
+  `lib/record-paths.ts`. Each list's first column now links to the record.
+- `e2e/record-detail.spec.ts`: deal -> its contact -> the contact's company (lists the contact)
+  -> back -> the contact's deal; every list opens a record; 404s; signed-out redirect; axe.
+- **Gotcha:** Next streams `<title>` from `generateMetadata` after a client navigation, so axe
+  can run before it exists. Wait with `toHaveTitle(...)` before `expectNoA11yViolations`.
 
 **2.5, saved views (done):**
 
@@ -144,7 +163,7 @@ backslashes. Write code that contains backslashes with the editor tools, then gr
 
 ### Dec 4, 2026 (Stage 2, part 3)
 
-- Resumed after the pause. Built 2.5 (saved views).
+- Resumed after the pause. Built 2.5 (saved views) and 2.6 (detail pages).
 
 ### Dec 4, 2026 (Stage 2, part 2)
 

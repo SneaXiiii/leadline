@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LIST_TYPES } from "./lists.ts";
 
 const text = (max: number) =>
   z
@@ -121,3 +122,7 @@ export const caseUpdate = caseFields
   .extend({ id: recordId, version, description: text(10_000).optional() });
 
 export const archiveInput = z.object({ id: recordId, version });
+
+/** Which record: its type and id, e.g. for a detail page. */
+export const recordRef = z.object({ type: z.enum(LIST_TYPES), id: recordId });
+export type RecordRefInput = z.infer<typeof recordRef>;

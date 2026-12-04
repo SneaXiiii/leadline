@@ -14,6 +14,7 @@ import {
   type Updater,
 } from "@tanstack/react-table";
 import { useVirtualizer } from "@tanstack/react-virtual";
+import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
   useCallback,
@@ -25,6 +26,7 @@ import {
   useState,
   useTransition,
 } from "react";
+import { recordPath } from "@/lib/record-paths.ts";
 import { useTRPC } from "@/trpc/client.tsx";
 import { LIST_DEFINITIONS, type ListDefinition, type ListRow } from "./definitions.ts";
 import { Check, Menu } from "./menu.tsx";
@@ -47,7 +49,16 @@ function buildColumns(definition: ListDefinition) {
           const flag = column.flag?.(info.row.original);
           return (
             <>
-              {info.getValue()}
+              {column.link ? (
+                <Link
+                  href={recordPath(definition.type, info.row.original.id)}
+                  className="font-medium underline-offset-4 hover:underline"
+                >
+                  {info.getValue() || "(no name)"}
+                </Link>
+              ) : (
+                info.getValue()
+              )}
               {flag ? (
                 <span className="ml-2 rounded bg-destructive/10 px-1.5 py-0.5 text-xs text-destructive">
                   {flag}
