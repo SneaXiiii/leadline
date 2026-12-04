@@ -43,8 +43,19 @@ times are refused), `providers/clock.ts` (`systemClock`, `FakeClock`), permissio
 (`listTimeline`, keyset paging, author, attachments, transcript), tRPC `timeline.list` /
 `timeline.log`, `components/timeline/` (Timeline section on every detail page, "Log activity"
 dialog with fields per type), "Last contacted" in contact, company and lead details,
-`e2e/timeline.spec.ts`. `pnpm check` green (157 unit, 121 integration); E2E 68 passed.
-**Next:** 3.4 (attachments: content sniffing, storage, signed URLs).
+`e2e/timeline.spec.ts`. 3.4: `timeline/file-type.ts` (allowlist by
+magic bytes: PDF, PNG, JPEG, GIF, WebP, Word/Excel/PowerPoint, MP3, WAV, Ogg, M4A, UTF-8 text;
+the name's extension must match the content), `timeline/attachments.ts` (`addAttachment`: row
+and upload in one transaction, upload failure rolls back the row; `attachmentUrl`: 5-minute
+signed link), `providers/file-store.ts` (`FileStore`, `MemoryFileStore`), web
+`lib/file-store.ts` (Supabase Storage, bucket `attachments`, always served as a download),
+routes `POST /api/attachments` and `GET /api/attachments/[id]` (`lib/api-member.ts` checks
+sign-in, workspace, permission and Origin), "Attach file" on every timeline entry.
+`pnpm check` green (174 unit, 126 integration); E2E 70 passed.
+**Next:** 3.5 (transcripts: .txt, .docx, .vtt, .srt to plain text on a call).
+
+Note: uploads from E2E runs stay in the local bucket after their workspaces are deleted (the
+database rows go, the objects don't). Harmless locally; `pnpm db:reset` clears storage too.
 
 **Gotchas from 3.3:** after a schema change, restart `pnpm dev` (the running dev server kept a
 stale Drizzle schema and failed every insert with "Cannot read properties of undefined (reading

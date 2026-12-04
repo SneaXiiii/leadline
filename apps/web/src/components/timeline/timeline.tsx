@@ -8,6 +8,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useId } from "react";
 import { labelOf } from "@/lib/format.ts";
 import { useTRPC } from "@/trpc/client.tsx";
+import { AttachFile } from "./attach-file.tsx";
 import { LogActivity } from "./log-activity.tsx";
 
 const when = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" });
@@ -18,6 +19,12 @@ function duration(seconds: number): string {
   return minutes < 60
     ? `${String(minutes)} min`
     : `${String(Math.floor(minutes / 60))} h ${String(minutes % 60)} min`;
+}
+
+function fileSize(bytes: number): string {
+  if (bytes < 1024) return `${String(bytes)} B`;
+  if (bytes < 1024 * 1024) return `${String(Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 /** The line under an entry's title: direction, outcome, duration. */
@@ -82,6 +89,22 @@ export function Timeline({ record }: { record: { type: ListType; id: string } })
               {entry.body ? (
                 <p className="text-sm break-words whitespace-pre-line">{entry.body}</p>
               ) : null}
+              {entry.attachments.length ? (
+                <ul className="grid gap-1 text-sm" aria-label="Files">
+                  {entry.attachments.map((file) => (
+                    <li key={file.id}>
+                      <a
+                        href={`/api/attachments/${file.id}`}
+                        className="underline underline-offset-4"
+                      >
+                        {file.fileName}
+                      </a>{" "}
+                      <span className="text-muted-foreground">({fileSize(file.sizeBytes)})</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              <AttachFile interactionId={entry.id} />
             </li>
           ))}
         </ol>

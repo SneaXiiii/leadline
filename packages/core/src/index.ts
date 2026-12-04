@@ -95,3 +95,18 @@ export {
   type RecordLinks,
 } from "./timeline/log-activity.ts";
 export { listTimeline, type TimelineEntry, type TimelinePage } from "./timeline/timeline.ts";
+export { MemoryFileStore, type FileStore } from "./providers/file-store.ts";
+export {
+  addAttachment,
+  attachmentUpload,
+  attachmentUrl,
+  MAX_ATTACHMENT_BYTES,
+  SIGNED_URL_SECONDS,
+  type AttachmentView,
+} from "./timeline/attachments.ts";
+export {
+  ACCEPTED_EXTENSIONS,
+  detectFileType,
+  extensionOf,
+  type DetectedType,
+} from "./timeline/file-type.ts";
