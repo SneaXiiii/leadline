@@ -85,3 +85,12 @@ export {
   type SettingItem,
   type WorkflowSettings,
 } from "./settings/workflow.ts";
+export { FakeClock, systemClock, type Clock } from "./providers/clock.ts";
+export {
+  linksFor,
+  logActivity,
+  writeOutboxEvent,
+  type ActivityDeps,
+  type OutboxEvent,
+  type RecordLinks,
+} from "./timeline/log-activity.ts";

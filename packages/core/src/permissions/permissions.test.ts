@@ -28,9 +28,10 @@ describe("permissions", () => {
     }
   });
 
-  test("everyone manages their own saved views", () => {
+  test("everyone manages their own saved views and logs activity", () => {
     for (const role of ["admin", "manager", "member"] as const) {
       expect(can(role, "views.manage")).toBe(true);
+      expect(can(role, "activities.log")).toBe(true);
     }
   });
 

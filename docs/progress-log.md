@@ -33,11 +33,16 @@ production build (29 tests, desktop and 360 px, axe on every screen). The gate's
 Dec 4, 2026 at the owner's request (merge commits, in order). Note: the GitHub repo's default
 branch is still the old `feat/stage-0-foundations`; the owner may want it switched to `main`.
 
-**Stage 3: in progress** on branch `feat/phase1-stage-3` (from `main`). **3.1 done** (migrations
-0007 and 0008, `tenancy/timeline-schema.int.test.ts`, runbook `docs/runbooks/timeline-partitions.md`).
-`pnpm check` green (155 unit, 115 integration). **Paused here** at a clean point after the owner
-asked about usage. **Next:** 3.2 (`logActivity` in `packages/core/src/timeline/`). No PR opened for
-Stage 3 yet; open one (base `main`) on the next push.
+**Stage 3: in progress** on branch `feat/phase1-stage-3` (from `main`). **3.1 and 3.2 done.** 3.1: migrations 0007 and 0008,
+`tenancy/timeline-schema.int.test.ts`, runbook `docs/runbooks/timeline-partitions.md`. 3.2:
+`packages/core/src/timeline/log-activity.ts` (`logActivity`, `linksFor`, `writeOutboxEvent`; an
+entry logged on a deal or case is also filed under its contact and company, on a contact under
+their company; notes don't move last-contacted; last-contacted never moves backwards; future
+times are refused), `providers/clock.ts` (`systemClock`, `FakeClock`), permission
+`activities.log` (everyone), schema `schemas/timeline.ts`. `pnpm check` green (155 unit, 119
+integration). **Next:** 3.3 (log dialog + timeline on every detail page; needs a timeline reader
+service and tRPC `timeline.list` / `timeline.log`). PR for Stage 3 (base `main`) opens on the
+next push.
 
 Plan as posted (Dec 4, 2026):
 
