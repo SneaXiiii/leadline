@@ -32,6 +32,7 @@ export default async function LeadPage({ params }: PageProps<"/leads/[id]">) {
   return (
     <DetailPage
       type="lead"
+      id={record.id}
       title={nameOf(record)}
       subtitle={subtitle}
       actions={

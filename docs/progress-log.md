@@ -14,7 +14,7 @@ what is waiting on a person.
 
 ## Current state (update this section every checkpoint)
 
-_Last updated: Dec 4, 2026._
+_Last updated: Dec 5, 2026._
 
 **Stage 0: done**, gate passed (CI green on PR #1, which is open for review).
 
@@ -33,7 +33,7 @@ production build (29 tests, desktop and 360 px, axe on every screen). The gate's
 Dec 4, 2026 at the owner's request (merge commits, in order). Note: the GitHub repo's default
 branch is still the old `feat/stage-0-foundations`; the owner may want it switched to `main`.
 
-**Stage 3: in progress** on branch `feat/phase1-stage-3` (from `main`). **3.1 to 3.7 done**, draft PR #4 (base `main`). 3.1: migrations 0007 and 0008,
+**Stage 3: in progress** on branch `feat/phase1-stage-3` (from `main`). **3.1 to 3.8 done**, draft PR #4 (base `main`). 3.1: migrations 0007 and 0008,
 `tenancy/timeline-schema.int.test.ts`, runbook `docs/runbooks/timeline-partitions.md`. 3.2:
 `packages/core/src/timeline/log-activity.ts` (`logActivity`, `linksFor`, `writeOutboxEvent`; an
 entry logged on a deal or case is also filed under its contact and company, on a contact under
@@ -77,7 +77,23 @@ it's filed under; archived records and entries filed under them are left out), s
 `search.all`, a search box in the header (`next/form`, works before JS loads) and a `/search`
 page grouped into Contacts, Companies, Leads, Timeline and Call transcripts with highlighted
 matches, `e2e/search.spec.ts`. `pnpm check` green (198 unit, 144 integration); E2E 78 passed.
-**Next:** 3.8 (home dashboard), then the Stage 3 gate.
+3.8: table `record_views` (migrations 0010 and 0011: one row per person and record, personal
+RLS like saved views), `home/recent.ts` (`noteRecordView` upsert, `listRecentlyViewed` skipping
+archived records), `home/dashboard.ts` (`getDashboard`: my tasks today, my overdue callbacks,
+recently viewed), optional `kind` filter on `taskList`, tRPC `home.dashboard` / `home.viewed`,
+`DetailPage` takes the record `id` and notes the visit (`components/home/note-view.tsx`),
+dashboard panel on `/`. The seed now adds 5 open tasks per seeded person timed around the seed
+run (`seed/tasks.ts`: two in the next few hours, two missed callbacks, one next week) and runs
+`ANALYZE` after loading. "Overdue" and similar badges are outlined instead of tinted (the tint
+failed axe colour contrast). `pnpm check` green (200 unit, 149 integration); E2E 84 passed
+against the production build.
+**Next:** the Stage 3 gate.
+
+**Gotcha (3.8):** `lists.spec.ts` "respond in under a second" can fail when the whole E2E
+suite runs against `pnpm dev` (the list request goes from ~110 ms to 300–700 ms under parallel
+load). It passes alone and in the full suite against the production build (`CI=1 pnpm
+test:e2e`), which is what CI runs. After `pnpm db:reset` without fresh statistics it was also
+slow; the seed now runs `ANALYZE`.
 
 Note: uploads from E2E runs stay in the local bucket after their workspaces are deleted (the
 database rows go, the objects don't). Harmless locally; `pnpm db:reset` clears storage too.

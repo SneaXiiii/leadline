@@ -1,9 +1,10 @@
 import { createClient } from "@supabase/supabase-js";
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { connect } from "../client.ts";
 import { createWorkspaceDefaults } from "../defaults.ts";
 import { auditLog, memberships, users, workspaces, type MembershipRole } from "../schema.ts";
 import { seedRecords } from "./records.ts";
+import { seedTasks } from "./tasks.ts";
 
 /** The demo password for every seeded user. Listed in docs/runbooks/demo.md. Local only. */
 export const SEED_PASSWORD = "leadline-demo";
@@ -141,9 +142,18 @@ export async function seed(options: SeedOptions): Promise<void> {
         SEED_WORKSPACE.id,
         SEED_USERS.map((u) => u.id),
       );
+      await seedTasks(
+        tx,
+        SEED_WORKSPACE.id,
+        SEED_USERS.map((u) => u.id),
+        new Date(),
+      );
     });
+    // Fresh statistics after a bulk load, so list queries get good plans straight away.
+    await db.execute(sql`analyze`);
   } finally {
     await close();
   }
 }
 export { SEED_COUNTS } from "./records.ts";
+export { seedTasks } from "./tasks.ts";

@@ -248,4 +248,32 @@ describe("tRPC permission middleware", () => {
     const member = createCaller({ db, userId: author.id, origin });
     expect(await codeOf(() => member.search.all({ q: "s" }))).toBe("UNPROCESSABLE_CONTENT");
   });
+
+  test("every role has its own dashboard; signed-out callers can't", async ({ db }) => {
+    const { workspaceId, user } = await createWorkspaceWithUser(db, "admin");
+    await createWorkspaceDefaults(db, workspaceId, user.id);
+    const admin = createCaller({ db, userId: user.id, origin });
+    const contact = await admin.records.create({ type: "contact", data: { firstName: "Hina" } });
+    for (const role of ["admin", "manager", "member"] as const) {
+      const person = await createUser(db);
+      await addMember(db, workspaceId, person.id, role);
+      const caller = createCaller({ db, userId: person.id, origin });
+      expect((await caller.home.dashboard()).recentlyViewed).toEqual([]);
+      await caller.home.viewed({ type: "contact", id: contact.id });
+      expect((await caller.home.dashboard()).recentlyViewed).toEqual([
+        expect.objectContaining({ id: contact.id }),
+      ]);
+    }
+    const stranger = await createWorkspaceWithUser(db, "admin");
+    const outsider = createCaller({ db, userId: stranger.user.id, origin });
+    expect(await codeOf(() => outsider.home.viewed({ type: "contact", id: contact.id }))).toBe(
+      "NOT_FOUND",
+    );
+
+    const signedOut = createCaller({ db, userId: null, origin });
+    expect(await codeOf(() => signedOut.home.dashboard())).toBe("UNAUTHORIZED");
+    expect(await codeOf(() => signedOut.home.viewed({ type: "contact", id: contact.id }))).toBe(
+      "UNAUTHORIZED",
+    );
+  });
 });

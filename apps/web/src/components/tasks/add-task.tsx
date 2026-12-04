@@ -58,6 +58,7 @@ export function AddTask({
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: trpc.tasks.forRecord.pathKey() }),
           queryClient.invalidateQueries({ queryKey: trpc.tasks.list.pathKey() }),
+          queryClient.invalidateQueries({ queryKey: trpc.home.dashboard.pathKey() }),
         ]);
       },
       onError: (e) => {

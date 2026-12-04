@@ -36,6 +36,7 @@ export default async function CompanyPage({ params }: PageProps<"/companies/[id]
   return (
     <DetailPage
       type="account"
+      id={record.id}
       title={record.name}
       subtitle={subtitle}
       actions={

@@ -123,7 +123,7 @@ Rules for working through this plan are in `CLAUDE.md`. Task IDs (`2.4`) go in b
 | [x] 3.5 | Transcript upload (.txt, .docx, .vtt, .srt) to a call; stored as plain text                                                                                | Integration: a .vtt file is saved as clean text linked to the call                       |
 | [x] 3.6 | Tasks and callbacks in the contact's timezone; "Due today" and "Overdue" views; overlapping callbacks for the same person blocked by a database constraint | Integration with a fake clock: a callback becomes overdue; an overlapping one is refused |
 | [x] 3.7 | Search across contacts, companies, notes and transcripts (Postgres full-text + `pg_trgm` for names)                                                        | Integration: a word that appears only in a transcript finds its contact                  |
-| [ ] 3.8 | Home dashboard: my tasks today, overdue callbacks, recently viewed records                                                                                 | E2E: a seeded user sees their own tasks only                                             |
+| [x] 3.8 | Home dashboard: my tasks today, overdue callbacks, recently viewed records                                                                                 | E2E: a seeded user sees their own tasks only                                             |
 
 **Not in this stage:** sending email or messages, calling, automatic transcription.
 

@@ -71,6 +71,20 @@
       "when": 1796393376656,
       "tag": "0009_stage_3_search_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796425984676,
+      "tag": "0010_stage_3_record_views",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796425985452,
+      "tag": "0011_stage_3_record_views_rls",
+      "breakpoints": true
     }
   ]
 }

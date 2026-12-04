@@ -846,3 +846,33 @@ export const outboxEvents = pgTable(
       .where(sql`processed_at is null`),
   ],
 );
+
+/**
+ * The records a person opened, for "Recently viewed" on the dashboard: one row per person and
+ * record, with the last time they opened it. Personal, like saved views.
+ */
+export const recordViews = pgTable(
+  "record_views",
+  {
+    id: id(),
+    workspaceId: workspaceId(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    recordType: recordType().notNull(),
+    /** Not a foreign key: it points at one of five tables. Reads join and skip archived rows. */
+    recordId: uuid().notNull(),
+    viewedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    ...timestamps,
+    ...authorship,
+  },
+  (t) => [
+    uniqueIndex("record_views_person_record_unique").on(
+      t.workspaceId,
+      t.userId,
+      t.recordType,
+      t.recordId,
+    ),
+    index("record_views_recent_idx").on(t.workspaceId, t.userId, t.viewedAt.desc()),
+  ],
+);

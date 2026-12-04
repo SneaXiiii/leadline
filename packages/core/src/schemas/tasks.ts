@@ -50,6 +50,8 @@ export const taskList = z.object({
   view: z.enum(TASK_VIEWS),
   /** Only mine (default), or everyone's. */
   mine: z.boolean().default(true),
+  /** Only tasks or only callbacks; both if left out. */
+  kind: z.enum(TASK_KINDS).optional(),
 });
 
 /** Open tasks and callbacks about one record, soonest first. */

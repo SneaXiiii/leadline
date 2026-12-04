@@ -44,6 +44,7 @@ export default async function ContactPage({ params }: PageProps<"/contacts/[id]"
   return (
     <DetailPage
       type="contact"
+      id={record.id}
       title={name}
       subtitle={subtitle}
       actions={

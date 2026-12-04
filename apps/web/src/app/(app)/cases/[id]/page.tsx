@@ -26,6 +26,7 @@ export default async function CasePage({ params }: PageProps<"/cases/[id]">) {
   return (
     <DetailPage
       type="case"
+      id={record.id}
       title={record.subject}
       subtitle={`${detail.status} · ${detail.priority} priority`}
       actions={

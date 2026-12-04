@@ -46,6 +46,7 @@ export function TaskList({
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: trpc.tasks.list.pathKey() }),
       queryClient.invalidateQueries({ queryKey: trpc.tasks.forRecord.pathKey() }),
+      queryClient.invalidateQueries({ queryKey: trpc.home.dashboard.pathKey() }),
     ]);
   };
   const onError = (e: { message: string }) => {
@@ -69,7 +70,7 @@ export function TaskList({
                 {task.kind === "callback" ? "Callback: " : ""}
                 {task.title}
                 {task.overdue ? (
-                  <span className="ml-2 rounded bg-destructive/10 px-1.5 py-0.5 text-xs text-destructive">
+                  <span className="ml-2 rounded border border-destructive px-1.5 py-0.5 text-xs text-destructive">
                     Overdue
                   </span>
                 ) : null}

@@ -2,6 +2,7 @@ import type { CaseSummary, DealSummary, RecordRef, Related } from "@leadline/cor
 import type { FieldDefinitionInfo, ListType } from "@leadline/core/schemas";
 import Link from "next/link";
 import { useId, type ReactNode } from "react";
+import { NoteView } from "@/components/home/note-view.tsx";
 import { formatCustomValue, LIST_DEFINITIONS } from "@/components/record-list/definitions.ts";
 import { formatDate, formatMoney } from "@/lib/format.ts";
 import { listPath, recordPath } from "@/lib/record-paths.ts";
@@ -11,12 +12,15 @@ const linkClass = "font-medium underline-offset-4 hover:underline";
 /** The frame of every detail page: a way back to the list, the record's name, and its content. */
 export function DetailPage({
   type,
+  id,
   title,
   subtitle,
   actions,
   children,
 }: {
   type: ListType;
+  /** The record's id, to note the visit for "Recently viewed". */
+  id: string;
   title: string;
   subtitle?: ReactNode;
   /** Buttons for the record, e.g. Edit. */
@@ -26,6 +30,7 @@ export function DetailPage({
   const list = LIST_DEFINITIONS[type];
   return (
     <main className="flex flex-col gap-6">
+      <NoteView type={type} id={id} />
       <nav aria-label="Breadcrumb" className="text-sm">
         <Link href={listPath(type)} className={linkClass}>
           {list.title}
@@ -128,7 +133,7 @@ export function Phone({
       {raw}
       {e164 && e164 !== raw ? <span className="text-muted-foreground"> ({e164})</span> : null}
       {invalid ? (
-        <span className="ml-2 rounded bg-destructive/10 px-1.5 py-0.5 text-xs text-destructive">
+        <span className="ml-2 rounded border border-destructive px-1.5 py-0.5 text-xs text-destructive">
           needs checking
         </span>
       ) : null}

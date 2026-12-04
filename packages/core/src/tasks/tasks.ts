@@ -304,7 +304,7 @@ export async function listTasks(
 ): Promise<TaskItem[]> {
   assertCan(actor, "records.read");
   const { clock } = { clock: systemClock, ...deps };
-  const { view, mine } = taskList.parse(input);
+  const { view, mine, kind } = taskList.parse(input);
   const now = clock.now();
   return asActor(db, actor, async (tx) => {
     const { start, end } = dayBounds(now, await workspaceZone(tx, actor));
@@ -319,7 +319,12 @@ export async function listTasks(
     return selectItems(
       tx,
       actor,
-      and(eq(tasks.status, "open"), when, mine ? eq(tasks.assignedTo, actor.userId) : undefined),
+      and(
+        eq(tasks.status, "open"),
+        when,
+        mine ? eq(tasks.assignedTo, actor.userId) : undefined,
+        kind ? eq(tasks.kind, kind) : undefined,
+      ),
       now,
     );
   });

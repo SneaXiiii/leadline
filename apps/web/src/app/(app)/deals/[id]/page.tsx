@@ -29,6 +29,7 @@ export default async function DealPage({ params }: PageProps<"/deals/[id]">) {
   return (
     <DetailPage
       type="deal"
+      id={record.id}
       title={record.name}
       subtitle={subtitle}
       actions={

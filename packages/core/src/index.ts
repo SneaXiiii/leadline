@@ -136,3 +136,5 @@ export {
   type SearchResults,
   type TextHit,
 } from "./search/search.ts";
+export { getDashboard, type Dashboard } from "./home/dashboard.ts";
+export { listRecentlyViewed, noteRecordView, type RecentRecord } from "./home/recent.ts";
