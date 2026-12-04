@@ -1,0 +1,15 @@
+packages:
+  - apps/*
+  - packages/*
+  - packages/modules/*
+
+# Dependencies allowed to run install scripts (everything else is blocked).
+allowBuilds:
+  esbuild: true
+  lefthook: true
+  sharp: true
+  supabase: true
+  unrs-resolver: true
+
+minimumReleaseAgeExclude:
+  - prettier@3.10.2

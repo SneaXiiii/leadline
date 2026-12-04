@@ -1,0 +1,10 @@
+# Git hooks (installed by `pnpm install`). The full suite runs with `pnpm check` and in CI.
+pre-commit:
+  parallel: true
+  jobs:
+    - name: format
+      glob: "*.{ts,tsx,js,mjs,cjs,json,jsonc,md,css,yml,yaml}"
+      run: pnpm exec prettier --check --ignore-unknown {staged_files}
+    - name: lint
+      glob: "*.{ts,tsx,js,mjs,cjs}"
+      run: pnpm exec eslint --max-warnings 0 --no-warn-ignored {staged_files}

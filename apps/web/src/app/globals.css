@@ -1,0 +1,5 @@
+@import "tailwindcss";
+@import "@leadline/ui/styles.css";
+
+/* Tailwind scans this app by default; shared components live in packages/ui. */
+@source "../../../../packages/ui/src";

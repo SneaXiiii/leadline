@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig/library.json",
+  "compilerOptions": { "allowJs": true },
+  "include": ["src", "eslint"]
+}

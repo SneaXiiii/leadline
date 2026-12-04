@@ -1,0 +1,7 @@
+{
+  // Only for dependency-cruiser: lets it resolve the web app's @/ path alias from the repo root.
+  "extends": "@leadline/config/tsconfig/base.json",
+  "compilerOptions": {
+    "paths": { "@/*": ["./apps/web/src/*"] }
+  }
+}

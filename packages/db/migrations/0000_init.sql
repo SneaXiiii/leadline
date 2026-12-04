@@ -1,0 +1,2 @@
+-- Leadline: first migration. Intentionally empty; business tables start in task 1.1.
+-- Migrations are forward-only: never edit one that has been applied. Add a new one instead.

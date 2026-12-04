@@ -1,0 +1,24 @@
+{
+  "name": "@leadline/testing",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./db": "./src/db-test.ts",
+    "./global-setup": "./src/global-setup.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@leadline/db": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "vitest": "5.1.2"
+  },
+  "devDependencies": {
+    "@leadline/config": "workspace:*",
+    "@types/node": "26.6.11",
+    "typescript": "5.9.3"
+  }
+}

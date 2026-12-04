@@ -1,159 +1,106 @@
 # Leadline
 
-A shared workspace for sales teams that turns a spreadsheet of leads into an organized, trackable pipeline — and keeps that spreadsheet up to date as the team works.
+A CRM for the whole customer life. Leadline holds leads and customers in one database and records every contact with them, from the first cold call to support years later, across calls, email and WhatsApp.
 
-> **Status:** Stage 0 (foundations) in progress — 11 of 13 tasks done. The last two (CI and staging) need accounts set up; see [docs/progress-log.md](docs/progress-log.md). See [docs/tasks.md](docs/tasks.md) for the live task list.
+> **Status:** Building Phase 1, a local-first core CRM with no hosting and no integrations yet. See `docs/PLAN.md` for the stages.
 
-## Docs
-
-| Doc                                          | What it's for                                                                                      |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| [docs/tasks.md](docs/tasks.md)               | **Start here.** The ordered task list, with status, dependencies and the test that proves each one |
-| [docs/progress-log.md](docs/progress-log.md) | What happened last, what is half-done, and what is waiting on a person. Read this to resume        |
-| [docs/build-plan.md](docs/build-plan.md)     | Why it's built this way: architecture, data model, conflict handling, stages                       |
-| [docs/original/](docs/original/)             | The original Word versions of both docs. The Markdown copies above are the ones kept up to date    |
-
-## Picking up work
-
-1. Read the [build plan](docs/build-plan.md) once, end to end.
-2. Get the app running locally (see [Getting started](#getting-started)).
-3. In [docs/tasks.md](docs/tasks.md), take the first task that is `To do` and whose **Needs** are all `Done`. Mark it `In progress (your name)`.
-4. Branch as `feat/<id>-<short-name>` (e.g. `feat/1.4-phone-cleanup`) and put the task ID in commit messages.
-5. A task is done when the test in its **Test** column is in the repo and passing — not when the code is written.
-6. Before opening a pull request, run `npm run lint`, `npm run typecheck`, `npm run format:check` and `npm test`. Then mark the task `Done` and update the Progress table in the same pull request.
+---
 
 ## What it does
 
-Most small sales teams live in a spreadsheet: one tab of names, phone numbers and emails, a "status" column everyone overwrites, and notes scattered across cells. It works until two people call the same lead, a note gets lost, or someone sorts the sheet halfway through the day.
+- **One record per person.** Contacts, the companies they belong to, their deals and their support cases, with custom fields for anything else you track.
+- **One timeline.** Every call, email, WhatsApp message, meeting, note, recording and transcript sits on the contact it belongs to, whichever channel it came through.
+- **Bulk import.** Excel, CSV and Google Sheets come in through a column-mapping wizard that matches rows to existing contacts, shows a review before saving, and can be undone.
+- **Many ways in.** Manual entry anywhere in the app, inbound email and WhatsApp, web forms and an API.
+- **Export anytime.** Any list or view to Excel, CSV or Sheets. Leadline is the system of record; spreadsheets are an input and an export, not a live sync.
+- **Built for a team.** Many people at once, with no lost edits, no lead called twice and no customer answered by two people.
 
-Leadline keeps the spreadsheet your team already uses, and adds the structure it's missing:
+## Core first
 
-- **Bring your leads in.** Connect a Google Sheet or an Excel workbook on OneDrive/SharePoint, or upload an Excel or CSV file. Map your columns once; extra columns are kept, not dropped.
-- **See them clearly.** A fast, searchable lead list with filters and saved views, and a page for each lead showing every detail and its full history.
-- **Work them.** Call or email in one click, log the outcome, change the status, add notes and schedule callbacks.
-- **Stay in sync.** Status, last contact, next follow-up and notes are written back to the original sheet automatically.
-- **Work as a team.** Many reps at once, without calling the same lead, overwriting each other's edits or double-booking a callback.
+Looking up and updating customer data must always work. Leadline is split into a **core** and optional **modules**:
 
-## How it works
+| Core (always on)                        | Modules (optional, per workspace)      |
+| --------------------------------------- | -------------------------------------- |
+| Contacts, accounts, leads, deals, cases | Email (Gmail, Outlook)                 |
+| Timeline, notes, tasks, callbacks       | WhatsApp (Meta Cloud API)              |
+| Import and export                       | Calling and recording (Twilio)         |
+| Search                                  | Transcription (English speech-to-text) |
+| Users, roles, permissions, audit log    | AI summaries and action items          |
+|                                         | Web forms, API, reports                |
 
-Leadline keeps its own database as the single source of truth and syncs with your spreadsheet in the background. The sheet stays your input and your record, but it is never the live database — spreadsheets have no row locking or stable row IDs, so letting ten people write to one directly would lose changes.
+How modules stay contained:
 
-| Source                             | Connection | Updates written back             |
-| ---------------------------------- | ---------- | -------------------------------- |
-| Google Sheets                      | Live link  | Automatically                    |
-| Excel on OneDrive / SharePoint     | Live link  | Automatically                    |
-| Excel or CSV file on your computer | Upload     | Download an updated copy anytime |
+- Modules depend on the core; the core never imports module code, and the build checks this.
+- Each module has an on/off switch. Off means hidden, not broken.
+- The core hands work to modules through an outbox of events. If a module is down, its events wait and replay later.
+- Incoming webhooks are saved before they're processed, so nothing is lost.
+- Each outside call has a timeout, and a failing module pauses itself and shows as degraded.
+- Everything a module automates can also be done by hand in the core, so the team keeps working.
+- Every module has a "kill test": the core test suite must pass with the module switched off and with it failing.
 
-On first sync Leadline adds a hidden `crm_id` column to the sheet, so it always finds the right row — even after someone sorts, filters or inserts rows.
+## Channels
 
-## Working together without conflicts
-
-- **Edits save per field.** Two people editing different fields of the same lead both succeed.
-- **Clashes are caught, not lost.** If two people change the same field, the second person sees who changed it and decides what to keep.
-- **History is append-only.** Calls, emails and notes are always added, never overwritten.
-- **One lead, one caller.** The call queue hands each lead to one rep at a time, and open leads show who is working them.
-- **No double-booked callbacks.** A rep can't hold two callbacks in the same slot, enforced by the database itself.
-- **Live screens.** Changes appear instantly for everyone.
+- **Email:** two-way sync with each person's Gmail or Outlook; send with templates; replies thread back.
+- **WhatsApp:** one shared company number in a shared inbox to start, with a number per rep later (a setting, not a rebuild). Shows when the 24-hour reply window is open; outside it, only approved templates can be sent.
+- **Calls:** browser dialer with automatic logging and recording after consent. Recordings are transcribed in English and summarized, with action items that become tasks. Transcripts can also be uploaded by hand and are searchable.
 
 ## Tech stack
 
-| Layer                   | Choice                                                        |
-| ----------------------- | ------------------------------------------------------------- |
-| Language                | TypeScript                                                    |
-| Web app + API           | Next.js 16 (React 19)                                         |
-| UI                      | Tailwind CSS, shadcn/ui, TanStack Table                       |
-| Database                | PostgreSQL (Supabase) with Drizzle ORM                        |
-| Auth                    | Supabase Auth — Google and Microsoft sign-in                  |
-| Realtime                | Supabase Realtime                                             |
-| Background jobs         | pg-boss worker                                                |
-| Spreadsheets            | Google Sheets API, Microsoft Graph, ExcelJS, Papa Parse       |
-| Phone numbers           | libphonenumber-js                                             |
-| Calling & email (later) | Twilio Voice, Gmail API / Microsoft Graph                     |
-| Hosting                 | Vercel (web), Railway or Fly.io (worker), Supabase (database) |
-| Quality                 | Vitest, Playwright, Sentry, GitHub Actions                    |
+| Layer           | Choice                                                                      |
+| --------------- | --------------------------------------------------------------------------- |
+| Language        | TypeScript                                                                  |
+| Repo            | Monorepo (pnpm workspaces): `core`, one package per module, `web`, `worker` |
+| Web app + API   | Next.js (React)                                                             |
+| UI              | Tailwind CSS, shadcn/ui, TanStack Table                                     |
+| Database        | PostgreSQL (Supabase) with Drizzle ORM                                      |
+| Auth            | Supabase Auth, Google and Microsoft sign-in                                 |
+| Realtime        | Supabase Realtime                                                           |
+| Files           | Supabase Storage                                                            |
+| Search          | Postgres full-text search                                                   |
+| Background jobs | pg-boss, one queue per module                                               |
+| Import / export | ExcelJS, Papa Parse, Google Sheets API (read)                               |
+| Phone numbers   | libphonenumber-js                                                           |
+| Email           | Gmail API, Microsoft Graph                                                  |
+| WhatsApp        | Meta WhatsApp Cloud API                                                     |
+| Calling         | Twilio Voice                                                                |
+| Transcription   | Speech-to-text API (chosen after a trial on real calls)                     |
+| Summaries       | Claude API                                                                  |
+| Hosting         | Vercel (web), Railway or Fly.io (worker), Supabase (database, storage)      |
+| Quality         | Vitest, Playwright, Sentry, GitHub Actions                                  |
 
-## Project layout
+## Roadmap
 
-```
-docs/                 build plan, task list, original Word files
-src/app/              Next.js routes and pages
-src/db/               Drizzle schema, database client, seed data
-src/jobs/             background jobs and the queue (run by scripts/worker.mts)
-src/lib/              shared code: auth and roles, environment, feature flags, dev clock
-src/test/             test helpers: rollback database fixture, row builders, fixture generator
-e2e/                  Playwright browser tests
-fixtures/             sample spreadsheets with known problems, for import tests
-drizzle/              SQL migrations, generated from the schema
-src/modules/          one folder per feature module
-  workspaces/         create a workspace, invites, team page         (stage 0)
-  import/             uploads, parsers, column mapping, dedupe       (stage 1)
-  leads/              lead list and page, activities, callbacks      (stages 1–3)
-  sync/               two-way sheet sync                             (stage 4)
-  comms/              email, calling, reminders                      (stage 5)
-  reports/            dashboards, data export                        (stage 6)
-src/providers/        interfaces for outside services, with fakes for local work and tests
-```
+About 26 weeks for one developer (rough estimate). The core is in daily use by week 10 and complete by week 13, before any channel module is built.
 
-Code outside `src/providers/` never calls Google, Microsoft, email or phone services directly. It goes through `createProviders()`, which returns fakes unless `PROVIDERS=real`.
+| Stage | Focus                                                                   | Milestone                             |
+| ----- | ----------------------------------------------------------------------- | ------------------------------------- |
+| 0     | Foundations, test harness, module framework                             |                                       |
+| 1     | Core records: contacts, accounts, leads, deals, cases, timeline, search |                                       |
+| 2     | Import, export, data quality                                            | Founding team uses it daily (week 10) |
+| 3     | Team mode and support: assignment, conflicts, permissions, case queues  | Core complete (week 13)               |
+| 4     | Email and WhatsApp modules                                              |                                       |
+| 5     | Calling, transcription and summary modules                              |                                       |
+| 6     | Web forms, API, reports, hardening                                      | Launch (week 26)                      |
+| Later | WhatsApp number per rep, more channels                                  |                                       |
 
 ## Getting started
 
-**Prerequisites**
-
-- Node.js 24 (see `.nvmrc`).
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/), running. The local database, auth and realtime run in Docker containers. On Windows, Docker needs WSL 2 (`wsl --install`, then restart).
-- The Supabase CLI doesn't need a separate install: it's a dev dependency, so `npm install` brings it and you run it as `npx supabase`.
-
-What works today:
+Phase 1 runs entirely on your laptop. You need Node.js 26 LTS, pnpm, Git, Docker Desktop and the Supabase CLI (on Windows, use WSL2).
 
 ```bash
 git clone <repo-url>
 cd leadline
-npm install
-npx playwright install chromium   # once, for the browser tests
-npm run db:start             # start local Postgres, auth and realtime in Docker (first run downloads images)
-npm run env:local            # write .env.local from the running stack (PROVIDERS=fake by default)
-npm run db:reset             # wipe the local database, apply all migrations, load seed data
-npm run dev                  # web app on http://localhost:3000
-npm run worker               # in a second terminal: background jobs
+pnpm install
+cp .env.example .env.local   # fill in local values
+pnpm db:start                # local Postgres, auth, realtime and storage (Docker)
+pnpm db:reset                # migrate and load sample data
+pnpm dev                     # http://localhost:3000
+pnpm check                   # lint, types, unit and integration tests
+pnpm demo                    # demo build that peers on your network can open
 ```
 
-Open http://localhost:3000 and use **Dev login** to sign in as a seeded user: `admin@leadline.test`, `manager@leadline.test`, `rep1@leadline.test` to `rep5@leadline.test`, or `newcomer@leadline.test` (not in a workspace yet). The **Dev tools** link on the home page resets the data, moves the clock, runs test jobs and switches feature flags. http://localhost:3000/api/health should say `"ok": true`.
-
-Everyday commands:
-
-```bash
-npm test                     # unit tests
-npm run test:int             # integration tests, on their own leadline_test database
-npm run test:e2e             # Playwright browser tests (starts the app and worker if they aren't running)
-npm run lint                 # ESLint
-npm run typecheck            # TypeScript (generates Next.js route types first)
-npm run format               # Prettier; CI uses format:check
-npm run db:generate          # after editing src/db/schema.ts: write the SQL migration into drizzle/
-npm run seed -- --leads 500  # reseed with other sizes (also --reps, --seed)
-npm run fixtures             # rewrite the sample spreadsheets in fixtures/
-npm run db:status            # URLs and keys of the local stack (Studio at http://127.0.0.1:54323)
-npm run db:stop              # stop the containers
-```
-
-Coming later (task number in brackets):
-
-```bash
-npm run simulate             # many reps at once                    (3.9)
-```
-
-## Roadmap
-
-| Stage | Focus                                                               | Milestone                   |
-| ----- | ------------------------------------------------------------------- | --------------------------- |
-| 0     | Foundations — auth, workspaces, roles, schema                       |                             |
-| 1     | Import & view — uploads, Google Sheets, column mapping, lead list   |                             |
-| 2     | Actions & notes — call/email logging, statuses, notes, callbacks    | MVP: one rep can work leads |
-| 3     | Team mode — assignment, call queue, live updates, conflict handling |                             |
-| 4     | Write-back sync — two-way Google Sheets and Excel sync              | Team beta                   |
-| 5     | Communication — send email from Gmail/Outlook, browser calling      |                             |
-| 6     | Reporting & launch — dashboards, security review, onboarding        | Launch                      |
+Seeded sign-ins are listed in `docs/runbooks/demo.md` once Stage 1 is built. The build order is in `docs/PLAN.md`; rules for Claude Code are in `CLAUDE.md`.
 
 ## Privacy
 
-Leads are personal data. Leadline supports do-not-call and unsubscribe flags, role-based access to lead details, a full audit log, regular backups, and export or deletion of a lead's data on request.
+Leadline holds personal data and call recordings. It stores consent per contact and channel and checks it before any message or call. It also supports role- and field-level access, a full audit log, recording retention rules, regular backups, and export or deletion of a person's data on request.
