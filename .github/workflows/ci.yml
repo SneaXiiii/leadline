@@ -16,6 +16,8 @@ jobs:
     timeout-minutes: 30
     env:
       CI: true
+      # On, so the end-to-end tests prove a production build hides dev login regardless.
+      DEMO_LOGIN: "true"
     steps:
       - uses: actions/checkout@v7
 

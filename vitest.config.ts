@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
 // Integration tests read DATABASE_URL for the local stack (`pnpm db:start`, `pnpm env:local`).
@@ -7,9 +8,23 @@ if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 const sources = "{apps,packages}/**/src/**";
 
 export default defineConfig({
+  resolve: {
+    alias: [
+      // The web app's path alias (apps/web/tsconfig.json).
+      { find: /^@\//, replacement: fileURLToPath(new URL("./apps/web/src/", import.meta.url)) },
+      // Tests run on the server side; "server-only" is a no-op there, as in Next.js.
+      {
+        find: /^server-only$/,
+        replacement: fileURLToPath(
+          new URL("./apps/web/node_modules/server-only/empty.js", import.meta.url),
+        ),
+      },
+    ],
+  },
   test: {
     projects: [
       {
+        extends: true,
         test: {
           name: "unit",
           include: [`${sources}/*.test.{ts,tsx}`],
@@ -17,6 +32,7 @@ export default defineConfig({
         },
       },
       {
+        extends: true,
         test: {
           name: "integration",
           include: [`${sources}/*.int.test.ts`],

@@ -14,3 +14,24 @@ export {
 } from "./errors.ts";
 export { createLogger, type Logger, type LogLevel } from "./logger.ts";
 export { scrubText } from "./redact.ts";
+export { findMember, type Member } from "./workspaces/membership.ts";
+export { listAllMembers, type DirectoryEntry } from "./workspaces/directory.ts";
+export { recordAudit, type AuditEntry } from "./audit/record.ts";
+export type { AuthAdmin } from "./providers/auth-admin.ts";
+export { isFirstRun, setUpFirstWorkspace } from "./workspaces/setup.ts";
+export {
+  acceptInvitation,
+  listInvitationsForUser,
+  type InvitationForUser,
+} from "./members/accept.ts";
+export {
+  changeRole,
+  INVITATION_DAYS,
+  inviteMember,
+  listInvitations,
+  listTeam,
+  revokeInvitation,
+  type OpenInvitation,
+  type TeamMember,
+} from "./members/team.ts";
+export { ACTIONS, assertCan, can, type Action } from "./permissions/permissions.ts";

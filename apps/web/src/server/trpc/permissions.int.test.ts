@@ -1,0 +1,84 @@
+import { addMember, createUser, createWorkspaceWithUser } from "@leadline/testing";
+import { test } from "@leadline/testing/db";
+import { TRPCError } from "@trpc/server";
+import { describe, expect } from "vitest";
+import { createCaller } from "./router.ts";
+
+const origin = "http://localhost:3000";
+const someId = "01938c4e-0000-7000-8000-000000000000";
+
+/** Calls one procedure and returns the tRPC error code it failed with (or "OK"). */
+async function codeOf(call: () => Promise<unknown>): Promise<string> {
+  try {
+    await call();
+    return "OK";
+  } catch (error) {
+    if (error instanceof TRPCError) return error.code;
+    throw error;
+  }
+}
+
+describe("tRPC permission middleware", () => {
+  test("a member is refused on admin-only procedures", async ({ db }) => {
+    const { user } = await createWorkspaceWithUser(db, "member");
+    const caller = createCaller({ db, userId: user.id, origin });
+
+    expect(await codeOf(() => caller.members.invitations())).toBe("FORBIDDEN");
+    expect(
+      await codeOf(() => caller.members.invite({ email: "x@example.test", role: "admin" })),
+    ).toBe("FORBIDDEN");
+    expect(
+      await codeOf(() => caller.members.changeRole({ membershipId: someId, role: "admin" })),
+    ).toBe("FORBIDDEN");
+    expect(await codeOf(() => caller.members.revokeInvitation({ invitationId: someId }))).toBe(
+      "FORBIDDEN",
+    );
+  });
+
+  test("a manager is refused on admin-only procedures too", async ({ db }) => {
+    const { user } = await createWorkspaceWithUser(db, "manager");
+    const caller = createCaller({ db, userId: user.id, origin });
+    expect(await codeOf(() => caller.members.invitations())).toBe("FORBIDDEN");
+  });
+
+  test("permission is checked before input, so a refusal leaks nothing about it", async ({
+    db,
+  }) => {
+    const { user } = await createWorkspaceWithUser(db, "member");
+    const caller = createCaller({ db, userId: user.id, origin });
+    // Invalid input, but the answer is still FORBIDDEN, not a validation error.
+    expect(
+      await codeOf(() => caller.members.invite({ email: "not-an-email", role: "admin" } as never)),
+    ).toBe("FORBIDDEN");
+  });
+
+  test("members can read their team; admins can do admin things", async ({ db }) => {
+    const { workspaceId, user: admin } = await createWorkspaceWithUser(db, "admin");
+    const member = await createUser(db);
+    await addMember(db, workspaceId, member.id, "member");
+
+    const asMember = createCaller({ db, userId: member.id, origin });
+    expect(await asMember.members.list()).toHaveLength(2);
+
+    const asAdmin = createCaller({ db, userId: admin.id, origin });
+    expect(await asAdmin.members.invitations()).toEqual([]);
+  });
+
+  test("signed-out callers and people in no workspace are refused", async ({ db }) => {
+    const loner = await createUser(db);
+    expect(await codeOf(() => createCaller({ db, userId: null, origin }).members.list())).toBe(
+      "UNAUTHORIZED",
+    );
+    expect(await codeOf(() => createCaller({ db, userId: loner.id, origin }).members.list())).toBe(
+      "FORBIDDEN",
+    );
+  });
+
+  test("service errors keep their meaning", async ({ db }) => {
+    const { user: admin } = await createWorkspaceWithUser(db, "admin");
+    const caller = createCaller({ db, userId: admin.id, origin });
+    expect(
+      await codeOf(() => caller.members.changeRole({ membershipId: someId, role: "member" })),
+    ).toBe("NOT_FOUND");
+  });
+});
