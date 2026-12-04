@@ -5,6 +5,7 @@ import { formDefaults } from "@/components/record-form/fields.ts";
 import { AddRelatedButton } from "@/components/record-form/quick-add.tsx";
 import {
   customFacts,
+  lastContacted,
   DetailPage,
   Facts,
   Phone,
@@ -15,6 +16,7 @@ import {
   Section,
 } from "@/components/record-detail/parts.tsx";
 import { formatDate, labelOf } from "@/lib/format.ts";
+import { Timeline } from "@/components/timeline/timeline.tsx";
 
 const nameOf = (c: { firstName: string; lastName: string }) =>
   `${c.firstName} ${c.lastName}`.trim();
@@ -67,6 +69,7 @@ export default async function ContactPage({ params }: PageProps<"/contacts/[id]"
             ["Title", record.title],
             ["Company", <RecordLink key="company" type="account" to={company} />],
             ["Lifecycle stage", labelOf(record.lifecycleStage)],
+            ["Last contacted", lastContacted(record.lastContactedAt, record.lastInteractionType)],
             ["Added", formatDate(record.createdAt)],
             ["Updated", formatDate(record.updatedAt)],
             ...customFacts(fields, record.customFields),
@@ -74,6 +77,7 @@ export default async function ContactPage({ params }: PageProps<"/contacts/[id]"
         />
       </Section>
       <div className="grid gap-6">
+        <Timeline record={{ type: "contact", id: record.id }} />
         <RelatedDeals
           deals={deals}
           action={

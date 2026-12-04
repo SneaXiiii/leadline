@@ -5,6 +5,7 @@ import { formDefaults } from "@/components/record-form/fields.ts";
 import { AddRelatedButton } from "@/components/record-form/quick-add.tsx";
 import {
   customFacts,
+  lastContacted,
   DetailPage,
   Facts,
   Phone,
@@ -14,6 +15,7 @@ import {
   Section,
 } from "@/components/record-detail/parts.tsx";
 import { countryName, formatDate } from "@/lib/format.ts";
+import { Timeline } from "@/components/timeline/timeline.tsx";
 
 export async function generateMetadata({
   params,
@@ -60,12 +62,14 @@ export default async function CompanyPage({ params }: PageProps<"/companies/[id]
                 invalid={record.phoneInvalid}
               />,
             ],
+            ["Last contacted", lastContacted(record.lastContactedAt, record.lastInteractionType)],
             ["Added", formatDate(record.createdAt)],
             ...customFacts(fields, record.customFields),
           ]}
         />
       </Section>
       <div className="grid gap-6">
+        <Timeline record={{ type: "account", id: record.id }} />
         <Section
           title="Contacts"
           count={contacts.total}

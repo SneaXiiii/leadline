@@ -4,6 +4,7 @@ import { fieldsRouter } from "./routers/fields.ts";
 import { membersRouter } from "./routers/members.ts";
 import { recordsRouter } from "./routers/records.ts";
 import { settingsRouter } from "./routers/settings.ts";
+import { timelineRouter } from "./routers/timeline.ts";
 import { viewsRouter } from "./routers/views.ts";
 
 export const appRouter = router({
@@ -11,6 +12,7 @@ export const appRouter = router({
   members: membersRouter,
   records: recordsRouter,
   settings: settingsRouter,
+  timeline: timelineRouter,
   views: viewsRouter,
 });
 

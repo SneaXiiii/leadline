@@ -94,3 +94,4 @@ export {
   type OutboxEvent,
   type RecordLinks,
 } from "./timeline/log-activity.ts";
+export { listTimeline, type TimelineEntry, type TimelinePage } from "./timeline/timeline.ts";

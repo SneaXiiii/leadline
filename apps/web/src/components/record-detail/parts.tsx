@@ -235,3 +235,10 @@ export function customFacts(
 ): [string, ReactNode][] {
   return fields.map((field) => [field.label, formatCustomValue(field, values[field.key])]);
 }
+
+/** "4 Dec 2026 (call)", or blank if nobody has been in touch yet. */
+export function lastContacted(at: Date | null, type: string | null): string {
+  if (!at) return "";
+  const kind = type === "whatsapp" ? "WhatsApp" : type;
+  return kind ? `${formatDate(at)} (${kind})` : formatDate(at);
+}

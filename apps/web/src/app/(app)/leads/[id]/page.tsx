@@ -5,6 +5,7 @@ import { EditRecord } from "@/components/record-form/edit-record.tsx";
 import { formDefaults } from "@/components/record-form/fields.ts";
 import {
   customFacts,
+  lastContacted,
   DetailPage,
   Facts,
   Phone,
@@ -12,6 +13,7 @@ import {
   Section,
 } from "@/components/record-detail/parts.tsx";
 import { formatDate, labelOf } from "@/lib/format.ts";
+import { Timeline } from "@/components/timeline/timeline.tsx";
 
 const nameOf = (l: { firstName: string; lastName: string; companyName: string | null }) =>
   `${l.firstName} ${l.lastName}`.trim() || (l.companyName ?? "");
@@ -51,42 +53,46 @@ export default async function LeadPage({ params }: PageProps<"/leads/[id]">) {
         )
       }
     >
-      <Section title="Details">
-        <Facts
-          items={[
-            ["Status", labelOf(record.status)],
-            ["Company", record.companyName],
-            ["Title", record.title],
-            ["Email", record.email],
-            [
-              "Phone",
-              <Phone
-                key="phone"
-                raw={record.phoneRaw}
-                e164={record.phoneE164}
-                invalid={record.phoneInvalid}
-              />,
-            ],
-            ["Source", record.source],
-            ["Added", formatDate(record.createdAt)],
-            ...customFacts(fields, record.customFields),
-          ]}
-        />
-      </Section>
-      <Section title="Conversion">
-        {record.convertedAt ? (
+      <div className="grid gap-6">
+        <Section title="Details">
           <Facts
             items={[
-              ["Converted", formatDate(record.convertedAt)],
-              ["Contact", <RecordLink key="contact" type="contact" to={contact} />],
-              ["Company", <RecordLink key="company" type="account" to={company} />],
-              ["Deal", <RecordLink key="deal" type="deal" to={deal} />],
+              ["Status", labelOf(record.status)],
+              ["Company", record.companyName],
+              ["Title", record.title],
+              ["Email", record.email],
+              [
+                "Phone",
+                <Phone
+                  key="phone"
+                  raw={record.phoneRaw}
+                  e164={record.phoneE164}
+                  invalid={record.phoneInvalid}
+                />,
+              ],
+              ["Source", record.source],
+              ["Last contacted", lastContacted(record.lastContactedAt, record.lastInteractionType)],
+              ["Added", formatDate(record.createdAt)],
+              ...customFacts(fields, record.customFields),
             ]}
           />
-        ) : (
-          <p className="text-sm text-muted-foreground">Not converted yet.</p>
-        )}
-      </Section>
+        </Section>
+        <Section title="Conversion">
+          {record.convertedAt ? (
+            <Facts
+              items={[
+                ["Converted", formatDate(record.convertedAt)],
+                ["Contact", <RecordLink key="contact" type="contact" to={contact} />],
+                ["Company", <RecordLink key="company" type="account" to={company} />],
+                ["Deal", <RecordLink key="deal" type="deal" to={deal} />],
+              ]}
+            />
+          ) : (
+            <p className="text-sm text-muted-foreground">Not converted yet.</p>
+          )}
+        </Section>
+      </div>
+      <Timeline record={{ type: "lead", id: record.id }} />
     </DetailPage>
   );
 }

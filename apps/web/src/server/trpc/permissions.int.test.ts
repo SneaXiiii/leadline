@@ -100,8 +100,28 @@ describe("tRPC permission middleware", () => {
       linkedExistingContact: false,
     });
 
+    const logged = await caller.timeline.log({
+      type: "note",
+      record: { type: "account", id: company.id },
+      body: "Met at the expo",
+    });
+    const timeline = await caller.timeline.list({ record: { type: "account", id: company.id } });
+    expect(timeline.entries.map((e) => e.id)).toEqual([logged.id]);
+
     const signedOut = createCaller({ db, userId: null, origin });
     expect(await codeOf(() => signedOut.records.convertLead({ id: lead.id }))).toBe("UNAUTHORIZED");
+    expect(
+      await codeOf(() => signedOut.timeline.list({ record: { type: "account", id: company.id } })),
+    ).toBe("UNAUTHORIZED");
+    expect(
+      await codeOf(() =>
+        signedOut.timeline.log({
+          type: "note",
+          record: { type: "account", id: company.id },
+          body: "x",
+        }),
+      ),
+    ).toBe("UNAUTHORIZED");
     expect(
       await codeOf(() => signedOut.records.create({ type: "account", data: { name: "X" } })),
     ).toBe("UNAUTHORIZED");

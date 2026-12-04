@@ -10,6 +10,7 @@ import {
   Section,
 } from "@/components/record-detail/parts.tsx";
 import { formatDate, formatMoney } from "@/lib/format.ts";
+import { Timeline } from "@/components/timeline/timeline.tsx";
 
 export async function generateMetadata({ params }: PageProps<"/deals/[id]">): Promise<Metadata> {
   const { record } = await loadDetail("deal", (await params).id);
@@ -37,27 +38,30 @@ export default async function DealPage({ params }: PageProps<"/deals/[id]">) {
         />
       }
     >
-      <Section title="Details">
-        <Facts
-          items={[
-            ["Pipeline", detail.pipeline],
-            ["Stage", detail.stage],
-            ["Amount", formatMoney(record.amountMinor, record.currency)],
-            ["Expected close", formatDate(record.expectedCloseDate)],
-            ["Closed", formatDate(record.closedAt)],
-            ["Added", formatDate(record.createdAt)],
-            ...customFacts(detail.fields, record.customFields),
-          ]}
-        />
-      </Section>
-      <Section title="Who it's with">
-        <Facts
-          items={[
-            ["Company", <RecordLink key="company" type="account" to={detail.company} />],
-            ["Contact", <RecordLink key="contact" type="contact" to={detail.contact} />],
-          ]}
-        />
-      </Section>
+      <div className="grid gap-6">
+        <Section title="Details">
+          <Facts
+            items={[
+              ["Pipeline", detail.pipeline],
+              ["Stage", detail.stage],
+              ["Amount", formatMoney(record.amountMinor, record.currency)],
+              ["Expected close", formatDate(record.expectedCloseDate)],
+              ["Closed", formatDate(record.closedAt)],
+              ["Added", formatDate(record.createdAt)],
+              ...customFacts(detail.fields, record.customFields),
+            ]}
+          />
+        </Section>
+        <Section title="Who it's with">
+          <Facts
+            items={[
+              ["Company", <RecordLink key="company" type="account" to={detail.company} />],
+              ["Contact", <RecordLink key="contact" type="contact" to={detail.contact} />],
+            ]}
+          />
+        </Section>
+      </div>
+      <Timeline record={{ type: "deal", id: record.id }} />
     </DetailPage>
   );
 }
