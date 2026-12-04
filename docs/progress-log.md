@@ -29,17 +29,32 @@ production build (29 tests, desktop and 360 px, axe on every screen). The gate's
 - **WSL2:** the plan says to run inside WSL2 on Windows. This machine has no Linux distro, and
   everything (Docker, Supabase CLI, tests) runs natively on Windows without problems so far.
 
-**Stage 2: done**, gate passed: CI green on PR #3 (stacked on #2), which is now ready for review.
-`pnpm check` is green (155 unit, 109 integration tests); `pnpm test:e2e` green against the dev
-server locally and the production build in CI (66 tests). The gate's checks are
-`e2e/stage-2-gate.spec.ts`: a member creates 20 records of mixed types and updates all 20 through
-the UI with no errors; every screen, dialog and settings page passes axe at 360 px with no
-sideways scrolling.
+**Stage 2: done**, gate passed (CI green). PRs #1, #2 and #3 were merged into `main` on
+Dec 4, 2026 at the owner's request (merge commits, in order). Note: the GitHub repo's default
+branch is still the old `feat/stage-0-foundations`; the owner may want it switched to `main`.
 
-**Waiting on the owner:** review and merge PR #1, then #2, then #3.
+**Stage 3: in progress** on branch `feat/phase1-stage-3` (from `main`). **3.1 done** (migrations
+0007 and 0008, `tenancy/timeline-schema.int.test.ts`, runbook `docs/runbooks/timeline-partitions.md`).
+`pnpm check` green (155 unit, 115 integration). **Paused here** at a clean point after the owner
+asked about usage. **Next:** 3.2 (`logActivity` in `packages/core/src/timeline/`). No PR opened for
+Stage 3 yet; open one (base `main`) on the next push.
 
-**Next:** Stage 3 (timeline, notes, tasks and search), the first stage in PLAN.md with unticked
-tasks. Start by posting the plan for it.
+Plan as posted (Dec 4, 2026):
+
+- 3.1 `interactions` partitioned by month (partitions in schema `interaction_partitions`, Jan
+  2024 to Dec 2029 plus a default; `app.create_interaction_partitions`), append-only (grants plus
+  a trigger; workspace deletes still cascade), `attachments`, `transcripts`, `tasks` (callback
+  slots can't overlap per contact: btree_gist exclusion constraint), `outbox_events` (write-only
+  for people), last-contacted columns on contacts, companies and leads, `timezone` on contacts and
+  workspaces, private `attachments` bucket.
+- 3.2 `logActivity`: interaction + last-contacted + outbox event in one transaction.
+- 3.3 log call, email, WhatsApp, meeting, note on every record type; timeline on detail pages.
+- 3.4 attachments sniffed by content (allowlist), size-limited, signed URLs.
+- 3.5 transcripts (.txt, .vtt, .srt cleaned; .docx read with a small built-in unzip on
+  `node:zlib`, no new dependency; the owner can ask for `mammoth` instead).
+- 3.6 tasks and callbacks with an injectable clock; Due today / Overdue in the right timezone.
+- 3.7 search across contacts, companies, notes and transcripts (full-text + pg_trgm).
+- 3.8 home dashboard: my tasks today, overdue callbacks, recently viewed (`record_views`).
 
 **2.10, pipelines and case settings (done):**
 

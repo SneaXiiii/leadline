@@ -3,6 +3,7 @@ import {
   bigint,
   boolean,
   check,
+  customType,
   date,
   foreignKey,
   index,
@@ -10,6 +11,7 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   unique,
@@ -66,6 +68,8 @@ export const workspaces = pgTable(
     name: text().notNull(),
     /** ISO 3166 country used to read phone numbers written without a country code. */
     defaultCountry: text().notNull().default("PK"),
+    /** IANA timezone for "today" and due dates when a contact has none of their own. */
+    timezone: text().notNull().default("Asia/Karachi"),
     ...timestamps,
     ...authorship,
     version: integer().notNull().default(1),
@@ -180,6 +184,12 @@ const phoneColumns = () => ({
   phoneInvalid: boolean().notNull().default(false),
 });
 
+/** When someone was last in touch with this record, and how (set by the activity service). */
+const lastContact = () => ({
+  lastContactedAt: timestamp({ withTimezone: true }),
+  lastInteractionType: text(),
+});
+
 export const accounts = pgTable(
   "accounts",
   {
@@ -192,6 +202,7 @@ export const accounts = pgTable(
     country: text(),
     ...phoneColumns(),
     customFields: customFields(),
+    ...lastContact(),
   },
   (t) => [
     unique("accounts_id_workspace_key").on(t.id, t.workspaceId),
@@ -228,6 +239,9 @@ export const contacts = pgTable(
     accountId: uuid(),
     lifecycleStage: lifecycleStage().notNull().default("lead"),
     customFields: customFields(),
+    /** IANA timezone for callbacks; the workspace's when null. */
+    timezone: text(),
+    ...lastContact(),
   },
   (t) => [
     unique("contacts_id_workspace_key").on(t.id, t.workspaceId),
@@ -371,6 +385,7 @@ export const leads = pgTable(
     convertedAccountId: uuid(),
     convertedDealId: uuid(),
     customFields: customFields(),
+    ...lastContact(),
   },
   (t) => [
     unique("leads_id_workspace_key").on(t.id, t.workspaceId),
@@ -573,5 +588,261 @@ export const savedViews = pgTable(
       t.recordType,
       sql`lower(${t.name})`,
     ),
+  ],
+);
+
+// --- Stage 3: timeline, attachments, transcripts, tasks, outbox -------------------------------
+
+const tsvector = customType<{ data: string }>({ dataType: () => "tsvector" });
+
+export const interactionType = pgEnum("interaction_type", [
+  "call",
+  "email",
+  "whatsapp",
+  "meeting",
+  "note",
+]);
+export type InteractionType = (typeof interactionType.enumValues)[number];
+export const interactionDirection = pgEnum("interaction_direction", ["inbound", "outbound"]);
+export const callOutcome = pgEnum("call_outcome", [
+  "connected",
+  "no_answer",
+  "busy",
+  "voicemail",
+  "wrong_number",
+]);
+
+/** Links from a timeline entry, task or similar to the records it's about. */
+const recordLinks = () => ({
+  contactId: uuid(),
+  accountId: uuid(),
+  leadId: uuid(),
+  dealId: uuid(),
+  caseId: uuid(),
+});
+
+/**
+ * The timeline: calls, emails, WhatsApp messages, meetings and notes. Append-only (a trigger and
+ * the app role's grants refuse updates and deletes; corrections are new entries). Partitioned by
+ * month on occurred_at (see migrations/0008), so the primary key includes occurred_at.
+ */
+export const interactions = pgTable(
+  "interactions",
+  {
+    id: uuid()
+      .notNull()
+      .$defaultFn(() => newId()),
+    workspaceId: workspaceId(),
+    occurredAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    type: interactionType().notNull(),
+    direction: interactionDirection(),
+    subject: text(),
+    body: text().notNull().default(""),
+    callOutcome: callOutcome(),
+    durationSeconds: integer(),
+    ...recordLinks(),
+    ...timestamps,
+    ...authorship,
+    searchVector: tsvector().generatedAlwaysAs(
+      sql`to_tsvector('simple', coalesce(subject, '') || ' ' || body)`,
+    ),
+  },
+  (t) => [
+    primaryKey({ columns: [t.id, t.occurredAt] }),
+    foreignKey({
+      name: "interactions_contact_fk",
+      columns: [t.contactId, t.workspaceId],
+      foreignColumns: [contacts.id, contacts.workspaceId],
+    }),
+    foreignKey({
+      name: "interactions_account_fk",
+      columns: [t.accountId, t.workspaceId],
+      foreignColumns: [accounts.id, accounts.workspaceId],
+    }),
+    foreignKey({
+      name: "interactions_lead_fk",
+      columns: [t.leadId, t.workspaceId],
+      foreignColumns: [leads.id, leads.workspaceId],
+    }),
+    foreignKey({
+      name: "interactions_deal_fk",
+      columns: [t.dealId, t.workspaceId],
+      foreignColumns: [deals.id, deals.workspaceId],
+    }),
+    foreignKey({
+      name: "interactions_case_fk",
+      columns: [t.caseId, t.workspaceId],
+      foreignColumns: [cases.id, cases.workspaceId],
+    }),
+    check(
+      "interactions_is_about_something",
+      sql`num_nonnulls(${t.contactId}, ${t.accountId}, ${t.leadId}, ${t.dealId}, ${t.caseId}) > 0`,
+    ),
+    check(
+      "interactions_call_fields_only_on_calls",
+      sql`${t.type} = 'call' or (${t.callOutcome} is null)`,
+    ),
+    check(
+      "interactions_duration_range",
+      sql`${t.durationSeconds} is null or ${t.durationSeconds} between 0 and 86400`,
+    ),
+    check("interactions_body_length", sql`char_length(${t.body}) <= 100000`),
+    index("interactions_contact_idx").on(t.workspaceId, t.contactId, t.occurredAt.desc()),
+    index("interactions_account_idx").on(t.workspaceId, t.accountId, t.occurredAt.desc()),
+    index("interactions_lead_idx").on(t.workspaceId, t.leadId, t.occurredAt.desc()),
+    index("interactions_deal_idx").on(t.workspaceId, t.dealId, t.occurredAt.desc()),
+    index("interactions_case_idx").on(t.workspaceId, t.caseId, t.occurredAt.desc()),
+    index("interactions_search_idx").using("gin", t.searchVector),
+  ],
+);
+
+/** A file on a timeline entry, kept in the private "attachments" storage bucket. */
+export const attachments = pgTable(
+  "attachments",
+  {
+    id: id(),
+    workspaceId: workspaceId(),
+    interactionId: uuid().notNull(),
+    interactionOccurredAt: timestamp({ withTimezone: true }).notNull(),
+    fileName: text().notNull(),
+    /** The type read from the file's content, not the name or the browser's claim. */
+    contentType: text().notNull(),
+    sizeBytes: integer().notNull(),
+    /** Object path in the bucket: <workspace>/<attachment id>. */
+    storagePath: text().notNull(),
+    ...timestamps,
+    ...authorship,
+  },
+  (t) => [
+    foreignKey({
+      name: "attachments_interaction_fk",
+      columns: [t.interactionId, t.interactionOccurredAt],
+      foreignColumns: [interactions.id, interactions.occurredAt],
+    }).onDelete("cascade"),
+    unique("attachments_storage_path_key").on(t.storagePath),
+    notBlank("attachments_file_name_not_blank", t.fileName),
+    check("attachments_size_range", sql`${t.sizeBytes} between 1 and 26214400`),
+    index("attachments_interaction_idx").on(t.workspaceId, t.interactionId),
+  ],
+);
+
+export const transcriptFormat = pgEnum("transcript_format", ["txt", "docx", "vtt", "srt"]);
+
+/** The text of a call, uploaded as a file and stored as plain text. One per call. */
+export const transcripts = pgTable(
+  "transcripts",
+  {
+    id: id(),
+    workspaceId: workspaceId(),
+    interactionId: uuid().notNull(),
+    interactionOccurredAt: timestamp({ withTimezone: true }).notNull(),
+    sourceFileName: text().notNull(),
+    format: transcriptFormat().notNull(),
+    text: text().notNull(),
+    ...timestamps,
+    ...authorship,
+    searchVector: tsvector().generatedAlwaysAs(sql`to_tsvector('simple', text)`),
+  },
+  (t) => [
+    foreignKey({
+      name: "transcripts_interaction_fk",
+      columns: [t.interactionId, t.interactionOccurredAt],
+      foreignColumns: [interactions.id, interactions.occurredAt],
+    }).onDelete("cascade"),
+    unique("transcripts_interaction_key").on(t.interactionId),
+    check("transcripts_text_length", sql`char_length(${t.text}) <= 2000000`),
+    index("transcripts_workspace_idx").on(t.workspaceId),
+    index("transcripts_search_idx").using("gin", t.searchVector),
+  ],
+);
+
+export const taskKind = pgEnum("task_kind", ["task", "callback"]);
+export const taskStatus = pgEnum("task_status", ["open", "done", "cancelled"]);
+
+/**
+ * To-dos and callbacks. A callback is a slot (due_at to ends_at) with a person; two open
+ * callbacks with the same contact can't overlap (exclusion constraint in migrations/0008).
+ */
+export const tasks = pgTable(
+  "tasks",
+  {
+    ...recordColumns(),
+    kind: taskKind().notNull().default("task"),
+    title: text().notNull(),
+    notes: text().notNull().default(""),
+    dueAt: timestamp({ withTimezone: true }).notNull(),
+    /** End of a callback's slot; null for tasks. */
+    endsAt: timestamp({ withTimezone: true }),
+    /** IANA timezone the due time was chosen in (the contact's, else the workspace's). */
+    timezone: text().notNull(),
+    status: taskStatus().notNull().default("open"),
+    completedAt: timestamp({ withTimezone: true }),
+    assignedTo: uuid().references(() => users.id, { onDelete: "set null" }),
+    ...recordLinks(),
+  },
+  (t) => [
+    unique("tasks_id_workspace_key").on(t.id, t.workspaceId),
+    foreignKey({
+      name: "tasks_contact_fk",
+      columns: [t.contactId, t.workspaceId],
+      foreignColumns: [contacts.id, contacts.workspaceId],
+    }),
+    foreignKey({
+      name: "tasks_account_fk",
+      columns: [t.accountId, t.workspaceId],
+      foreignColumns: [accounts.id, accounts.workspaceId],
+    }),
+    foreignKey({
+      name: "tasks_lead_fk",
+      columns: [t.leadId, t.workspaceId],
+      foreignColumns: [leads.id, leads.workspaceId],
+    }),
+    foreignKey({
+      name: "tasks_deal_fk",
+      columns: [t.dealId, t.workspaceId],
+      foreignColumns: [deals.id, deals.workspaceId],
+    }),
+    foreignKey({
+      name: "tasks_case_fk",
+      columns: [t.caseId, t.workspaceId],
+      foreignColumns: [cases.id, cases.workspaceId],
+    }),
+    notBlank("tasks_title_not_blank", t.title),
+    check("tasks_callback_has_a_slot", sql`(${t.kind} = 'callback') = (${t.endsAt} is not null)`),
+    check("tasks_slot_order", sql`${t.endsAt} is null or ${t.endsAt} > ${t.dueAt}`),
+    check(
+      "tasks_callback_with_someone",
+      sql`${t.kind} <> 'callback' or ${t.contactId} is not null`,
+    ),
+    check("tasks_done_consistent", sql`(${t.status} = 'done') = (${t.completedAt} is not null)`),
+    index("tasks_assignee_due_idx").on(t.workspaceId, t.assignedTo, t.status, t.dueAt),
+    index("tasks_contact_idx").on(t.workspaceId, t.contactId, t.dueAt),
+    index("tasks_due_idx").on(t.workspaceId, t.status, t.dueAt),
+  ],
+);
+
+/**
+ * Events written in the same transaction as the change they describe (the transactional outbox).
+ * A relay publishes them later; Phase 1 only writes them.
+ */
+export const outboxEvents = pgTable(
+  "outbox_events",
+  {
+    id: id(),
+    workspaceId: workspaceId(),
+    /** e.g. "interaction.logged". */
+    topic: text().notNull(),
+    payload: jsonb().$type<Record<string, unknown>>().notNull().default({}),
+    ...timestamps,
+    ...authorship,
+    processedAt: timestamp({ withTimezone: true }),
+    attempts: integer().notNull().default(0),
+    lastError: text(),
+  },
+  (t) => [
+    notBlank("outbox_events_topic_not_blank", t.topic),
+    index("outbox_events_pending_idx")
+      .on(t.createdAt)
+      .where(sql`processed_at is null`),
   ],
 );
