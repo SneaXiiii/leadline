@@ -45,6 +45,7 @@ export async function createContact(db: Db, actor: Member, input: unknown) {
       title: data.title ?? null,
       accountId: data.accountId ?? null,
       lifecycleStage: data.lifecycleStage ?? "lead",
+      timezone: data.timezone ?? null,
     };
     const [row] = await tx
       .insert(contacts)
@@ -63,7 +64,7 @@ export async function updateContact(db: Db, actor: Member, input: unknown) {
     const before = await lockContact(tx, actor, id);
     assertVersion(before.version, version);
     const patch: Partial<Contact> = {};
-    for (const key of ["firstName", "lastName", "title", "lifecycleStage"] as const) {
+    for (const key of ["firstName", "lastName", "title", "lifecycleStage", "timezone"] as const) {
       if (data[key] !== undefined) Object.assign(patch, { [key]: data[key] });
     }
     if (data.email !== undefined) Object.assign(patch, emailFields(data.email));

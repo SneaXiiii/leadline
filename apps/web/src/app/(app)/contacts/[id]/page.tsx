@@ -5,6 +5,7 @@ import { formDefaults } from "@/components/record-form/fields.ts";
 import { AddRelatedButton } from "@/components/record-form/quick-add.tsx";
 import {
   customFacts,
+  lastContacted,
   DetailPage,
   Facts,
   Phone,
@@ -15,6 +16,9 @@ import {
   Section,
 } from "@/components/record-detail/parts.tsx";
 import { formatDate, labelOf } from "@/lib/format.ts";
+import { Timeline } from "@/components/timeline/timeline.tsx";
+import { TasksSection } from "@/components/tasks/tasks-section.tsx";
+import { requireMember } from "@/lib/session.ts";
 
 const nameOf = (c: { firstName: string; lastName: string }) =>
   `${c.firstName} ${c.lastName}`.trim();
@@ -25,6 +29,7 @@ export async function generateMetadata({ params }: PageProps<"/contacts/[id]">):
 }
 
 export default async function ContactPage({ params }: PageProps<"/contacts/[id]">) {
+  const member = await requireMember();
   const { record, company, deals, cases, leads, fields } = await loadDetail(
     "contact",
     (await params).id,
@@ -39,6 +44,7 @@ export default async function ContactPage({ params }: PageProps<"/contacts/[id]"
   return (
     <DetailPage
       type="contact"
+      id={record.id}
       title={name}
       subtitle={subtitle}
       actions={
@@ -67,6 +73,7 @@ export default async function ContactPage({ params }: PageProps<"/contacts/[id]"
             ["Title", record.title],
             ["Company", <RecordLink key="company" type="account" to={company} />],
             ["Lifecycle stage", labelOf(record.lifecycleStage)],
+            ["Last contacted", lastContacted(record.lastContactedAt, record.lastInteractionType)],
             ["Added", formatDate(record.createdAt)],
             ["Updated", formatDate(record.updatedAt)],
             ...customFacts(fields, record.customFields),
@@ -74,6 +81,12 @@ export default async function ContactPage({ params }: PageProps<"/contacts/[id]"
         />
       </Section>
       <div className="grid gap-6">
+        <Timeline record={{ type: "contact", id: record.id }} />
+        <TasksSection
+          record={{ type: "contact", id: record.id }}
+          zone={record.timezone ?? member.workspaceTimezone}
+          canCallback={true}
+        />
         <RelatedDeals
           deals={deals}
           action={

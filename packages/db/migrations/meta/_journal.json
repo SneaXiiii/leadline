@@ -50,6 +50,41 @@
       "when": 1796384050992,
       "tag": "0006_stage_2_saved_views_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796390676457,
+      "tag": "0007_stage_3_timeline",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796390701850,
+      "tag": "0008_stage_3_timeline_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796393376656,
+      "tag": "0009_stage_3_search_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796425984676,
+      "tag": "0010_stage_3_record_views",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796425985452,
+      "tag": "0011_stage_3_record_views_rls",
+      "breakpoints": true
     }
   ]
 }

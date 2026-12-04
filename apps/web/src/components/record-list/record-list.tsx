@@ -65,7 +65,7 @@ function buildColumns(definition: ListDefinition) {
                 info.getValue()
               )}
               {flag ? (
-                <span className="ml-2 rounded bg-destructive/10 px-1.5 py-0.5 text-xs text-destructive">
+                <span className="ml-2 rounded border border-destructive px-1.5 py-0.5 text-xs text-destructive">
                   {flag}
                 </span>
               ) : null}

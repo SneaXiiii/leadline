@@ -14,3 +14,4 @@ export {
   createContactRecord,
   createPipelineRecord,
 } from "./records.ts";
+export { makeDocx, makeZip } from "./files.ts";

@@ -10,6 +10,9 @@ import {
   Section,
 } from "@/components/record-detail/parts.tsx";
 import { formatDate } from "@/lib/format.ts";
+import { Timeline } from "@/components/timeline/timeline.tsx";
+import { TasksSection } from "@/components/tasks/tasks-section.tsx";
+import { requireMember } from "@/lib/session.ts";
 
 export async function generateMetadata({ params }: PageProps<"/cases/[id]">): Promise<Metadata> {
   const { record } = await loadDetail("case", (await params).id);
@@ -17,11 +20,13 @@ export async function generateMetadata({ params }: PageProps<"/cases/[id]">): Pr
 }
 
 export default async function CasePage({ params }: PageProps<"/cases/[id]">) {
+  const member = await requireMember();
   const detail = await loadDetail("case", (await params).id);
   const { record } = detail;
   return (
     <DetailPage
       type="case"
+      id={record.id}
       title={record.subject}
       subtitle={`${detail.status} · ${detail.priority} priority`}
       actions={
@@ -34,26 +39,36 @@ export default async function CasePage({ params }: PageProps<"/cases/[id]">) {
         />
       }
     >
-      <Section title="Details">
-        <Facts
-          items={[
-            ["Status", detail.status],
-            ["Priority", detail.priority],
-            ["Contact", <RecordLink key="contact" type="contact" to={detail.contact} />],
-            ["Company", <RecordLink key="company" type="account" to={detail.company} />],
-            ["Opened", formatDate(record.createdAt)],
-            ["Closed", formatDate(record.closedAt)],
-            ...customFacts(detail.fields, record.customFields),
-          ]}
+      <div className="grid gap-6">
+        <Section title="Details">
+          <Facts
+            items={[
+              ["Status", detail.status],
+              ["Priority", detail.priority],
+              ["Contact", <RecordLink key="contact" type="contact" to={detail.contact} />],
+              ["Company", <RecordLink key="company" type="account" to={detail.company} />],
+              ["Opened", formatDate(record.createdAt)],
+              ["Closed", formatDate(record.closedAt)],
+              ...customFacts(detail.fields, record.customFields),
+            ]}
+          />
+        </Section>
+        <Section title="Description">
+          {record.description ? (
+            <p className="text-sm break-words whitespace-pre-line">{record.description}</p>
+          ) : (
+            <p className="text-sm text-muted-foreground">No description.</p>
+          )}
+        </Section>
+      </div>
+      <div className="grid gap-6">
+        <Timeline record={{ type: "case", id: record.id }} />
+        <TasksSection
+          record={{ type: "case", id: record.id }}
+          zone={detail.contact?.timezone ?? member.workspaceTimezone}
+          canCallback={detail.contact !== null}
         />
-      </Section>
-      <Section title="Description">
-        {record.description ? (
-          <p className="text-sm break-words whitespace-pre-line">{record.description}</p>
-        ) : (
-          <p className="text-sm text-muted-foreground">No description.</p>
-        )}
-      </Section>
+      </div>
     </DetailPage>
   );
 }

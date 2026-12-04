@@ -5,6 +5,7 @@ import { formDefaults } from "@/components/record-form/fields.ts";
 import { AddRelatedButton } from "@/components/record-form/quick-add.tsx";
 import {
   customFacts,
+  lastContacted,
   DetailPage,
   Facts,
   Phone,
@@ -14,6 +15,9 @@ import {
   Section,
 } from "@/components/record-detail/parts.tsx";
 import { countryName, formatDate } from "@/lib/format.ts";
+import { Timeline } from "@/components/timeline/timeline.tsx";
+import { TasksSection } from "@/components/tasks/tasks-section.tsx";
+import { requireMember } from "@/lib/session.ts";
 
 export async function generateMetadata({
   params,
@@ -23,6 +27,7 @@ export async function generateMetadata({
 }
 
 export default async function CompanyPage({ params }: PageProps<"/companies/[id]">) {
+  const member = await requireMember();
   const { record, contacts, deals, cases, fields } = await loadDetail("account", (await params).id);
   const subtitle = [record.industry, record.city, countryName(record.country)]
     .filter(Boolean)
@@ -31,6 +36,7 @@ export default async function CompanyPage({ params }: PageProps<"/companies/[id]
   return (
     <DetailPage
       type="account"
+      id={record.id}
       title={record.name}
       subtitle={subtitle}
       actions={
@@ -60,12 +66,19 @@ export default async function CompanyPage({ params }: PageProps<"/companies/[id]
                 invalid={record.phoneInvalid}
               />,
             ],
+            ["Last contacted", lastContacted(record.lastContactedAt, record.lastInteractionType)],
             ["Added", formatDate(record.createdAt)],
             ...customFacts(fields, record.customFields),
           ]}
         />
       </Section>
       <div className="grid gap-6">
+        <Timeline record={{ type: "account", id: record.id }} />
+        <TasksSection
+          record={{ type: "account", id: record.id }}
+          zone={member.workspaceTimezone}
+          canCallback={false}
+        />
         <Section
           title="Contacts"
           count={contacts.total}

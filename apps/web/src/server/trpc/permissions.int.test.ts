@@ -100,8 +100,28 @@ describe("tRPC permission middleware", () => {
       linkedExistingContact: false,
     });
 
+    const logged = await caller.timeline.log({
+      type: "note",
+      record: { type: "account", id: company.id },
+      body: "Met at the expo",
+    });
+    const timeline = await caller.timeline.list({ record: { type: "account", id: company.id } });
+    expect(timeline.entries.map((e) => e.id)).toEqual([logged.id]);
+
     const signedOut = createCaller({ db, userId: null, origin });
     expect(await codeOf(() => signedOut.records.convertLead({ id: lead.id }))).toBe("UNAUTHORIZED");
+    expect(
+      await codeOf(() => signedOut.timeline.list({ record: { type: "account", id: company.id } })),
+    ).toBe("UNAUTHORIZED");
+    expect(
+      await codeOf(() =>
+        signedOut.timeline.log({
+          type: "note",
+          record: { type: "account", id: company.id },
+          body: "x",
+        }),
+      ),
+    ).toBe("UNAUTHORIZED");
     expect(
       await codeOf(() => signedOut.records.create({ type: "account", data: { name: "X" } })),
     ).toBe("UNAUTHORIZED");
@@ -162,6 +182,29 @@ describe("tRPC permission middleware", () => {
     ).toBe("OK");
   });
 
+  test("every role manages tasks; signed-out callers can't", async ({ db }) => {
+    const { workspaceId, user } = await createWorkspaceWithUser(db, "member");
+    await createWorkspaceDefaults(db, workspaceId, user.id);
+    const caller = createCaller({ db, userId: user.id, origin });
+    const task = await caller.tasks.create({ title: "Send quote", due: "2099-01-01T10:00" });
+    expect(await caller.tasks.list({ view: "upcoming" })).toEqual([
+      expect.objectContaining({ id: task.id }),
+    ]);
+    expect((await caller.tasks.complete({ id: task.id })).status).toBe("done");
+    expect((await caller.tasks.reopen({ id: task.id })).status).toBe("open");
+    expect((await caller.tasks.cancel({ id: task.id })).status).toBe("cancelled");
+
+    const signedOut = createCaller({ db, userId: null, origin });
+    for (const attempt of [
+      () => signedOut.tasks.list({ view: "today" }),
+      () => signedOut.tasks.create({ title: "x", due: "2099-01-01T10:00" }),
+      () => signedOut.tasks.complete({ id: task.id }),
+      () => signedOut.tasks.reschedule({ id: task.id, due: "2099-01-02T10:00" }),
+    ]) {
+      expect(await codeOf(attempt)).toBe("UNAUTHORIZED");
+    }
+  });
+
   test("every role manages its own saved views; signed-out callers can't", async ({ db }) => {
     const { workspaceId } = await createWorkspaceWithUser(db, "admin");
     for (const role of ["admin", "manager", "member"] as const) {
@@ -178,5 +221,59 @@ describe("tRPC permission middleware", () => {
       await codeOf(() => signedOut.views.save({ type: "contact", name: "x", query: "" })),
     ).toBe("UNAUTHORIZED");
     expect(await codeOf(() => signedOut.views.delete({ id: someId }))).toBe("UNAUTHORIZED");
+  });
+
+  test("every role searches its own workspace; signed-out callers can't", async ({ db }) => {
+    const { workspaceId, user } = await createWorkspaceWithUser(db, "admin");
+    await createWorkspaceDefaults(db, workspaceId, user.id);
+    const author = await createUser(db);
+    await addMember(db, workspaceId, author.id, "member");
+    const contact = await createCaller({ db, userId: author.id, origin }).records.create({
+      type: "contact",
+      data: { firstName: "Farah", lastName: "Siddiqui" },
+    });
+    for (const role of ["admin", "manager", "member"] as const) {
+      const person = await createUser(db);
+      await addMember(db, workspaceId, person.id, role);
+      const caller = createCaller({ db, userId: person.id, origin });
+      const { contacts } = await caller.search.all({ q: "siddiqui" });
+      expect(contacts.map((c) => c.id)).toEqual([contact.id]);
+    }
+    const stranger = await createWorkspaceWithUser(db, "admin");
+    const outsider = createCaller({ db, userId: stranger.user.id, origin });
+    expect((await outsider.search.all({ q: "siddiqui" })).contacts).toEqual([]);
+
+    const signedOut = createCaller({ db, userId: null, origin });
+    expect(await codeOf(() => signedOut.search.all({ q: "siddiqui" }))).toBe("UNAUTHORIZED");
+    const member = createCaller({ db, userId: author.id, origin });
+    expect(await codeOf(() => member.search.all({ q: "s" }))).toBe("UNPROCESSABLE_CONTENT");
+  });
+
+  test("every role has its own dashboard; signed-out callers can't", async ({ db }) => {
+    const { workspaceId, user } = await createWorkspaceWithUser(db, "admin");
+    await createWorkspaceDefaults(db, workspaceId, user.id);
+    const admin = createCaller({ db, userId: user.id, origin });
+    const contact = await admin.records.create({ type: "contact", data: { firstName: "Hina" } });
+    for (const role of ["admin", "manager", "member"] as const) {
+      const person = await createUser(db);
+      await addMember(db, workspaceId, person.id, role);
+      const caller = createCaller({ db, userId: person.id, origin });
+      expect((await caller.home.dashboard()).recentlyViewed).toEqual([]);
+      await caller.home.viewed({ type: "contact", id: contact.id });
+      expect((await caller.home.dashboard()).recentlyViewed).toEqual([
+        expect.objectContaining({ id: contact.id }),
+      ]);
+    }
+    const stranger = await createWorkspaceWithUser(db, "admin");
+    const outsider = createCaller({ db, userId: stranger.user.id, origin });
+    expect(await codeOf(() => outsider.home.viewed({ type: "contact", id: contact.id }))).toBe(
+      "NOT_FOUND",
+    );
+
+    const signedOut = createCaller({ db, userId: null, origin });
+    expect(await codeOf(() => signedOut.home.dashboard())).toBe("UNAUTHORIZED");
+    expect(await codeOf(() => signedOut.home.viewed({ type: "contact", id: contact.id }))).toBe(
+      "UNAUTHORIZED",
+    );
   });
 });

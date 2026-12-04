@@ -85,3 +85,56 @@ export {
   type SettingItem,
   type WorkflowSettings,
 } from "./settings/workflow.ts";
+export { FakeClock, systemClock, type Clock } from "./providers/clock.ts";
+export {
+  linksFor,
+  logActivity,
+  writeOutboxEvent,
+  type ActivityDeps,
+  type OutboxEvent,
+  type RecordLinks,
+} from "./timeline/log-activity.ts";
+export { listTimeline, type TimelineEntry, type TimelinePage } from "./timeline/timeline.ts";
+export { MemoryFileStore, type FileStore } from "./providers/file-store.ts";
+export {
+  addAttachment,
+  attachmentUpload,
+  attachmentUrl,
+  MAX_ATTACHMENT_BYTES,
+  SIGNED_URL_SECONDS,
+  type AttachmentView,
+} from "./timeline/attachments.ts";
+export {
+  ACCEPTED_EXTENSIONS,
+  detectFileType,
+  extensionOf,
+  type DetectedType,
+} from "./timeline/file-type.ts";
+export {
+  addTranscript,
+  getTranscript,
+  MAX_TRANSCRIPT_BYTES,
+  transcriptUpload,
+  type TranscriptView,
+} from "./timeline/transcripts.ts";
+export { transcriptText, TRANSCRIPT_FORMATS } from "./timeline/transcript-text.ts";
+export {
+  cancelTask,
+  completeTask,
+  createTask,
+  listRecordTasks,
+  listTasks,
+  reopenTask,
+  rescheduleTask,
+  type TaskDeps,
+  type TaskItem,
+} from "./tasks/tasks.ts";
+export { dayBounds, instantToZoned, isTimeZone, zonedToInstant } from "./tasks/zoned-time.ts";
+export {
+  searchEverything,
+  type RecordHit,
+  type SearchResults,
+  type TextHit,
+} from "./search/search.ts";
+export { getDashboard, type Dashboard } from "./home/dashboard.ts";
+export { listRecentlyViewed, noteRecordView, type RecentRecord } from "./home/recent.ts";

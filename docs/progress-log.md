@@ -14,7 +14,7 @@ what is waiting on a person.
 
 ## Current state (update this section every checkpoint)
 
-_Last updated: Dec 4, 2026._
+_Last updated: Dec 5, 2026._
 
 **Stage 0: done**, gate passed (CI green on PR #1, which is open for review).
 
@@ -29,17 +29,102 @@ production build (29 tests, desktop and 360 px, axe on every screen). The gate's
 - **WSL2:** the plan says to run inside WSL2 on Windows. This machine has no Linux distro, and
   everything (Docker, Supabase CLI, tests) runs natively on Windows without problems so far.
 
-**Stage 2: done**, gate passed: CI green on PR #3 (stacked on #2), which is now ready for review.
-`pnpm check` is green (155 unit, 109 integration tests); `pnpm test:e2e` green against the dev
-server locally and the production build in CI (66 tests). The gate's checks are
-`e2e/stage-2-gate.spec.ts`: a member creates 20 records of mixed types and updates all 20 through
-the UI with no errors; every screen, dialog and settings page passes axe at 360 px with no
-sideways scrolling.
+**Stage 2: done**, gate passed (CI green). PRs #1, #2 and #3 were merged into `main` on
+Dec 4, 2026 at the owner's request (merge commits, in order). Note: the GitHub repo's default
+branch is still the old `feat/stage-0-foundations`; the owner may want it switched to `main`.
 
-**Waiting on the owner:** review and merge PR #1, then #2, then #3.
+**Stage 3: done**, gate passed, on branch `feat/phase1-stage-3` (from `main`). **3.1 to 3.8 done**, draft PR #4 (base `main`). 3.1: migrations 0007 and 0008,
+`tenancy/timeline-schema.int.test.ts`, runbook `docs/runbooks/timeline-partitions.md`. 3.2:
+`packages/core/src/timeline/log-activity.ts` (`logActivity`, `linksFor`, `writeOutboxEvent`; an
+entry logged on a deal or case is also filed under its contact and company, on a contact under
+their company; notes don't move last-contacted; last-contacted never moves backwards; future
+times are refused), `providers/clock.ts` (`systemClock`, `FakeClock`), permission
+`activities.log` (everyone), schema `schemas/timeline.ts`. 3.3: `timeline/timeline.ts`
+(`listTimeline`, keyset paging, author, attachments, transcript), tRPC `timeline.list` /
+`timeline.log`, `components/timeline/` (Timeline section on every detail page, "Log activity"
+dialog with fields per type), "Last contacted" in contact, company and lead details,
+`e2e/timeline.spec.ts`. 3.4: `timeline/file-type.ts` (allowlist by
+magic bytes: PDF, PNG, JPEG, GIF, WebP, Word/Excel/PowerPoint, MP3, WAV, Ogg, M4A, UTF-8 text;
+the name's extension must match the content), `timeline/attachments.ts` (`addAttachment`: row
+and upload in one transaction, upload failure rolls back the row; `attachmentUrl`: 5-minute
+signed link), `providers/file-store.ts` (`FileStore`, `MemoryFileStore`), web
+`lib/file-store.ts` (Supabase Storage, bucket `attachments`, always served as a download),
+routes `POST /api/attachments` and `GET /api/attachments/[id]` (`lib/api-member.ts` checks
+sign-in, workspace, permission and Origin), "Attach file" on every timeline entry.
+3.5: `timeline/transcript-text.ts` (.vtt and .srt
+cues to one line each, voice tags kept as "Name: …", timings/numbers/markup removed; .docx read
+with a small zip reader on `node:zlib`, one line per paragraph; .txt tidied), `timeline/
+transcripts.ts` (`addTranscript`: calls only, one per call, content must match the extension,
+outbox event `transcript.added`; `getTranscript`), route `POST /api/transcripts`, tRPC
+`timeline.transcript`, "Add transcript" on calls and a folded "Transcript" view that loads on
+open. Test helpers `makeZip` / `makeDocx` in `@leadline/testing`.
+3.6: `tasks/zoned-time.ts` (wall time in an IANA
+zone to an instant and back with Intl; daylight-saving gaps move forward, overlaps take the
+earlier instant; `dayBounds`), `tasks/tasks.ts` (`createTask`, `completeTask`, `cancelTask`,
+`reopenTask`, `rescheduleTask`, `listTasks` today/overdue/upcoming mine or everyone's,
+`listRecordTasks`; times are read in the contact's timezone when there is a contact, else the
+workspace's; a callback is overdue once its slot has ended; past times refused), exclusion
+violations (`23P01`) map to `ConflictError`, permission `tasks.manage` (everyone), contact
+`timezone` field, `Member.workspaceTimezone`, tRPC `tasks.*`, Tasks section on every detail page,
+`/tasks` page (Due today / Overdue / Upcoming, mine or everyone's), "Tasks" nav link.
+`pnpm check` green (197 unit, 137 integration); E2E 74 passed.
+3.7: migration `0009_stage_3_search_indexes.sql` (trigram GIN indexes on contact/company/lead
+names and contact email), `search/search.ts` (`searchEverything`: names by substring or near-miss
+via `extensions.similarity` / `%`, contacts also by email; timeline and transcripts by
+`websearch_to_tsquery('simple')` with `ts_headline` snippets; each text hit linked to the record
+it's filed under; archived records and entries filed under them are left out), schema
+`schemas/search.ts` (`searchQuery`, `MATCH_START`/`MATCH_END` snippet markers), tRPC
+`search.all`, a search box in the header (`next/form`, works before JS loads) and a `/search`
+page grouped into Contacts, Companies, Leads, Timeline and Call transcripts with highlighted
+matches, `e2e/search.spec.ts`. `pnpm check` green (198 unit, 144 integration); E2E 78 passed.
+3.8: table `record_views` (migrations 0010 and 0011: one row per person and record, personal
+RLS like saved views), `home/recent.ts` (`noteRecordView` upsert, `listRecentlyViewed` skipping
+archived records), `home/dashboard.ts` (`getDashboard`: my tasks today, my overdue callbacks,
+recently viewed), optional `kind` filter on `taskList`, tRPC `home.dashboard` / `home.viewed`,
+`DetailPage` takes the record `id` and notes the visit (`components/home/note-view.tsx`),
+dashboard panel on `/`. The seed now adds 5 open tasks per seeded person timed around the seed
+run (`seed/tasks.ts`: two in the next few hours, two missed callbacks, one next week) and runs
+`ANALYZE` after loading. "Overdue" and similar badges are outlined instead of tinted (the tint
+failed axe colour contrast). `pnpm check` green (200 unit, 149 integration); E2E 84 passed
+against the production build.
+**Stage 3 gate passed** (Dec 5, 2026): `e2e/stage-3-gate.spec.ts`, as a member in a fresh
+workspace (rerunnable, leaves the seed alone, like the Stage 2 gate): 5 contacts, 10 calls with
+outcomes, a note each, 3 callbacks, a transcript, the contact found by a word only in the
+transcript, and the dashboard's Recently viewed. `pnpm check` green (200 unit, 149
+integration); E2E 86 passed against the production build. The owner may still want to run the
+day by hand as a seeded user (e.g. `sara@northwind.test`).
+**Next:** Stage 4 (import and export), starting with the fixture files (4.1).
 
-**Next:** Stage 3 (timeline, notes, tasks and search), the first stage in PLAN.md with unticked
-tasks. Start by posting the plan for it.
+**Gotcha (3.8):** `lists.spec.ts` "respond in under a second" can fail when the whole E2E
+suite runs against `pnpm dev` (the list request goes from ~110 ms to 300–700 ms under parallel
+load). It passes alone and in the full suite against the production build (`CI=1 pnpm
+test:e2e`), which is what CI runs. After `pnpm db:reset` without fresh statistics it was also
+slow; the seed now runs `ANALYZE`.
+
+Note: uploads from E2E runs stay in the local bucket after their workspaces are deleted (the
+database rows go, the objects don't). Harmless locally; `pnpm db:reset` clears storage too.
+
+**Gotchas from 3.3:** after a schema change, restart `pnpm dev` (the running dev server kept a
+stale Drizzle schema and failed every insert with "Cannot read properties of undefined (reading
+'replace')"). `expectNoA11yViolations` now retries for up to 8 s, because `router.refresh()` can
+remove `<title>` for a moment while axe runs.
+
+Plan as posted (Dec 4, 2026):
+
+- 3.1 `interactions` partitioned by month (partitions in schema `interaction_partitions`, Jan
+  2024 to Dec 2029 plus a default; `app.create_interaction_partitions`), append-only (grants plus
+  a trigger; workspace deletes still cascade), `attachments`, `transcripts`, `tasks` (callback
+  slots can't overlap per contact: btree_gist exclusion constraint), `outbox_events` (write-only
+  for people), last-contacted columns on contacts, companies and leads, `timezone` on contacts and
+  workspaces, private `attachments` bucket.
+- 3.2 `logActivity`: interaction + last-contacted + outbox event in one transaction.
+- 3.3 log call, email, WhatsApp, meeting, note on every record type; timeline on detail pages.
+- 3.4 attachments sniffed by content (allowlist), size-limited, signed URLs.
+- 3.5 transcripts (.txt, .vtt, .srt cleaned; .docx read with a small built-in unzip on
+  `node:zlib`, no new dependency; the owner can ask for `mammoth` instead).
+- 3.6 tasks and callbacks with an injectable clock; Due today / Overdue in the right timezone.
+- 3.7 search across contacts, companies, notes and transcripts (full-text + pg_trgm).
+- 3.8 home dashboard: my tasks today, overdue callbacks, recently viewed (`record_views`).
 
 **2.10, pipelines and case settings (done):**
 

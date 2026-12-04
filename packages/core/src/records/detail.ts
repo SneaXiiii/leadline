@@ -31,6 +31,8 @@ export const RELATED_LIMIT = 50;
 export interface RecordRef {
   id: string;
   name: string;
+  /** A contact's own timezone, for callbacks; null when they have none. */
+  timezone?: string | null;
 }
 
 export interface Related<T> {
@@ -146,7 +148,7 @@ async function companyRef(tx: Transaction, id: string | null): Promise<RecordRef
 async function contactRef(tx: Transaction, id: string | null): Promise<RecordRef | null> {
   if (!id) return null;
   const [row] = await tx
-    .select({ id: contacts.id, name: contactName })
+    .select({ id: contacts.id, name: contactName, timezone: contacts.timezone })
     .from(contacts)
     .where(and(eq(contacts.id, id), notArchived(contacts)));
   return row ?? null;

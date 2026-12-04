@@ -10,6 +10,8 @@ export interface Member {
   fullName: string;
   workspaceId: string;
   workspaceName: string;
+  /** IANA timezone for "today" and due times. */
+  workspaceTimezone: string;
   role: MembershipRole;
 }
 
@@ -26,6 +28,7 @@ export async function findMember(db: Db, userId: string): Promise<Member | null>
         fullName: users.fullName,
         workspaceId: workspaces.id,
         workspaceName: workspaces.name,
+        workspaceTimezone: workspaces.timezone,
         role: memberships.role,
       })
       .from(memberships)

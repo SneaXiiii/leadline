@@ -79,6 +79,8 @@ const CONSTRAINT_MESSAGES: Record<string, string> = {
   deals_stage_in_pipeline_fk: "That stage isn't in the deal's pipeline.",
   deals_amount_not_negative: "Amounts can't be negative.",
   saved_views_name_unique: "You already have a view with that name.",
+  tasks_callbacks_dont_overlap:
+    "There's already a callback with this person at that time. Pick another time.",
 };
 
 /**
@@ -100,6 +102,8 @@ export function translateDbError(error: unknown): unknown {
       return new ValidationError(message ?? "A linked record doesn't exist in this workspace.");
     case "23505": // unique_violation
       return new ConflictError(message ?? "That already exists.");
+    case "23P01": // exclusion_violation
+      return new ConflictError(message ?? "That clashes with something already booked.");
     case "42501": // insufficient_privilege, including row-level security refusals
       return new ForbiddenError();
     default:

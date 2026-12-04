@@ -42,7 +42,8 @@ test("fresh database: setup creates the workspace and lands the admin on an empt
   await expect(page.getByTestId("signed-in-as")).toContainText("Ayesha Admin");
   await expect(page.getByTestId("signed-in-as")).toContainText("admin");
   await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
-  await expect(page.getByText("Nothing here yet")).toBeVisible();
+  await expect(page.getByText("Nothing left for today.")).toBeVisible();
+  await expect(page.getByText("Records you open will show up here.")).toBeVisible();
 
   // Setup is a one-time step.
   await page.goto("/setup");

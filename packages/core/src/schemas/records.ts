@@ -24,6 +24,16 @@ export const LEAD_STATUSES = ["new", "contacted", "qualified", "unqualified"] as
 
 const phone = { phone: optionalText(40), phoneCountry: optionalText(60) };
 
+/** True for an IANA timezone the runtime knows (browsers and Node share the list). */
+function isTimeZoneName(zone: string): boolean {
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: zone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const accountFields = z.object({
   name: requiredText("the company's name"),
   domain: optionalText(),
@@ -46,6 +56,10 @@ const contactFields = z.object({
   title: optionalText(),
   accountId: optionalId,
   lifecycleStage: z.enum(LIFECYCLE_STAGES).optional(),
+  /** IANA timezone for callbacks, e.g. "Asia/Dubai"; the workspace's when blank. */
+  timezone: optionalText(60).refine((zone) => !zone || isTimeZoneName(zone), {
+    error: "Choose a timezone such as Asia/Karachi.",
+  }),
   /** Values for the workspace's custom fields, by key (task 2.8). */
   customFields: customFieldsInput.optional(),
 });

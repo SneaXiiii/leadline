@@ -8,3 +8,7 @@ export * from "./records.ts";
 export * from "./views.ts";
 export * from "./workspaces.ts";
 export * from "./workflow.ts";
+export * from "./timeline.ts";
+export * from "./tasks.ts";
+export * from "./search.ts";
+export * from "./home.ts";

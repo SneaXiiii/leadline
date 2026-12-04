@@ -116,20 +116,20 @@ Rules for working through this plan are in `CLAUDE.md`. Task IDs (`2.4`) go in b
 
 | #       | Task                                                                                                                                                       | Acceptance check                                                                         |
 | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| [ ] 3.1 | Schema: `interactions` (append-only, partitioned by month on `occurred_at`), `attachments`, `transcripts`, `tasks`, `outbox_events`; RLS                   | Integration: an interaction can't be updated or deleted by the app role                  |
-| [ ] 3.2 | Activity service: one transaction writes the interaction, updates the record's last-contacted fields, and adds an outbox event                             | Integration: a failure part-way leaves nothing behind                                    |
-| [ ] 3.3 | Manual logging: call (outcome, duration), email, WhatsApp message, meeting, note; available on every record type                                           | E2E: log each type; it shows on the timeline newest first with author                    |
-| [ ] 3.4 | Attachments to local Supabase storage (size and type checked by content); signed URLs for viewing                                                          | Integration: a disguised executable is refused                                           |
-| [ ] 3.5 | Transcript upload (.txt, .docx, .vtt, .srt) to a call; stored as plain text                                                                                | Integration: a .vtt file is saved as clean text linked to the call                       |
-| [ ] 3.6 | Tasks and callbacks in the contact's timezone; "Due today" and "Overdue" views; overlapping callbacks for the same person blocked by a database constraint | Integration with a fake clock: a callback becomes overdue; an overlapping one is refused |
-| [ ] 3.7 | Search across contacts, companies, notes and transcripts (Postgres full-text + `pg_trgm` for names)                                                        | Integration: a word that appears only in a transcript finds its contact                  |
-| [ ] 3.8 | Home dashboard: my tasks today, overdue callbacks, recently viewed records                                                                                 | E2E: a seeded user sees their own tasks only                                             |
+| [x] 3.1 | Schema: `interactions` (append-only, partitioned by month on `occurred_at`), `attachments`, `transcripts`, `tasks`, `outbox_events`; RLS                   | Integration: an interaction can't be updated or deleted by the app role                  |
+| [x] 3.2 | Activity service: one transaction writes the interaction, updates the record's last-contacted fields, and adds an outbox event                             | Integration: a failure part-way leaves nothing behind                                    |
+| [x] 3.3 | Manual logging: call (outcome, duration), email, WhatsApp message, meeting, note; available on every record type                                           | E2E: log each type; it shows on the timeline newest first with author                    |
+| [x] 3.4 | Attachments to local Supabase storage (size and type checked by content); signed URLs for viewing                                                          | Integration: a disguised executable is refused                                           |
+| [x] 3.5 | Transcript upload (.txt, .docx, .vtt, .srt) to a call; stored as plain text                                                                                | Integration: a .vtt file is saved as clean text linked to the call                       |
+| [x] 3.6 | Tasks and callbacks in the contact's timezone; "Due today" and "Overdue" views; overlapping callbacks for the same person blocked by a database constraint | Integration with a fake clock: a callback becomes overdue; an overlapping one is refused |
+| [x] 3.7 | Search across contacts, companies, notes and transcripts (Postgres full-text + `pg_trgm` for names)                                                        | Integration: a word that appears only in a transcript finds its contact                  |
+| [x] 3.8 | Home dashboard: my tasks today, overdue callbacks, recently viewed records                                                                                 | E2E: a seeded user sees their own tasks only                                             |
 
 **Not in this stage:** sending email or messages, calling, automatic transcription.
 
 **Gate**
 
-- [ ] A seeded user runs a full "day" by hand: logs 10 calls, adds notes, schedules callbacks, finds a contact by a word in a transcript.
+- [x] A seeded user runs a full "day" by hand: logs 10 calls, adds notes, schedules callbacks, finds a contact by a word in a transcript.
 
 ---
 
