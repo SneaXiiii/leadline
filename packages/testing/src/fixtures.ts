@@ -9,6 +9,7 @@ export const FIXTURES = [
   "messy-leads.xlsx",
   "leads-50k.csv",
   "multi-tab.xlsx",
+  "google-sheets-responses.json",
 ] as const;
 export type FixtureName = (typeof FIXTURES)[number];
 

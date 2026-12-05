@@ -25,6 +25,9 @@ production build (29 tests, desktop and 360 px, axe on every screen). The gate's
 
 **Waiting on the owner:**
 
+- **4.3 manual check:** import a real Google Sheet shared as "Anyone with the link" (once the
+  import screen from 4.5 is in), and one that isn't shared, to see the message.
+
 - **Review and merge** PR #1 (Stage 0), then PR #2 (Stage 1), then PR #3 (Stage 2).
 - **WSL2:** the plan says to run inside WSL2 on Windows. This machine has no Linux distro, and
   everything (Docker, Supabase CLI, tests) runs natively on Windows without problems so far.
@@ -110,7 +113,16 @@ give their result; blank rows dropped; unnamed and repeated headers named; an .x
 to over 200 MB is refused). Zip reading moved to `files/zip.ts` (shared with .docx
 transcripts). `exceljs` and `papaparse` added to `@leadline/core`. Fixed a flaky 2.9 test (audit
 rows read without ORDER BY).
-**Next:** 4.3 Google Sheets by share link.
+**4.3 done (automated part):** `import/google-sheets.ts` (`parseSheetLink`: ordinary,
+`/u/N/` and published links, tab from `gid`; `sheetCsvUrl`; `fetchGoogleSheet`: only the export
+address built from the id is fetched, never the pasted link; clear messages for not shared by
+link, missing, too big, no answer). `providers/http.ts`: `HttpClient`, `fetchHttpClient`
+(redirects followed by hand, at most 3, every hop https on an allowed host with no port or
+login; 20 MB and 20 s caps), `ReplayHttpClient` (same redirect handling over recorded
+responses). Responses in `packages/testing/fixtures/google-sheets-responses.json` are
+**hand-written** to match Google's behaviour, not captured live. **Manual check with a real
+shared sheet is waiting on the owner** (possible once the import screen exists, 4.5).
+**Next:** 4.4 upload, `imports` and `import_rows`.
 
 Stage 4 plan as posted (Dec 5, 2026):
 

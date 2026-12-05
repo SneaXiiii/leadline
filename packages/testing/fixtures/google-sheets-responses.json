@@ -1,0 +1,44 @@
+{
+  "description": "Responses Google Sheets gives to an anonymous request for a sheet's CSV export (task 4.3). Hand-written to match Google's documented behaviour (redirect to googleusercontent.com for a sheet shared by link, redirect to the sign-in page for a private one, 404 for a missing one), not captured from live traffic. Ids are made up.",
+  "responses": {
+    "https://docs.google.com/spreadsheets/d/1SharedSheet_abcdefghij/export?format=csv&gid=0": {
+      "status": 307,
+      "contentType": "text/html; charset=UTF-8",
+      "location": "https://doc-0c-6k-sheets.googleusercontent.com/export/l5l039s6ni5uumqbsj9o11lmdc/1SharedSheet_abcdefghij?format=csv&gid=0",
+      "body": "<!DOCTYPE html><html><head><title>Temporary Redirect</title></head><body>Temporary Redirect</body></html>"
+    },
+    "https://doc-0c-6k-sheets.googleusercontent.com/export/l5l039s6ni5uumqbsj9o11lmdc/1SharedSheet_abcdefghij?format=csv&gid=0": {
+      "status": 200,
+      "contentType": "text/csv",
+      "body": "First name,Last name,Company,Email,Phone\r\nAmna,Sheikh,Lyallpur Looms,amna.sheikh@example.pk,+923001110001\r\nZubair,Khan,,zubair.khan@example.pk,0300 1110002\r\n,,,,\r\nSana,Mir,Indus Agro,sana.mir@example.pk,+92 300 1110003"
+    },
+    "https://docs.google.com/spreadsheets/d/e/2PACX-1vPublishedSheet_abcdef/pub?output=csv": {
+      "status": 307,
+      "contentType": "text/html; charset=UTF-8",
+      "location": "https://doc-08-6k-sheets.googleusercontent.com/pub/l5l039s6ni5uumqbsj9o11lmdc/2PACX-1vPublishedSheet_abcdef?output=csv",
+      "body": "<!DOCTYPE html><html><head><title>Temporary Redirect</title></head><body>Temporary Redirect</body></html>"
+    },
+    "https://doc-08-6k-sheets.googleusercontent.com/pub/l5l039s6ni5uumqbsj9o11lmdc/2PACX-1vPublishedSheet_abcdef?output=csv": {
+      "status": 200,
+      "contentType": "text/csv",
+      "body": "First name,Last name,Company,Email,Phone\r\nAmna,Sheikh,Lyallpur Looms,amna.sheikh@example.pk,+923001110001\r\nZubair,Khan,,zubair.khan@example.pk,0300 1110002\r\n,,,,\r\nSana,Mir,Indus Agro,sana.mir@example.pk,+92 300 1110003"
+    },
+    "https://docs.google.com/spreadsheets/d/1PrivateSheet_abcdefghij/export?format=csv": {
+      "status": 302,
+      "contentType": "text/html; charset=UTF-8",
+      "location": "https://accounts.google.com/ServiceLogin?service=wise&passive=1209600&continue=https://docs.google.com/spreadsheets/d/1PrivateSheet_abcdefghij/export?format%3Dcsv",
+      "body": "<!DOCTYPE html><html><head><title>Moved Temporarily</title></head><body>Moved Temporarily</body></html>"
+    },
+    "https://docs.google.com/spreadsheets/d/1MissingSheet_abcdefghij/export?format=csv": {
+      "status": 404,
+      "contentType": "text/html; charset=utf-8",
+      "body": "<!DOCTYPE html><html><head><title>Not Found</title></head><body>Not Found</body></html>"
+    },
+    "https://docs.google.com/spreadsheets/d/1Redirects_Elsewhere_ab/export?format=csv": {
+      "status": 302,
+      "contentType": "text/html",
+      "location": "https://evil.example/steal",
+      "body": ""
+    }
+  }
+}

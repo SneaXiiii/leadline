@@ -76,3 +76,18 @@ Four tabs:
 - `Contacts`: a title (`Customer list`) on row 1, a blank row, the header on row 3 (Full name,
   Email, Phone, Company, Job title) and 60 rows. Phones in the national format (`03001234567`).
 - `Archive`: empty.
+
+## google-sheets-responses.json
+
+What Google Sheets answers when Leadline asks, without signing in, for a sheet's CSV export (task
+4.3), keyed by URL, for `ReplayHttpClient` in `@leadline/core`. **Hand-written** to match
+Google's behaviour, not captured from live traffic; the ids are made up. Cases:
+
+- A sheet shared by link: a 307 redirect to `*.googleusercontent.com`, which returns the CSV (3
+  people and one empty row).
+- A sheet published to the web (`/d/e/2PACX-…/pub?output=csv`): the same, by its published id.
+- A private sheet: a 302 redirect to Google's sign-in page (`accounts.google.com`).
+- A sheet that doesn't exist: 404.
+- A redirect to a host that isn't Google's, which must be refused.
+
+The owner checks a real shared sheet by hand (PLAN.md 4.3).
