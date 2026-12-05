@@ -102,7 +102,15 @@ PR #4). **4.1 done:** `packages/testing/fixtures/` (`clean-leads.csv` 200 rows,
 (`scripts/make-fixtures.ts`, fixed seeds; phones unique by construction), `fixturePath` /
 `readFixture` in `@leadline/testing`. Added `exceljs` 4.4.0 and `@faker-js/faker` as dev
 dependencies of `@leadline/testing` (both in the pinned stack).
-**Next:** 4.2 parsers.
+**4.2 done:** `packages/core/src/import/parse.ts`: `parseSheet` (by content: zip → .xlsx,
+else CSV), `parseCsv` (Papa Parse step-by-step, delimiter detected, UTF-8 with Windows-1252
+fallback), `parseXlsx` / `listTabs` (ExcelJS; header row found within the first 20 rows; a
+two-row header merged across columns becomes "Name First"; cells trimmed, dates ISO, formulas
+give their result; blank rows dropped; unnamed and repeated headers named; an .xlsx unpacking
+to over 200 MB is refused). Zip reading moved to `files/zip.ts` (shared with .docx
+transcripts). `exceljs` and `papaparse` added to `@leadline/core`. Fixed a flaky 2.9 test (audit
+rows read without ORDER BY).
+**Next:** 4.3 Google Sheets by share link.
 
 Stage 4 plan as posted (Dec 5, 2026):
 
