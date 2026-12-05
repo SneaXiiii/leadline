@@ -1,4 +1,4 @@
-import { inflateRawSync } from "node:zlib";
+import { readZipEntry } from "../files/zip.ts";
 
 // Turns an uploaded transcript (.txt, .vtt, .srt or .docx) into plain text: one line per spoken
 // turn, no cue numbers, timestamps or markup. Speaker names in WebVTT voice tags are kept as
@@ -93,48 +93,6 @@ function fromSrt(source: string): string {
     if (text) lines.push(text);
   }
   return tidy(lines);
-}
-
-/** One file out of a zip archive, using the central directory (no streaming, no zip64). */
-function readZipEntry(bytes: Uint8Array, wanted: string): Uint8Array | null {
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  // The end-of-central-directory record is in the last 64 KB + 22 bytes.
-  let end = -1;
-  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65_557); i--) {
-    if (view.getUint32(i, true) === 0x06054b50) {
-      end = i;
-      break;
-    }
-  }
-  if (end < 0) return null;
-  const count = view.getUint16(end + 10, true);
-  let at = view.getUint32(end + 16, true);
-  const names = new TextDecoder("utf-8");
-  for (let n = 0; n < count && at + 46 <= bytes.length; n++) {
-    if (view.getUint32(at, true) !== 0x02014b50) return null;
-    const method = view.getUint16(at + 10, true);
-    const compressedSize = view.getUint32(at + 20, true);
-    const nameLength = view.getUint16(at + 28, true);
-    const extraLength = view.getUint16(at + 30, true);
-    const commentLength = view.getUint16(at + 32, true);
-    const localOffset = view.getUint32(at + 42, true);
-    const name = names.decode(bytes.subarray(at + 46, at + 46 + nameLength));
-    if (name === wanted) {
-      if (view.getUint32(localOffset, true) !== 0x04034b50) return null;
-      const start =
-        localOffset +
-        30 +
-        view.getUint16(localOffset + 26, true) +
-        view.getUint16(localOffset + 28, true);
-      const data = bytes.subarray(start, start + compressedSize);
-      if (method === 0) return data;
-      if (method === 8)
-        return new Uint8Array(inflateRawSync(data, { maxOutputLength: 50 * 1024 * 1024 }));
-      return null;
-    }
-    at += 46 + nameLength + extraLength + commentLength;
-  }
-  return null;
 }
 
 function fromDocx(bytes: Uint8Array): string {
