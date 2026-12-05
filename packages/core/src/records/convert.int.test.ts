@@ -1,7 +1,7 @@
 import { createWorkspaceDefaults, schema, type Transaction } from "@leadline/db";
 import { createWorkspaceWithUser } from "@leadline/testing";
 import { test } from "@leadline/testing/db";
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { describe, expect } from "vitest";
 import { ConflictError, ValidationError } from "../errors.ts";
 import { findMember, type Member } from "../workspaces/membership.ts";
@@ -134,7 +134,9 @@ describe("lead conversion (task 2.9)", () => {
     const audit = await db
       .select({ action: auditLog.action })
       .from(auditLog)
-      .where(and(eq(auditLog.workspaceId, actor.workspaceId), eq(auditLog.entityId, lead.id)));
+      .where(and(eq(auditLog.workspaceId, actor.workspaceId), eq(auditLog.entityId, lead.id)))
+      // UUIDv7 ids are time-ordered; without an ORDER BY the row order isn't defined.
+      .orderBy(asc(auditLog.id));
     expect(audit.map((a) => a.action)).toEqual(["lead.created", "lead.converted"]);
   });
 
