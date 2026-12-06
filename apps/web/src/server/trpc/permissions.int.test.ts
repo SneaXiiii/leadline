@@ -298,6 +298,7 @@ describe("tRPC permission middleware", () => {
         () => caller.imports.chooseTab({ id: someId, tab: "Leads" }),
         () => caller.imports.check({ id: someId }),
         () => caller.imports.run({ id: someId }),
+        () => caller.imports.undo({ id: someId }),
       ];
       for (const call of mappingStep) {
         expect(await codeOf(call)).toBe(role === "member" ? "FORBIDDEN" : "NOT_FOUND");

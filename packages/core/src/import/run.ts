@@ -3,13 +3,14 @@ import { and, asc, eq, gt, inArray, or, sql, type SQL } from "drizzle-orm";
 import { fieldDefinitionsFor } from "../custom-fields/definitions.ts";
 import { ConflictError, NotFoundError, ValidationError } from "../errors.ts";
 import { emailFields, phoneFields } from "../normalize/record-fields.ts";
-import { assertCan } from "../permissions/permissions.ts";
+import { assertCan, can } from "../permissions/permissions.ts";
 import type { FileStore } from "../providers/file-store.ts";
+import { IMPORT_JOB, importJobData, type ImportJobData, type JobQueue } from "../providers/jobs.ts";
 import { asActor, auditValues, created, found, saveChanges } from "../records/shared.ts";
 import { workspaceCountry } from "../records/shared.ts";
 import { cleanCustomFields, type FieldDefinitionInfo } from "../schemas/custom-fields.ts";
 import { importById, type ImportTarget } from "../schemas/imports.ts";
-import type { Member } from "../workspaces/membership.ts";
+import { findMember, type Member } from "../workspaces/membership.ts";
 import { lockUnrunImport, summaryColumns, type ImportSummary } from "./imports.ts";
 import { parseSheet } from "./parse.ts";
 import {
@@ -336,6 +337,8 @@ interface RowOutcome {
   recordId: string | null;
   note: string | null;
   previousValues: Record<string, unknown> | null;
+  /** For an update: the same columns as the import set them, so undo can tell later edits. */
+  appliedValues: Record<string, unknown> | null;
 }
 
 /** Creates the records for new rows, in one insert. */
@@ -378,6 +381,7 @@ async function createRecords(
     recordId: added[i]?.id ?? null,
     note: null,
     previousValues: null,
+    appliedValues: null,
   }));
 }
 
@@ -394,6 +398,7 @@ async function updateRecord(
     recordId: row.recordId,
     note,
     previousValues: null,
+    appliedValues: null,
   });
   const table = run.target === "lead" ? leads : contacts;
   const [locked] = await tx
@@ -430,6 +435,7 @@ async function updateRecord(
     recordId: row.recordId,
     note: `Updated ${describeChanges(keys)}.`,
     previousValues,
+    appliedValues: patch,
   };
 }
 
@@ -443,6 +449,7 @@ async function saveOutcomes(tx: Transaction, target: ImportTarget, outcomes: Row
       record_id: o.recordId,
       note: o.note,
       previous_values: o.previousValues,
+      applied_values: o.appliedValues,
     })),
   );
   await tx.execute(sql`
@@ -452,9 +459,11 @@ async function saveOutcomes(tx: Transaction, target: ImportTarget, outcomes: Row
         record_id = v.record_id,
         note = coalesce(v.note, r.note),
         previous_values = v.previous_values,
+        applied_values = v.applied_values,
         updated_at = now()
     from jsonb_to_recordset(${json}::jsonb)
-      as v(id uuid, action text, record_id uuid, note text, previous_values jsonb)
+      as v(id uuid, action text, record_id uuid, note text, previous_values jsonb,
+           applied_values jsonb)
     where r.id = v.id
   `);
 }
@@ -543,7 +552,7 @@ export async function runImport(db: Db, actor: Member, input: unknown): Promise<
   const run = await asActor(db, actor, async (tx) => {
     const [current] = await tx.select().from(imports).where(eq(imports.id, id)).for("update");
     if (!current) throw new NotFoundError("That import isn't here.");
-    if (current.status !== "ready" || !current.target) {
+    if ((current.status !== "ready" && current.status !== "queued") || !current.target) {
       throw new ConflictError(
         current.status === "uploaded"
           ? "Check the rows before importing them."
@@ -592,4 +601,71 @@ export async function runImport(db: Db, actor: Member, input: unknown): Promise<
       .returning(summaryColumns);
     return found(row, "import");
   });
+}
+
+// --- As a background job (task 4.8) ------------------------------------------------------------
+
+/**
+ * Confirms a checked import: marks it queued and sends the job that runs it. Only a `ready`
+ * import can be queued, so it can't be started twice.
+ */
+export async function queueImport(
+  db: Db,
+  actor: Member,
+  input: unknown,
+  queue: JobQueue,
+): Promise<ImportSummary> {
+  assertCan(actor, "imports.manage");
+  const { id } = importById.parse(input);
+  const queued = await asActor(db, actor, async (tx) => {
+    const [current] = await tx.select().from(imports).where(eq(imports.id, id)).for("update");
+    if (!current) throw new NotFoundError("That import isn't here.");
+    if (current.status !== "ready") {
+      throw new ConflictError(
+        current.status === "uploaded"
+          ? "Check the rows before importing them."
+          : "This import has already started.",
+      );
+    }
+    const [row] = await tx
+      .update(imports)
+      .set({ status: "queued", processedRows: 0, updatedBy: actor.userId })
+      .where(eq(imports.id, id))
+      .returning(summaryColumns);
+    return found(row, "import");
+  });
+  // Sent after the commit: the job must find the import queued. If sending fails, it's ready again.
+  try {
+    await queue.send(IMPORT_JOB, { importId: id, userId: actor.userId } satisfies ImportJobData);
+  } catch (error) {
+    await asActor(db, actor, (tx) =>
+      tx
+        .update(imports)
+        .set({ status: "ready" })
+        .where(and(eq(imports.id, id), eq(imports.status, "queued"))),
+    );
+    throw error;
+  }
+  return queued;
+}
+
+/**
+ * The job: runs a queued import as the person who confirmed it. If they can no longer import
+ * (removed, or their role changed), it fails with a reason instead.
+ */
+export async function runQueuedImport(db: Db, input: unknown): Promise<void> {
+  const data = importJobData.parse(input);
+  const actor = await findMember(db, data.userId);
+  if (!actor || !can(actor.role, "imports.manage")) {
+    await db
+      .update(imports)
+      .set({
+        status: "failed",
+        failure: "The person who started this import can no longer import, so it didn't run.",
+        finishedAt: new Date(),
+      })
+      .where(and(eq(imports.id, data.importId), eq(imports.status, "queued")));
+    return;
+  }
+  await runImport(db, actor, { id: data.importId });
 }

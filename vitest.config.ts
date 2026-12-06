@@ -28,7 +28,7 @@ export default defineConfig({
         test: {
           name: "unit",
           include: [`${sources}/*.test.{ts,tsx}`],
-          exclude: ["**/node_modules/**", "**/*.int.test.ts"],
+          exclude: ["**/node_modules/**", "**/*.int.test.ts", "**/*.speed.test.ts"],
         },
       },
       {
@@ -39,6 +39,18 @@ export default defineConfig({
           exclude: ["**/node_modules/**"],
           globalSetup: ["packages/testing/src/global-setup.ts"],
           // One database: files run one after another, each test in its own rolled-back transaction.
+          fileParallelism: false,
+        },
+      },
+      {
+        extends: true,
+        test: {
+          // Timing checks against the local database (`pnpm test:speed`). Kept out of `pnpm check`:
+          // they are slow, and the rows they roll back slow down the tests that follow.
+          name: "speed",
+          include: [`${sources}/*.speed.test.ts`],
+          exclude: ["**/node_modules/**"],
+          globalSetup: ["packages/testing/src/global-setup.ts"],
           fileParallelism: false,
         },
       },

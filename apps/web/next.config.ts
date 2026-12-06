@@ -10,6 +10,8 @@ const rootEnv = fileURLToPath(new URL("../../.env.local", import.meta.url));
 if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 
 const nextConfig: NextConfig = {
+  // pg-boss (background jobs) loads the pg driver at run time; keep it out of the bundle.
+  serverExternalPackages: ["pg-boss"],
   turbopack: {
     rules: {
       "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" },

@@ -176,7 +176,26 @@ rows (row, result, name, email, phone, the note or the errors) in a keyboard-scr
 and the outcome once it has run. A mapping page for an import that already ran links to its
 review instead. Tests: `review.int.test.ts`, `e2e/import-review.spec.ts` (with errors: 0 leads
 until confirmed, then 3), permission tests for the new procedures.
-**Next:** 4.8 pg-boss job with progress, undo.
+**4.8 done:** `pg-boss` 12.41.0 added to `@leadline/db` (in the pinned stack; only db talks to
+Postgres, and `pg-boss` is now in dependency-cruiser's driver rule). `@leadline/db/jobs`
+(`startJobs`: creates queues if missing, one attempt per job, 1 h expiry). Core
+`providers/jobs.ts` (`JobQueue`, `MemoryJobQueue`, `IMPORT_JOB`, `importJobData` Zod schema),
+`queueImport` (ready → queued, job sent after the commit; back to ready if sending fails) and
+`runQueuedImport` (runs as the person who confirmed; fails with a reason if they can no longer
+import). Web `lib/jobs.ts` + `instrumentation.ts` start pg-boss and the worker once per server
+process (skipped during `next build`); `serverExternalPackages: ["pg-boss"]`. `imports.run`
+now queues; the review screen polls every second while queued/running/undoing and shows a
+progress bar ("Importing: X of Y rows"). Undo (`import/undo.ts`, `imports.undo`, migration
+`0018_stage_4_import_applied_values.sql`): archives the records the import added (audit
+"<type>.archived", reason "import undone") and puts back each updated column only while it still
+holds what the import set (`applied_values`), so later edits are kept; done or failed imports,
+once. **50,000 rows import in about 37 s** (upload → check → run) with
+`pnpm test:speed` (new script and Vitest project `speed`, `*.speed.test.ts`). Kept out of
+`pnpm check` on purpose: it rolls back ~150k rows, and the dead rows made the first-run setup
+tests (which delete every workspace) time out. Known limit: if the server stops mid-import the
+import stays `running`; nothing resumes it yet. Tests: `undo.int.test.ts`,
+`import.speed.test.ts`, `e2e/import-review.spec.ts` (job + undo).
+**Next:** 4.9 duplicate finder and merge; export.
 
 Stage 4 plan as posted (Dec 5, 2026):
 

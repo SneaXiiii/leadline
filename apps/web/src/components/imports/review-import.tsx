@@ -24,6 +24,8 @@ const RESULT_LABELS: Record<ImportRowAction, string> = {
   error: "Error",
 };
 
+const IN_PROGRESS = new Set<ImportSummary["status"]>(["queued", "running", "undoing"]);
+
 const plural = (n: number, one: string, many = `${one}s`) =>
   `${n.toLocaleString("en")} ${n === 1 ? one : many}`;
 
@@ -35,7 +37,12 @@ export function ReviewImport({ id }: { id: string }) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const [error, setError] = useState<string>();
-  const summary = useQuery(trpc.imports.get.queryOptions({ id }));
+  const summary = useQuery({
+    ...trpc.imports.get.queryOptions({ id }),
+    // While the job runs (or undo), check on it every second for the progress bar.
+    refetchInterval: (query) =>
+      query.state.data && IN_PROGRESS.has(query.state.data.status) ? 1000 : false,
+  });
   const run = useMutation(
     trpc.imports.run.mutationOptions({
       onSuccess: async () => {
@@ -84,6 +91,7 @@ export function ReviewImport({ id }: { id: string }) {
       ) : (
         <>
           <Outcome sheet={sheet} list={list} />
+          {sheet.status === "done" || sheet.status === "failed" ? <Undo sheet={sheet} /> : null}
           {sheet.status === "ready" ? (
             <Confirm
               sheet={sheet}
@@ -93,7 +101,8 @@ export function ReviewImport({ id }: { id: string }) {
               }}
             />
           ) : null}
-          <Rows sheet={sheet} />
+          {/* Remounted when the status changes, so the rows show what actually happened. */}
+          <Rows key={sheet.status} sheet={sheet} />
         </>
       )}
     </main>
@@ -119,9 +128,94 @@ function Outcome({ sheet, list }: { sheet: ImportSummary; list: string }) {
     return <Alert tone="error">{sheet.failure ?? "The import stopped part way."}</Alert>;
   }
   if (sheet.status === "running" || sheet.status === "queued") {
-    return <Alert>Importing…</Alert>;
+    return (
+      <div className="grid gap-2" role="status">
+        <p className="text-sm" data-testid="import-progress">
+          {sheet.status === "queued"
+            ? "Starting the import…"
+            : `Importing: ${sheet.processedRows.toLocaleString("en")} of ${sheet.totalRows.toLocaleString("en")} rows`}
+        </p>
+        <progress
+          className="h-2 w-full"
+          aria-label="Import progress"
+          value={sheet.processedRows}
+          max={Math.max(sheet.totalRows, 1)}
+        />
+      </div>
+    );
   }
+  if (sheet.status === "undoing") return <Alert>Undoing the import…</Alert>;
+  if (sheet.status === "undone") return <Alert>This import was undone.</Alert>;
   return null;
+}
+
+/** Undo a finished import, after saying what it does. */
+function Undo({ sheet }: { sheet: ImportSummary }) {
+  const trpc = useTRPC();
+  const queryClient = useQueryClient();
+  const id = useId();
+  const [asking, setAsking] = useState(false);
+  const [error, setError] = useState<string>();
+  const undo = useMutation(
+    trpc.imports.undo.mutationOptions({
+      onSuccess: async () => {
+        setAsking(false);
+        await queryClient.invalidateQueries({ queryKey: trpc.imports.pathKey() });
+      },
+      onError: (e) => {
+        setError(e.message);
+      },
+    }),
+  );
+  const { counts } = sheet;
+  return (
+    <section aria-labelledby={id} className="grid gap-3">
+      <h2 id={id} className="sr-only">
+        Undo
+      </h2>
+      {error ? <Alert tone="error">{error}</Alert> : null}
+      {asking ? (
+        <div className="grid gap-3 rounded-xl border p-4">
+          <p className="text-sm">
+            Undo archives the {plural(counts.new, "record")} this import added and puts back the
+            fields it changed in {plural(counts.update, "record")}. A field someone has edited since
+            is left as it is.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <Button
+              variant="destructive"
+              disabled={undo.isPending}
+              onClick={() => {
+                undo.mutate({ id: sheet.id });
+              }}
+            >
+              {undo.isPending ? "Undoing…" : "Yes, undo the import"}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setAsking(false);
+              }}
+            >
+              Keep it
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div>
+          <Button
+            variant="outline"
+            onClick={() => {
+              setError(undefined);
+              setAsking(true);
+            }}
+          >
+            Undo import
+          </Button>
+        </div>
+      )}
+    </section>
+  );
 }
 
 function Confirm({
@@ -177,6 +271,7 @@ function Rows({ sheet }: { sheet: ImportSummary }) {
   const rows = useInfiniteQuery(
     trpc.imports.rows.infiniteQueryOptions(action ? { id: sheet.id, action } : { id: sheet.id }, {
       getNextPageParam: (page) => page.nextCursor ?? undefined,
+      refetchOnMount: "always",
     }),
   );
   const shown = rows.data?.pages.flatMap((p) => p.rows) ?? [];

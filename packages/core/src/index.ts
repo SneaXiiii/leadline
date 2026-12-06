@@ -172,7 +172,9 @@ export {
   saveImportMapping,
   type MappingSuggestion,
 } from "./import/mapping.ts";
-export { checkImport, runImport } from "./import/run.ts";
+export { checkImport, queueImport, runImport, runQueuedImport } from "./import/run.ts";
+export { undoImport, type UndoResult } from "./import/undo.ts";
+export { IMPORT_JOB, MemoryJobQueue, type ImportJobData, type JobQueue } from "./providers/jobs.ts";
 export { listImportRows, type ImportRowView, type ImportRowsPage } from "./import/review.ts";
 export type { ImportValues, RowProblem } from "./import/rows.ts";
 export {

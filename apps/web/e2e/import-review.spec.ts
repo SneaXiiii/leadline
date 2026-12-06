@@ -1,3 +1,4 @@
+import { fixturePath } from "@leadline/testing";
 import { expectNoA11yViolations } from "./support/axe.ts";
 import { expect, signIn, test } from "./support/fixtures.ts";
 
@@ -59,4 +60,30 @@ test("review an import with errors; nothing is saved until it's confirmed", asyn
   await expect(page.getByRole("button", { name: /^Import \d/ })).toBeHidden();
   await page.getByRole("link", { name: "Open the list" }).click();
   await expect(page.getByTestId("list-count")).toHaveText("3 leads");
+});
+
+// Task 4.8: the import runs as a background job, then can be undone.
+test("an import runs in the background and can be undone", async ({ page, account }) => {
+  await signIn(page, account.email, account.password);
+  await page.goto("/imports/new");
+  await page.getByLabel("Sheet", { exact: true }).setInputFiles(fixturePath("clean-leads.csv"));
+  await page.getByRole("button", { name: "Upload" }).click();
+  await page.getByRole("button", { name: "Save and check rows" }).click();
+  await expect(page.getByTestId("count-new")).toHaveText("200");
+
+  await page.getByRole("button", { name: "Import 200 rows" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Import finished" })).toContainText(
+    "200 added as new",
+    { timeout: 30_000 },
+  );
+  await expect(page.getByTestId("count-new")).toHaveText("200");
+  await expectNoA11yViolations(page);
+
+  await page.getByRole("button", { name: "Undo import" }).click();
+  await expect(page.getByText("Undo archives the 200 records this import added")).toBeVisible();
+  await page.getByRole("button", { name: "Yes, undo the import" }).click();
+  await expect(page.getByText("This import was undone.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Undo import" })).toBeHidden();
+  await page.goto("/leads");
+  await expect(page.getByTestId("list-count")).toHaveText("0 leads");
 });

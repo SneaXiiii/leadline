@@ -978,6 +978,11 @@ export const importRows = pgTable(
     recordId: uuid(),
     /** For an update: the fields it changed, as they were before, so the import can be undone. */
     previousValues: jsonb().$type<Record<string, unknown>>(),
+    /**
+     * For an update: the same fields as the import set them (task 4.8). Undo puts a field back only
+     * while it still holds this, so later edits are kept.
+     */
+    appliedValues: jsonb().$type<Record<string, unknown>>(),
   },
   (t) => [
     foreignKey({

@@ -7,8 +7,9 @@ import {
   importGoogleSheet,
   importMappingSuggestion,
   listImportRows,
-  runImport,
+  queueImport,
   saveImportMapping,
+  undoImport,
 } from "@leadline/core";
 import {
   importById,
@@ -19,6 +20,7 @@ import {
   importTab,
 } from "@leadline/core/schemas";
 import { supabaseFileStore } from "@/lib/file-store.ts";
+import { jobQueue } from "@/lib/jobs.ts";
 import { procedure, router } from "../init.ts";
 
 /**
@@ -63,8 +65,13 @@ export const importsRouter = router({
     .meta({ permission: "imports.manage" })
     .input(importRowsQuery)
     .query(({ ctx, input }) => listImportRows(ctx.db, ctx.member, input)),
+  /** Confirms the import: it runs as a background job; `get` shows its progress. */
   run: procedure
     .meta({ permission: "imports.manage" })
     .input(importById)
-    .mutation(({ ctx, input }) => runImport(ctx.db, ctx.member, input)),
+    .mutation(({ ctx, input }) => queueImport(ctx.db, ctx.member, input, jobQueue)),
+  undo: procedure
+    .meta({ permission: "imports.manage" })
+    .input(importById)
+    .mutation(({ ctx, input }) => undoImport(ctx.db, ctx.member, input)),
 });
