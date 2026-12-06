@@ -7,6 +7,7 @@ import { createCaller } from "./router.ts";
 
 const origin = "http://localhost:3000";
 const someId = "01938c4e-0000-7000-8000-000000000000";
+const otherId = "01938c4e-0000-7000-8000-000000000001";
 
 /** Calls one procedure and returns the tRPC error code it failed with (or "OK"). */
 async function codeOf(call: () => Promise<unknown>): Promise<string> {
@@ -275,6 +276,25 @@ describe("tRPC permission middleware", () => {
     expect(await codeOf(() => signedOut.home.viewed({ type: "contact", id: contact.id }))).toBe(
       "UNAUTHORIZED",
     );
+  });
+
+  test("admins and managers find and merge duplicates; members can't", async ({ db }) => {
+    const { workspaceId } = await createWorkspaceWithUser(db, "admin");
+    for (const role of ["admin", "manager", "member"] as const) {
+      const person = await createUser(db);
+      await addMember(db, workspaceId, person.id, role);
+      const caller = createCaller({ db, userId: person.id, origin });
+      const find = () => caller.duplicates.find({ type: "contact" });
+      const merge = () =>
+        caller.duplicates.merge({ type: "contact", keepId: someId, mergeId: otherId });
+      if (role === "member") {
+        expect(await codeOf(find)).toBe("FORBIDDEN");
+        expect(await codeOf(merge)).toBe("FORBIDDEN");
+      } else {
+        expect(await find()).toEqual([]);
+        expect(await codeOf(merge)).toBe("NOT_FOUND");
+      }
+    }
   });
 
   test("admins and managers start imports; members and signed-out callers can't", async ({

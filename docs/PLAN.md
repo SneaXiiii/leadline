@@ -151,7 +151,7 @@ Rules for working through this plan are in `CLAUDE.md`. Task IDs (`2.4`) go in b
 | [x] 4.6 | Matching by normalized phone and email: each row becomes new, update or skip                                                                                               | Integration: importing the same file twice updates, never duplicates                        |
 | [x] 4.7 | Review screen before saving: counts and row-level preview of new / updated / skipped / errors                                                                              | E2E: an import with errors saves nothing until confirmed                                    |
 | [x] 4.8 | Import runs as a pg-boss job with a progress bar; undo an import                                                                                                           | Integration: 50,000 rows import in under 5 minutes locally; undo restores previous values   |
-| [ ] 4.9 | Duplicate finder and merge screen (keeps both timelines); export any list view to .xlsx or .csv with chosen columns, with protection against spreadsheet formula injection | Integration: export then re-import changes nothing; a cell starting with `=` is neutralized |
+| [x] 4.9 | Duplicate finder and merge screen (keeps both timelines); export any list view to .xlsx or .csv with chosen columns, with protection against spreadsheet formula injection | Integration: export then re-import changes nothing; a cell starting with `=` is neutralized |
 
 **Not in this stage:** two-way sync with sheets (dropped by decision), the Google Sheets API.
 

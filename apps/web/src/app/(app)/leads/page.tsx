@@ -14,14 +14,21 @@ export default async function LeadsPage() {
     <main className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold tracking-tight">Leads</h1>
-        {can(member.role, "imports.manage") ? (
-          <Button asChild variant="outline" size="sm">
-            <Link href="/imports/new">Import</Link>
-          </Button>
-        ) : null}
+        <div className="flex flex-wrap gap-2">
+          {can(member.role, "records.merge") ? (
+            <Button asChild variant="outline" size="sm">
+              <Link href="/duplicates?type=lead">Find duplicates</Link>
+            </Button>
+          ) : null}
+          {can(member.role, "imports.manage") ? (
+            <Button asChild variant="outline" size="sm">
+              <Link href="/imports/new">Import</Link>
+            </Button>
+          ) : null}
+        </div>
       </div>
       <Suspense>
-        <RecordList type="lead" />
+        <RecordList type="lead" canExport={can(member.role, "records.export")} />
       </Suspense>
     </main>
   );

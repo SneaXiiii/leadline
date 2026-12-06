@@ -35,6 +35,7 @@ import {
   type ListRow,
 } from "./definitions.ts";
 import { Check, Menu } from "./menu.tsx";
+import { ExportList } from "./export-list.tsx";
 import { SavedViews, type ViewRef } from "./saved-views.tsx";
 import { readListState, writeListState, type ListState } from "./url-state.ts";
 
@@ -128,7 +129,7 @@ function useListState() {
 }
 
 /** A server-filtered, virtualized list of records with search, filters, sort and columns. */
-export function RecordList({ type }: { type: ListType }) {
+export function RecordList({ type, canExport = false }: { type: ListType; canExport?: boolean }) {
   const { state, viewId, setState, openView } = useListState();
   const trpc = useTRPC();
   // Custom fields (task 2.8) are extra columns, off until someone picks them.
@@ -185,12 +186,30 @@ export function RecordList({ type }: { type: ListType }) {
         state={state}
         setState={setState}
         views={
-          <SavedViews
-            type={type}
-            currentQuery={writeListState(state)}
-            viewId={viewId}
-            onOpen={openView}
-          />
+          <>
+            <SavedViews
+              type={type}
+              currentQuery={writeListState(state)}
+              viewId={viewId}
+              onOpen={openView}
+            />
+            {canExport ? (
+              <ExportList
+                view={{
+                  type,
+                  filters: state.filters,
+                  ...(state.q ? { q: state.q } : {}),
+                  ...(state.sort ? { sort: state.sort } : {}),
+                }}
+                noun={definition.noun[1]}
+                columns={table.getAllLeafColumns().map((c) => ({
+                  id: c.id,
+                  header: definition.columns.find((d) => d.id === c.id)?.header ?? c.id,
+                  visible: c.getIsVisible(),
+                }))}
+              />
+            ) : null}
+          </>
         }
         filters={options.data?.filters ?? []}
         columns={table.getAllLeafColumns().map((c) => ({

@@ -174,6 +174,14 @@ export {
 } from "./import/mapping.ts";
 export { checkImport, queueImport, runImport, runQueuedImport } from "./import/run.ts";
 export { undoImport, type UndoResult } from "./import/undo.ts";
+export { exportList, neutralizeCell, type ExportFile } from "./export/export.ts";
+export {
+  findDuplicates,
+  mergeRecords,
+  type DuplicateGroup,
+  type DuplicateRecord,
+  type MergeResult,
+} from "./duplicates/duplicates.ts";
 export { IMPORT_JOB, MemoryJobQueue, type ImportJobData, type JobQueue } from "./providers/jobs.ts";
 export { listImportRows, type ImportRowView, type ImportRowsPage } from "./import/review.ts";
 export type { ImportValues, RowProblem } from "./import/rows.ts";

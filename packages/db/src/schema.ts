@@ -238,6 +238,8 @@ export const contacts = pgTable(
     title: text(),
     accountId: uuid(),
     lifecycleStage: lifecycleStage().notNull().default("lead"),
+    /** Set when this contact was merged into another (task 4.9); it's archived then. */
+    mergedIntoId: uuid(),
     customFields: customFields(),
     /** IANA timezone for callbacks; the workspace's when null. */
     timezone: text(),
@@ -245,6 +247,11 @@ export const contacts = pgTable(
   },
   (t) => [
     unique("contacts_id_workspace_key").on(t.id, t.workspaceId),
+    foreignKey({
+      name: "contacts_merged_into_fk",
+      columns: [t.mergedIntoId, t.workspaceId],
+      foreignColumns: [t.id, t.workspaceId],
+    }),
     foreignKey({
       name: "contacts_account_fk",
       columns: [t.accountId, t.workspaceId],
@@ -382,6 +389,8 @@ export const leads = pgTable(
     status: leadStatus().notNull().default("new"),
     convertedAt: timestamp({ withTimezone: true }),
     convertedContactId: uuid(),
+    /** Set when this lead was merged into another (task 4.9); it's archived then. */
+    mergedIntoId: uuid(),
     convertedAccountId: uuid(),
     convertedDealId: uuid(),
     customFields: customFields(),
@@ -389,6 +398,11 @@ export const leads = pgTable(
   },
   (t) => [
     unique("leads_id_workspace_key").on(t.id, t.workspaceId),
+    foreignKey({
+      name: "leads_merged_into_fk",
+      columns: [t.mergedIntoId, t.workspaceId],
+      foreignColumns: [t.id, t.workspaceId],
+    }),
     foreignKey({
       name: "leads_converted_contact_fk",
       columns: [t.convertedContactId, t.workspaceId],

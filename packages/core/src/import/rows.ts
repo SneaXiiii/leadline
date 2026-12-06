@@ -71,7 +71,8 @@ export function prepareRow(cells: readonly string[], context: RowContext): Prepa
   const customRaw: Record<string, string> = {};
   headers.forEach((header, column) => {
     const key = mapping[header];
-    const cell = cells[column]?.trim() ?? "";
+    // An apostrophe that an export added to stop a formula (see neutralizeCell) comes off again.
+    const cell = (cells[column]?.trim() ?? "").replace(/^'(?=[=+\-@])/, "");
     if (!key || !cell) return;
     if (key.startsWith(CUSTOM_FIELD_PREFIX)) {
       customRaw[key.slice(CUSTOM_FIELD_PREFIX.length)] = cell;

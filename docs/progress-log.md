@@ -195,7 +195,28 @@ once. **50,000 rows import in about 37 s** (upload → check → run) with
 tests (which delete every workspace) time out. Known limit: if the server stops mid-import the
 import stays `running`; nothing resumes it yet. Tests: `undo.int.test.ts`,
 `import.speed.test.ts`, `e2e/import-review.spec.ts` (job + undo).
-**Next:** 4.9 duplicate finder and merge; export.
+**4.9 done:** export: `export/export.ts` (`exportList`: pages through `listRecords`, so search,
+filters and sort match the screen; up to 100,000 rows; a person's name is two columns, First
+name and Last name; headers are the ones the importer recognises; custom fields as `cf.<key>`),
+CSV with a BOM and CRLF, every cell starting with = + - @ tab or CR prefixed with `'`
+(`neutralizeCell`; the importer strips that `'` again), .xlsx written with ExcelJS as text cells
+only (never formulas). `POST /api/exports` (Origin checked) and an "Export" dialog in every list
+(format, columns; the visible ones to start with). New permissions `records.export` and
+`records.merge` (admins and managers). Duplicates: `duplicates/duplicates.ts` (`findDuplicates`:
+active contacts or unconverted leads sharing a normalised email or E.164 phone, grouped
+union-find style; `mergeRecords`: locks both, takes the chosen fields (`take`) from the other,
+fills custom values the kept one lacks, moves tasks (and for contacts deals, cases, consents
+unless the kept one has that channel, and converted-lead links), archives the other with
+`merged_into_id`, audit `<type>.merged`). Timeline entries are append-only, so they stay where
+they are: `listTimeline` for a contact or lead also reads entries filed under records merged into
+it. Migration `0019_stage_4_merged_records.sql`. `/duplicates?type=contact|lead` with a merge
+screen per group (keep, merge into it, a choice per differing field) and "Find duplicates" on
+Leads and Contacts. List rows for leads and contacts now carry `firstName` / `lastName`. Tests:
+`export.int.test.ts` (export then re-import: 200 rows, all skipped, as .csv and .xlsx; `=` cells
+neutralised), `duplicates.int.test.ts`, `e2e/export-duplicates.spec.ts`, permission tests.
+`pnpm check` green (251 unit, 182 integration); E2E 104 passed on the dev server and the
+production build.
+Known limit: search leaves out timeline entries filed under a merged (archived) record.
 
 Stage 4 plan as posted (Dec 5, 2026):
 
