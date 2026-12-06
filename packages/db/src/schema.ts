@@ -929,6 +929,8 @@ export const imports = pgTable(
     headers: jsonb().$type<string[]>().notNull().default([]),
     headerRow: integer().notNull().default(0),
     totalRows: integer().notNull().default(0),
+    /** The first few rows' cells, so the mapping step can show examples without reading the file. */
+    sample: jsonb().$type<string[][]>().notNull().default([]),
     target: importTarget(),
     /** Column header → field key, chosen in the mapping step. */
     mapping: jsonb().$type<Record<string, string>>().notNull().default({}),
@@ -984,4 +986,26 @@ export const importRows = pgTable(
     uniqueIndex("import_rows_row_unique").on(t.importId, t.rowNumber),
     index("import_rows_action_idx").on(t.importId, t.action),
   ],
+);
+
+/**
+ * How a sheet's columns map to fields, remembered per set of headers so the next sheet with the
+ * same columns is mapped the same way (task 4.5).
+ */
+export const importMappings = pgTable(
+  "import_mappings",
+  {
+    id: id(),
+    workspaceId: workspaceId(),
+    ...timestamps,
+    ...authorship,
+    version: integer().notNull().default(1),
+    /** The headers, tidied and in order: what identifies "the same sheet". */
+    headersKey: text().notNull(),
+    headers: jsonb().$type<string[]>().notNull(),
+    target: importTarget().notNull(),
+    /** Column header → field key. */
+    mapping: jsonb().$type<Record<string, string>>().notNull(),
+  },
+  (t) => [unique("import_mappings_headers_key").on(t.workspaceId, t.headersKey)],
 );

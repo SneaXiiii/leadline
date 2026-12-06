@@ -160,10 +160,23 @@ export {
   type RecordedResponse,
 } from "./providers/http.ts";
 export {
+  chooseImportTab,
   getImport,
   importGoogleSheet,
   sheetFileType,
   uploadImport,
   type ImportSummary,
 } from "./import/imports.ts";
+export {
+  importMappingSuggestion,
+  saveImportMapping,
+  type MappingSuggestion,
+} from "./import/mapping.ts";
+export {
+  checkMapping,
+  guessMapping,
+  headersKey,
+  importFields,
+  type ImportField,
+} from "./import/columns.ts";
 export { MAX_IMPORT_BYTES } from "./schemas/imports.ts";

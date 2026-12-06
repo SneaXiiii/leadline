@@ -132,7 +132,24 @@ a workbook; row and stored file in one transaction. `FileStore.get`; web `supaba
 takes a bucket. Route `POST /api/imports` (multipart `file`; 413 before reading an oversized
 body), tRPC `imports.fromGoogleSheet` / `imports.get`, permission `imports.manage` (admins,
 managers). Tests: `import/imports.int.test.ts`, `e2e/imports-api.spec.ts`, permission test.
-**Next:** 4.5 mapping wizard.
+**4.5 done:** migrations `0014_stage_4_import_mappings.sql` (table `import_mappings`, one per
+workspace and set of tidied headers; `imports.sample` keeps the first 3 rows for examples) and
+`0015_stage_4_import_mappings_rls.sql` (read by everyone in the workspace, written by admins and
+managers, never deleted). `import/columns.ts` (pure): the fields each target offers (lead: full
+name, first, last, company, job title, email, phone, source; contact: the same names, email,
+phone, job title, company linked by name, timezone; plus custom fields as `custom.<key>`),
+`guessMapping` (exact names first, then phrases inside a header like "Contact Email"; each field
+once; full name dropped when first/last name are found), `checkMapping` (unknown columns or
+fields, a field twice, full name with first/last, no name column). `import/mapping.ts`:
+`importMappingSuggestion` (this import's mapping, else the saved one for the same headers, else a
+guess) and `saveImportMapping` (also upserts the saved mapping); `chooseImportTab` in
+`imports.ts` re-reads the stored workbook. Only imports that haven't run can change
+(`ConflictError`). tRPC `imports.chooseTab` / `suggestMapping` / `saveMapping`. Pages
+`/imports/new` (upload or Google Sheet link) and `/imports/[id]` (tab, leads or contacts, one
+select per column with examples); "Import" button on Leads and Contacts for admins and managers;
+members see a message instead. Saving the mapping leaves the import at `uploaded`: the check in
+4.6/4.7 moves it on. Tests: `columns.test.ts`, `mapping.int.test.ts`, `e2e/imports.spec.ts`.
+**Next:** 4.6 matching by phone and email.
 
 Stage 4 plan as posted (Dec 5, 2026):
 

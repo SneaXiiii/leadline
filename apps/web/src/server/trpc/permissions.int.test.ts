@@ -291,6 +291,15 @@ describe("tRPC permission middleware", () => {
         role === "member" ? "FORBIDDEN" : "UNPROCESSABLE_CONTENT",
       );
       expect(await codeOf(() => caller.imports.get({ id: someId }))).toBe("NOT_FOUND");
+      // The mapping step is for people who import; others are refused before the lookup.
+      const mappingStep = [
+        () => caller.imports.suggestMapping({ id: someId }),
+        () => caller.imports.saveMapping({ id: someId, target: "lead", mapping: {} }),
+        () => caller.imports.chooseTab({ id: someId, tab: "Leads" }),
+      ];
+      for (const call of mappingStep) {
+        expect(await codeOf(call)).toBe(role === "member" ? "FORBIDDEN" : "NOT_FOUND");
+      }
     }
     const signedOut = createCaller({ db, userId: null, origin });
     expect(await codeOf(() => signedOut.imports.fromGoogleSheet(notALink))).toBe("UNAUTHORIZED");
