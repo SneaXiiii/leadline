@@ -98,6 +98,19 @@ export const leadUpdate = leadFields.partial().extend({
   lastName: text(100).optional(),
 });
 
+/**
+ * One imported row's standard fields (task 4.6), checked with the same rules as the forms. The
+ * name rule depends on whether the row becomes a new record, so the import checks it itself.
+ */
+export const leadImportRow = leadFields.omit({
+  customFields: true,
+  status: true,
+  phoneCountry: true,
+});
+export const contactImportRow = contactFields
+  .omit({ customFields: true, accountId: true, lifecycleStage: true, phoneCountry: true })
+  .extend({ companyName: optionalText() });
+
 const dealFields = z.object({
   name: requiredText("a name for the deal"),
   accountId: optionalId,

@@ -172,6 +172,7 @@ export {
   saveImportMapping,
   type MappingSuggestion,
 } from "./import/mapping.ts";
+export { checkImport, runImport } from "./import/run.ts";
 export {
   checkMapping,
   guessMapping,

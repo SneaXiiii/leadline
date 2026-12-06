@@ -64,7 +64,8 @@ duplicates, invalid phones and unreachable rows), plus:
 ## leads-50k.csv
 
 Like `clean-leads.csv` but 50,000 rows (about 6 MB). Every email and phone is unique, so a
-first import creates 50,000 leads and a second import of the same file updates them all.
+first import creates 50,000 leads, and a second import of the same file matches every row to the
+lead it made (nothing new, so every row is skipped and no lead is duplicated).
 
 ## multi-tab.xlsx
 

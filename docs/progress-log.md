@@ -149,7 +149,24 @@ guess) and `saveImportMapping` (also upserts the saved mapping); `chooseImportTa
 select per column with examples); "Import" button on Leads and Contacts for admins and managers;
 members see a message instead. Saving the mapping leaves the import at `uploaded`: the check in
 4.6/4.7 moves it on. Tests: `columns.test.ts`, `mapping.int.test.ts`, `e2e/imports.spec.ts`.
-**Next:** 4.6 matching by phone and email.
+**4.6 done:** migrations `0016_stage_4_import_row_notes.sql` (`import_rows.note`: why a row is
+skipped, or what an update changes) and `0017_stage_4_import_rows_recheck.sql` (admins and
+managers may delete the rows of an import that hasn't run, so checking again replaces them;
+never after it runs). `import/rows.ts` (pure): `prepareRow` (mapping → form-shaped values, full
+name split into first and last, checked with `leadImportRow` / `contactImportRow` from the
+record schemas and `cleanCustomFields`; blank cells never clear a value; a bad phone or email is
+kept as typed and flagged, as in manual entry, not an error), `newRecordProblems` (no name, a
+required custom field), `changedKeys` (email compared normalised, phone by E.164, company case
+blind). `import/run.ts`: `checkImport` (match by normalised email, then E.164 phone, oldest
+record wins; the same person again in the file → skip "The same person as row N"; converted
+lead → skip; nothing new → skip; else update or new; import becomes `ready` with counts) and
+`runImport` (1,000 rows per transaction: new rows re-matched in case someone added the person
+since the check, then inserted in bulk with audit rows; updates locked, saved with
+`saveChanges`, old column values kept in `previous_values` for undo; a contact's company found
+by name in any case or created; `done`, or `failed` and rethrown). No route or screen yet: the
+review screen (4.7) and the job (4.8) call these. Decided: a matched row with nothing new is a
+**skip**, not an update; the fixture README's 50k note now says so.
+**Next:** 4.7 review screen.
 
 Stage 4 plan as posted (Dec 5, 2026):
 

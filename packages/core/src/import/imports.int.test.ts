@@ -177,13 +177,20 @@ describe("imports (task 4.4)", () => {
     const stranger = await setUp(db);
     expect(await visibleTo(stranger.admin.userId)).toHaveLength(0);
 
-    // Nobody deletes them: they're what make undo possible.
-    const deleted = await rejectedBy(db, (tx) =>
-      withUser(tx, admin.userId, (as) =>
-        as.delete(schema.importRows).where(eq(schema.importRows.importId, saved.id)),
-      ),
-    );
-    expect(deleted).toMatch(/permission denied/);
+    // Once the import has run, nobody deletes its rows: they're what make undo possible.
+    const deleteAs = (userId: string) =>
+      withUser(db, userId, (as) =>
+        as
+          .delete(schema.importRows)
+          .where(eq(schema.importRows.importId, saved.id))
+          .returning({ id: schema.importRows.id }),
+      );
+    await db.update(schema.imports).set({ status: "done" }).where(eq(schema.imports.id, saved.id));
+    expect(await deleteAs(admin.userId)).toHaveLength(0);
+    // Before it runs, an importer may replace them (checking again, task 4.6); a member can't.
+    await db.update(schema.imports).set({ status: "ready" }).where(eq(schema.imports.id, saved.id));
+    expect(await deleteAs(member.userId)).toHaveLength(0);
+    expect(await deleteAs(manager.userId)).toHaveLength(1);
   });
 
   test("if the file can't be stored, the import isn't kept either", async ({ db }) => {

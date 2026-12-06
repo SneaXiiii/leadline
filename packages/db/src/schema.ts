@@ -971,6 +971,8 @@ export const importRows = pgTable(
     /** The row's values after mapping and cleaning (field key → value). */
     values: jsonb().$type<Record<string, unknown>>(),
     errors: jsonb().$type<{ field: string; message: string }[]>().notNull().default([]),
+    /** Why a row is skipped or what an update changes, in words for people (task 4.6). */
+    note: text(),
     /** The record created or updated (or matched, for a skip). */
     recordType: recordType(),
     recordId: uuid(),
