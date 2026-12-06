@@ -1,0 +1,280 @@
+"use client";
+
+import type { ImportRowView, ImportSummary } from "@leadline/core";
+import type { ImportRowAction } from "@leadline/core/schemas";
+import { Alert } from "@leadline/ui/alert";
+import { Button } from "@leadline/ui/button";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
+import { useId, useState } from "react";
+import { useTRPC } from "@/trpc/client.tsx";
+
+const FILTERS: { action: ImportRowAction | undefined; label: string }[] = [
+  { action: undefined, label: "All" },
+  { action: "new", label: "New" },
+  { action: "update", label: "Updates" },
+  { action: "skip", label: "Skipped" },
+  { action: "error", label: "Errors" },
+];
+
+const RESULT_LABELS: Record<ImportRowAction, string> = {
+  new: "New",
+  update: "Update",
+  skip: "Skip",
+  error: "Error",
+};
+
+const plural = (n: number, one: string, many = `${one}s`) =>
+  `${n.toLocaleString("en")} ${n === 1 ? one : many}`;
+
+/**
+ * The review step of an import (task 4.7): what each row will do, counted and row by row, before
+ * anything is saved. Importing saves the new and updated rows; rows with errors are left out.
+ */
+export function ReviewImport({ id }: { id: string }) {
+  const trpc = useTRPC();
+  const queryClient = useQueryClient();
+  const [error, setError] = useState<string>();
+  const summary = useQuery(trpc.imports.get.queryOptions({ id }));
+  const run = useMutation(
+    trpc.imports.run.mutationOptions({
+      onSuccess: async () => {
+        setError(undefined);
+        await queryClient.invalidateQueries({ queryKey: trpc.imports.pathKey() });
+      },
+      onError: async (e) => {
+        setError(e.message);
+        await queryClient.invalidateQueries({ queryKey: trpc.imports.get.pathKey() });
+      },
+    }),
+  );
+
+  if (summary.error) {
+    return (
+      <main className="flex flex-col gap-4">
+        <h1 className="text-2xl font-semibold tracking-tight">Review import</h1>
+        <Alert tone="error">{summary.error.message}</Alert>
+      </main>
+    );
+  }
+  const sheet = summary.data;
+  if (!sheet) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  const list = sheet.target === "contact" ? "/contacts" : "/leads";
+
+  return (
+    <main className="flex flex-col gap-6">
+      <div className="grid gap-1">
+        <h1 className="text-2xl font-semibold tracking-tight break-words">
+          Review {sheet.fileName}
+        </h1>
+        <p className="text-muted-foreground">
+          {sheet.status === "ready"
+            ? "Nothing is saved until you import. Check what each row will do."
+            : null}
+          {sheet.status === "uploaded" ? "The rows haven't been checked yet." : null}
+        </p>
+      </div>
+      {error ? <Alert tone="error">{error}</Alert> : null}
+      {sheet.status === "uploaded" ? (
+        <p>
+          <Link href={`/imports/${id}`} className="underline">
+            Choose the columns and check the rows
+          </Link>
+        </p>
+      ) : (
+        <>
+          <Outcome sheet={sheet} list={list} />
+          {sheet.status === "ready" ? (
+            <Confirm
+              sheet={sheet}
+              busy={run.isPending}
+              onImport={() => {
+                run.mutate({ id });
+              }}
+            />
+          ) : null}
+          <Rows sheet={sheet} />
+        </>
+      )}
+    </main>
+  );
+}
+
+/** What happened, once the import has run (or what's happening). */
+function Outcome({ sheet, list }: { sheet: ImportSummary; list: string }) {
+  const { counts } = sheet;
+  if (sheet.status === "done") {
+    return (
+      <Alert tone="success">
+        Import finished: {counts.new.toLocaleString("en")} added as new,{" "}
+        {counts.update.toLocaleString("en")} updated, {counts.skip.toLocaleString("en")} skipped
+        {counts.error ? `, ${plural(counts.error, "row")} left out with errors` : ""}.{" "}
+        <Link href={list} className="underline">
+          Open the list
+        </Link>
+      </Alert>
+    );
+  }
+  if (sheet.status === "failed") {
+    return <Alert tone="error">{sheet.failure ?? "The import stopped part way."}</Alert>;
+  }
+  if (sheet.status === "running" || sheet.status === "queued") {
+    return <Alert>Importing…</Alert>;
+  }
+  return null;
+}
+
+function Confirm({
+  sheet,
+  busy,
+  onImport,
+}: {
+  sheet: ImportSummary;
+  busy: boolean;
+  onImport: () => void;
+}) {
+  const id = useId();
+  const { counts } = sheet;
+  const saving = counts.new + counts.update;
+  return (
+    <section aria-labelledby={id} className="grid gap-3 rounded-xl border p-4">
+      <h2 id={id} className="text-lg font-semibold">
+        Ready to import
+      </h2>
+      <p className="text-sm">
+        {plural(counts.new, "new row")} and {plural(counts.update, "update")} will be saved;{" "}
+        {plural(counts.skip, "row")} will be skipped.
+        {counts.error
+          ? ` ${plural(counts.error, "row")} with errors will be left out: fix them in the sheet and import it again to add them.`
+          : ""}
+      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button disabled={busy || saving === 0} onClick={onImport}>
+          {busy ? "Importing…" : `Import ${plural(saving, "row")}`}
+        </Button>
+        <Button asChild variant="outline">
+          <Link href={`/imports/${sheet.id}`}>Back to columns</Link>
+        </Button>
+      </div>
+      {saving === 0 ? (
+        <p className="text-sm text-muted-foreground">
+          Nothing to import: every row is skipped or has errors.
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
+const nameOf = (row: ImportRowView) =>
+  [row.values.firstName, row.values.lastName].filter(Boolean).join(" ") ||
+  (row.values.companyName ?? "");
+
+/** Every row with what it does, filtered by kind, a page at a time. */
+function Rows({ sheet }: { sheet: ImportSummary }) {
+  const trpc = useTRPC();
+  const id = useId();
+  const [action, setAction] = useState<ImportRowAction>();
+  const rows = useInfiniteQuery(
+    trpc.imports.rows.infiniteQueryOptions(action ? { id: sheet.id, action } : { id: sheet.id }, {
+      getNextPageParam: (page) => page.nextCursor ?? undefined,
+    }),
+  );
+  const shown = rows.data?.pages.flatMap((p) => p.rows) ?? [];
+  const total = sheet.counts.new + sheet.counts.update + sheet.counts.skip + sheet.counts.error;
+  const countOf = (a: ImportRowAction | undefined) => (a ? sheet.counts[a] : total);
+
+  return (
+    <section aria-labelledby={id} className="grid gap-3">
+      <h2 id={id} className="text-lg font-semibold">
+        Rows
+      </h2>
+      <div role="group" aria-label="Show rows" className="flex flex-wrap gap-2">
+        {FILTERS.map((f) => (
+          <Button
+            key={f.label}
+            size="sm"
+            variant={action === f.action ? "default" : "outline"}
+            aria-pressed={action === f.action}
+            onClick={() => {
+              setAction(f.action);
+            }}
+          >
+            {f.label} <span data-testid={`count-${f.action ?? "all"}`}>{countOf(f.action)}</span>
+          </Button>
+        ))}
+      </div>
+      <div
+        role="region"
+        aria-label="Rows of the sheet"
+        // Focusable so keyboard users can scroll the table sideways on a narrow screen.
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+        tabIndex={0}
+        className="overflow-x-auto rounded-xl border focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+      >
+        <table className="w-full text-left text-sm">
+          <caption className="sr-only">Rows of the sheet and what each will do</caption>
+          <thead className="border-b bg-muted/50">
+            <tr>
+              <th scope="col" className="px-3 py-2 font-medium">
+                Row
+              </th>
+              <th scope="col" className="px-3 py-2 font-medium">
+                Result
+              </th>
+              <th scope="col" className="px-3 py-2 font-medium">
+                Name
+              </th>
+              <th scope="col" className="px-3 py-2 font-medium">
+                Email
+              </th>
+              <th scope="col" className="px-3 py-2 font-medium">
+                Phone
+              </th>
+              <th scope="col" className="px-3 py-2 font-medium">
+                Details
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y">
+            {shown.map((row) => (
+              <tr key={row.rowNumber}>
+                <td className="px-3 py-2 tabular-nums">{row.rowNumber}</td>
+                <td className="px-3 py-2">{row.action ? RESULT_LABELS[row.action] : ""}</td>
+                <td className="px-3 py-2">{nameOf(row)}</td>
+                <td className="px-3 py-2 break-all">{row.values.email ?? ""}</td>
+                <td className="px-3 py-2 whitespace-nowrap">{row.values.phone ?? ""}</td>
+                <td className="px-3 py-2">
+                  {row.errors.length ? (
+                    <span className="text-destructive">
+                      {row.errors.map((e) => e.message).join(" ")}
+                    </span>
+                  ) : (
+                    (row.note ?? "")
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {shown.length === 0 ? (
+          <p className="p-3 text-sm text-muted-foreground">
+            {rows.isPending ? "Loading…" : "No rows of this kind."}
+          </p>
+        ) : null}
+      </div>
+      {rows.hasNextPage ? (
+        <div>
+          <Button
+            variant="outline"
+            disabled={rows.isFetchingNextPage}
+            onClick={() => {
+              void rows.fetchNextPage();
+            }}
+          >
+            {rows.isFetchingNextPage ? "Loading…" : "Show more rows"}
+          </Button>
+        </div>
+      ) : null}
+    </section>
+  );
+}

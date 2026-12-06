@@ -166,7 +166,17 @@ since the check, then inserted in bulk with audit rows; updates locked, saved wi
 by name in any case or created; `done`, or `failed` and rethrown). No route or screen yet: the
 review screen (4.7) and the job (4.8) call these. Decided: a matched row with nothing new is a
 **skip**, not an update; the fixture README's 50k note now says so.
-**Next:** 4.7 review screen.
+**4.7 done:** `import/review.ts` (`listImportRows`: keyset pages by row number, optionally one
+kind), the import summary now carries `counts`, `processedRows` and `failure`; tRPC
+`imports.check`, `imports.rows` (infinite) and `imports.run` (synchronous for now; 4.8 moves it
+to pg-boss). The mapping step's button is now "Save and check rows": it saves, checks and opens
+`/imports/[id]/review`: counts as filter buttons (All, New, Updates, Skipped, Errors), a table of
+rows (row, result, name, email, phone, the note or the errors) in a keyboard-scrollable region,
+"Import N rows" (new + updates; says how many rows with errors are left out), "Back to columns",
+and the outcome once it has run. A mapping page for an import that already ran links to its
+review instead. Tests: `review.int.test.ts`, `e2e/import-review.spec.ts` (with errors: 0 leads
+until confirmed, then 3), permission tests for the new procedures.
+**Next:** 4.8 pg-boss job with progress, undo.
 
 Stage 4 plan as posted (Dec 5, 2026):
 

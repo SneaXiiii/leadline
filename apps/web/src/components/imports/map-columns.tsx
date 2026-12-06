@@ -6,6 +6,8 @@ import { Alert } from "@leadline/ui/alert";
 import { Button } from "@leadline/ui/button";
 import { NativeSelect } from "@leadline/ui/native-select";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { useTRPC } from "@/trpc/client.tsx";
 
@@ -22,14 +24,14 @@ const FROM_NOTES: Record<MappingSuggestion["from"], string> = {
 
 /**
  * The mapping step of an import (task 4.5): the tab (for a workbook), what the rows become, and
- * which field each column goes into. Saving remembers the mapping for sheets with these columns.
+ * which field each column goes into. Saving remembers the mapping for sheets with these columns,
+ * checks the rows, and opens the review (task 4.7).
  */
 export function MapColumns({ id }: { id: string }) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const [target, setTarget] = useState<ImportTarget>();
   const [error, setError] = useState<string>();
-  const [saved, setSaved] = useState(false);
   const summary = useQuery(trpc.imports.get.queryOptions({ id }));
   const suggestion = useQuery({
     ...trpc.imports.suggestMapping.queryOptions(target ? { id, target } : { id }),
@@ -44,7 +46,6 @@ export function MapColumns({ id }: { id: string }) {
     trpc.imports.chooseTab.mutationOptions({
       onSuccess: async () => {
         setError(undefined);
-        setSaved(false);
         setTarget(undefined);
         await refresh();
       },
@@ -63,6 +64,22 @@ export function MapColumns({ id }: { id: string }) {
     );
   }
   const sheet = summary.data;
+  if (sheet && sheet.status !== "uploaded" && sheet.status !== "ready") {
+    return (
+      <main className="flex flex-col gap-4">
+        <h1 className="text-2xl font-semibold tracking-tight break-words">
+          Import {sheet.fileName}
+        </h1>
+        <p>
+          This import has already run, so its columns can&apos;t change.{" "}
+          <Link href={`/imports/${id}/review`} className="underline">
+            See what it did
+          </Link>
+          .
+        </p>
+      </main>
+    );
+  }
   return (
     <main className="flex flex-col gap-6">
       <div className="grid gap-1">
@@ -92,18 +109,7 @@ export function MapColumns({ id }: { id: string }) {
           key={`${String(sheet.version)}:${suggestion.data.target}:${suggestion.data.from}`}
           sheet={sheet}
           suggestion={suggestion.data}
-          saved={saved}
-          onTarget={(next) => {
-            setSaved(false);
-            setTarget(next);
-          }}
-          onEdit={() => {
-            setSaved(false);
-          }}
-          onSaved={async () => {
-            await refresh();
-            setSaved(true);
-          }}
+          onTarget={setTarget}
         />
       ) : (
         <p className="text-sm text-muted-foreground">
@@ -150,33 +156,33 @@ function TabPicker({
 function MappingForm({
   sheet,
   suggestion,
-  saved,
   onTarget,
-  onEdit,
-  onSaved,
 }: {
   sheet: ImportSummary;
   suggestion: MappingSuggestion;
-  saved: boolean;
   onTarget: (target: ImportTarget) => void;
-  onEdit: () => void;
-  onSaved: () => Promise<void>;
 }) {
   const trpc = useTRPC();
+  const router = useRouter();
+  const queryClient = useQueryClient();
   const id = useId();
   const [mapping, setMapping] = useState<Record<string, string>>(suggestion.mapping);
   const [error, setError] = useState<string>();
-  const save = useMutation(
-    trpc.imports.saveMapping.mutationOptions({
-      onSuccess: async () => {
-        setError(undefined);
-        await onSaved();
-      },
-      onError: (e) => {
-        setError(e.message);
-      },
-    }),
-  );
+  const save = useMutation(trpc.imports.saveMapping.mutationOptions());
+  const check = useMutation(trpc.imports.check.mutationOptions());
+  const busy = save.isPending || check.isPending;
+  /** Saves the mapping, checks every row against what's there, then shows the review. */
+  const saveAndCheck = async () => {
+    setError(undefined);
+    try {
+      await save.mutateAsync({ id: sheet.id, target: suggestion.target, mapping });
+      await check.mutateAsync({ id: sheet.id });
+      await queryClient.invalidateQueries({ queryKey: trpc.imports.pathKey() });
+      router.push(`/imports/${sheet.id}/review`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "That didn't work. Try again.");
+    }
+  };
   const standard = suggestion.fields.filter((f) => f.group === "standard");
   const custom = suggestion.fields.filter((f) => f.group === "custom");
 
@@ -186,8 +192,7 @@ function MappingForm({
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
-        onEdit();
-        save.mutate({ id: sheet.id, target: suggestion.target, mapping });
+        void saveAndCheck();
       }}
     >
       <fieldset className="grid gap-2">
@@ -242,7 +247,6 @@ function MappingForm({
                   value={mapping[header] ?? ""}
                   onChange={(e) => {
                     const key = e.target.value;
-                    onEdit();
                     setMapping((current) => {
                       const rest = Object.entries(current).filter(([h]) => h !== header);
                       return Object.fromEntries(key ? [...rest, [header, key]] : rest);
@@ -274,14 +278,9 @@ function MappingForm({
       </section>
 
       {error ? <Alert tone="error">{error}</Alert> : null}
-      {saved ? (
-        <Alert tone="success">
-          Mapping saved. The next sheet with these columns will be mapped the same way.
-        </Alert>
-      ) : null}
       <div>
-        <Button type="submit" disabled={save.isPending}>
-          {save.isPending ? "Saving…" : "Save mapping"}
+        <Button type="submit" disabled={busy}>
+          {busy ? "Checking the rows…" : "Save and check rows"}
         </Button>
       </div>
     </form>

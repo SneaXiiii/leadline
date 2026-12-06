@@ -32,3 +32,15 @@ export const importMappingSave = z.object({
   mapping: z.record(z.string().max(500), z.string().min(1).max(80)),
 });
 export type ImportMappingSaveInput = z.input<typeof importMappingSave>;
+
+export const IMPORT_ROW_ACTIONS = ["new", "update", "skip", "error"] as const;
+export type ImportRowAction = (typeof IMPORT_ROW_ACTIONS)[number];
+
+/** A page of a checked import's rows, optionally one kind only (task 4.7). */
+export const importRowsQuery = z.object({
+  id: z.uuid(),
+  action: z.enum(IMPORT_ROW_ACTIONS).optional(),
+  /** The last row number of the previous page. */
+  cursor: z.number().int().min(0).nullish(),
+  limit: z.number().int().min(1).max(200).default(50),
+});

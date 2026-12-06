@@ -173,6 +173,8 @@ export {
   type MappingSuggestion,
 } from "./import/mapping.ts";
 export { checkImport, runImport } from "./import/run.ts";
+export { listImportRows, type ImportRowView, type ImportRowsPage } from "./import/review.ts";
+export type { ImportValues, RowProblem } from "./import/rows.ts";
 export {
   checkMapping,
   guessMapping,

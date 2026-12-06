@@ -36,6 +36,11 @@ export interface ImportSummary {
   /** Column header → field key, once mapped. */
   mapping: Record<string, string>;
   status: (typeof schema.importStatus.enumValues)[number];
+  /** What the rows do, once checked; what they did, once run. */
+  counts: schema.ImportCounts;
+  processedRows: number;
+  /** Why it failed, in words for people. */
+  failure: string | null;
   version: number;
   createdAt: Date;
 }
@@ -117,6 +122,9 @@ export const summaryColumns = {
   target: imports.target,
   mapping: imports.mapping,
   status: imports.status,
+  counts: imports.counts,
+  processedRows: imports.processedRows,
+  failure: imports.failure,
   version: imports.version,
   createdAt: imports.createdAt,
 };

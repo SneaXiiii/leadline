@@ -37,10 +37,13 @@ test("map a sheet's columns; uploading it again reuses the mapping", async ({ pa
   ).toBeVisible();
   await expectNoA11yViolations(page);
 
-  // Skip Source, keep the rest, save.
+  // Skip Source, keep the rest, save: the rows are checked and the review opens.
   await column(page, "Source").selectOption({ label: "Don't import" });
-  await page.getByRole("button", { name: "Save mapping" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Mapping saved" })).toBeVisible();
+  await page.getByRole("button", { name: "Save and check rows" }).click();
+  await expect(page).toHaveURL(/\/imports\/[0-9a-f-]{36}\/review$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Review clean-leads.csv" }),
+  ).toBeVisible();
 
   await upload(page, "clean-leads.csv");
   await expect(page.getByTestId("mapping-from")).toContainText("the mapping you saved");
@@ -64,7 +67,7 @@ test("a workbook: choose the tab, import as contacts, and a bad mapping is expla
   await expectNoA11yViolations(page);
 
   await column(page, "Full name").selectOption({ label: "Don't import" });
-  await page.getByRole("button", { name: "Save mapping" }).click();
+  await page.getByRole("button", { name: "Save and check rows" }).click();
   await expect(
     page.getByRole("alert").filter({ hasText: "Choose the column with each contact's name." }),
   ).toBeVisible();
