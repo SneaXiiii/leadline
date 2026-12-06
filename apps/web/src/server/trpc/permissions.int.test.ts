@@ -276,4 +276,24 @@ describe("tRPC permission middleware", () => {
       "UNAUTHORIZED",
     );
   });
+
+  test("admins and managers start imports; members and signed-out callers can't", async ({
+    db,
+  }) => {
+    const { workspaceId } = await createWorkspaceWithUser(db, "admin");
+    const notALink = { link: "https://example.com/not-a-sheet" };
+    for (const role of ["admin", "manager", "member"] as const) {
+      const person = await createUser(db);
+      await addMember(db, workspaceId, person.id, role);
+      const caller = createCaller({ db, userId: person.id, origin });
+      // A bad link is refused before anything is fetched, so allowed roles get a validation error.
+      expect(await codeOf(() => caller.imports.fromGoogleSheet(notALink))).toBe(
+        role === "member" ? "FORBIDDEN" : "UNPROCESSABLE_CONTENT",
+      );
+      expect(await codeOf(() => caller.imports.get({ id: someId }))).toBe("NOT_FOUND");
+    }
+    const signedOut = createCaller({ db, userId: null, origin });
+    expect(await codeOf(() => signedOut.imports.fromGoogleSheet(notALink))).toBe("UNAUTHORIZED");
+    expect(await codeOf(() => signedOut.imports.get({ id: someId }))).toBe("UNAUTHORIZED");
+  });
 });

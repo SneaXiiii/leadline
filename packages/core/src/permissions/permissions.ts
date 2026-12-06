@@ -19,6 +19,7 @@ export const ACTIONS = [
   "settings.manage",
   "activities.log",
   "tasks.manage",
+  "imports.manage",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -36,6 +37,7 @@ const GRANTS: Record<MembershipRole, ReadonlySet<Action>> = {
     "views.manage",
     "activities.log",
     "tasks.manage",
+    "imports.manage",
   ]),
   member: new Set([
     "workspace.read",

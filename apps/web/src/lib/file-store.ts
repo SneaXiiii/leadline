@@ -2,15 +2,21 @@ import "server-only";
 import type { FileStore } from "@leadline/core";
 import { createSupabaseAdminClient } from "./supabase/server.ts";
 
-const BUCKET = "attachments";
+/** The private buckets: timeline attachments, and sheets being imported. */
+export type Bucket = "attachments" | "imports";
 
-/** Attachments in the private Supabase Storage bucket, reached with the server's secret key. */
-export function supabaseFileStore(): FileStore {
-  const bucket = () => createSupabaseAdminClient().storage.from(BUCKET);
+/** Files in a private Supabase Storage bucket, reached with the server's secret key. */
+export function supabaseFileStore(name: Bucket = "attachments"): FileStore {
+  const bucket = () => createSupabaseAdminClient().storage.from(name);
   return {
     async put(path, bytes, contentType) {
       const { error } = await bucket().upload(path, bytes, { contentType, upsert: false });
       if (error) throw error;
+    },
+    async get(path) {
+      const { data, error } = await bucket().download(path);
+      if (error) throw error;
+      return new Uint8Array(await data.arrayBuffer());
     },
     async signedUrl(path, seconds, downloadAs) {
       // Always as a download: nothing uploaded is ever rendered as a page on our origin.

@@ -2,6 +2,7 @@ import "server-only";
 import { createCallerFactory, router } from "./init.ts";
 import { fieldsRouter } from "./routers/fields.ts";
 import { homeRouter } from "./routers/home.ts";
+import { importsRouter } from "./routers/imports.ts";
 import { membersRouter } from "./routers/members.ts";
 import { recordsRouter } from "./routers/records.ts";
 import { searchRouter } from "./routers/search.ts";
@@ -13,6 +14,7 @@ import { viewsRouter } from "./routers/views.ts";
 export const appRouter = router({
   fields: fieldsRouter,
   home: homeRouter,
+  imports: importsRouter,
   members: membersRouter,
   records: recordsRouter,
   search: searchRouter,

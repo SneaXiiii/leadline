@@ -14,7 +14,7 @@ what is waiting on a person.
 
 ## Current state (update this section every checkpoint)
 
-_Last updated: Dec 5, 2026._
+_Last updated: Dec 7, 2026._
 
 **Stage 0: done**, gate passed (CI green on PR #1, which is open for review).
 
@@ -122,7 +122,17 @@ login; 20 MB and 20 s caps), `ReplayHttpClient` (same redirect handling over rec
 responses). Responses in `packages/testing/fixtures/google-sheets-responses.json` are
 **hand-written** to match Google's behaviour, not captured live. **Manual check with a real
 shared sheet is waiting on the owner** (possible once the import screen exists, 4.5).
-**Next:** 4.4 upload, `imports` and `import_rows`.
+**4.4 done:** migrations `0012_stage_4_imports.sql` (tables `imports`, `import_rows`; status
+uploaded → ready → queued → running → done | failed, then undoing → undone) and
+`0013_stage_4_imports_rls.sql` (everyone in the workspace reads; admins and managers insert and
+update; nobody deletes; private `imports` bucket, 20 MB). `import/imports.ts`: `sheetFileType`
+(by content, not name: empty, over 20 MB, .xls, wrong extension and disguised files refused with
+a reason), `uploadImport`, `importGoogleSheet`, `getImport`; the first tab with rows is chosen for
+a workbook; row and stored file in one transaction. `FileStore.get`; web `supabaseFileStore`
+takes a bucket. Route `POST /api/imports` (multipart `file`; 413 before reading an oversized
+body), tRPC `imports.fromGoogleSheet` / `imports.get`, permission `imports.manage` (admins,
+managers). Tests: `import/imports.int.test.ts`, `e2e/imports-api.spec.ts`, permission test.
+**Next:** 4.5 mapping wizard.
 
 Stage 4 plan as posted (Dec 5, 2026):
 

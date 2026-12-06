@@ -4,6 +4,8 @@
  */
 export interface FileStore {
   put(path: string, bytes: Uint8Array, contentType: string): Promise<void>;
+  /** The file's bytes; rejects if there's nothing at `path`. */
+  get(path: string): Promise<Uint8Array>;
   /** A link that works for `seconds`, for viewing or downloading the file. */
   signedUrl(path: string, seconds: number, downloadAs?: string): Promise<string>;
 }
@@ -15,6 +17,11 @@ export class MemoryFileStore implements FileStore {
   put(path: string, bytes: Uint8Array, contentType: string): Promise<void> {
     this.files.set(path, { bytes, contentType });
     return Promise.resolve();
+  }
+
+  get(path: string): Promise<Uint8Array> {
+    const file = this.files.get(path);
+    return file ? Promise.resolve(file.bytes) : Promise.reject(new Error(`no file at ${path}`));
   }
 
   signedUrl(path: string, seconds: number): Promise<string> {
