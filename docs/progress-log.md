@@ -25,6 +25,10 @@ production build (29 tests, desktop and 360 px, axe on every screen). The gate's
 
 **Waiting on the owner:**
 
+- **Stage 4 gate:** import your real lead sheets (Leads or Contacts → Import) and check the
+  counts on the review screen and that nothing is duplicated; then decide whether the founding
+  team can use Leadline daily on one machine (the milestone). Every Stage 4 task is done; the gate
+  needs real data, which isn't in the repo.
 - **4.3 manual check:** import a real Google Sheet shared as "Anyone with the link" (once the
   import screen from 4.5 is in), and one that isn't shared, to see the message.
 
@@ -97,7 +101,8 @@ transcript, and the dashboard's Recently viewed. `pnpm check` green (200 unit, 1
 integration); E2E 86 passed against the production build. The owner may still want to run the
 day by hand as a seeded user (e.g. `sara@northwind.test`).
 
-**Stage 4: in progress** on branch `feat/phase1-stage-4` (stacked on `feat/phase1-stage-3`,
+**Stage 4: all tasks done (4.1 to 4.9); gate waiting on the owner** (real sheets, above). CI
+green on PR #5, ready for review. On branch `feat/phase1-stage-4` (stacked on `feat/phase1-stage-3`,
 PR #4). **4.1 done:** `packages/testing/fixtures/` (`clean-leads.csv` 200 rows,
 `messy-leads.csv` and `messy-leads.xlsx` 120 rows each with 10 deliberate duplicates,
 `leads-50k.csv`, `multi-tab.xlsx` with Leads 80 / Contacts 60), described in
@@ -472,6 +477,13 @@ backslashes. Write code that contains backslashes with the editor tools, then gr
 - **Supabase's own SQL seed is off** (`supabase/config.toml`); seeding is task 1.7.
 
 ## Log
+
+### Dec 7, 2026 (Stage 4, part 2)
+
+- Resumed with 4.4 half-built and uncommitted; finished it, then built 4.5 to 4.9, one commit per
+  task. `pnpm check` green (251 unit, 182 integration); E2E 104 passed on the dev server and the
+  production build; CI green on PR #5. The 50,000-row timing check is `pnpm test:speed` (37 s).
+- Stopped at the Stage 4 gate: it needs the owner's real lead sheets.
 
 ### Dec 4, 2026 (Stage 2, part 3)
 
