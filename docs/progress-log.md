@@ -597,6 +597,15 @@ dev`, so the Realtime E2E tests cover it.
   Converted +1, Open cases +1, Ayesha's calls +1, no page errors and no 5xx: **PASS**. Found and
   fixed on the way: a list loaded before an import kept its old count after "Open the list"
   (`fix(imports)` commit); the runbook no longer says the call moves to the contact.
+- **CI fixes after the gate (Dec 8):** (1) `lists.spec.ts` clicked an unscoped "Contacts" link;
+  the dashboard's empty "Recently viewed" panel (6.4) links to contacts too, so it was ambiguous
+  in CI (the seeded admin has no views there). Scoped to the main navigation. (2) `fix(home)`:
+  opening a record notes the view in the background; the dashboard now refreshes once that is
+  saved (a `dashboard.spec.ts` flake). (3) `fix(5.6)`: two people pressing Next lead at once can
+  pick the same lead and the loser retries; with 20 at once on CI one caller lost more than 5
+  times and got "no leads" (`claims.int.test.ts`). Each lost try means someone else got a lead,
+  so the limit is now 20. Confirmed collisions happen locally by dropping the limit to 1 (2 of 5
+  runs failed). CI green on `e3ecac4` (PR #7).
 
 ### Dec 7, 2026 (Stage 5 starts)
 
