@@ -6,6 +6,7 @@ import { NoteView } from "@/components/home/note-view.tsx";
 import { formatCustomValue, LIST_DEFINITIONS } from "@/components/record-list/definitions.ts";
 import { formatDate, formatMoney } from "@/lib/format.ts";
 import { listPath, recordPath } from "@/lib/record-paths.ts";
+import { LiveRecord } from "./live-record.tsx";
 
 const linkClass = "font-medium underline-offset-4 hover:underline";
 
@@ -19,7 +20,7 @@ export function DetailPage({
   children,
 }: {
   type: ListType;
-  /** The record's id, to note the visit for "Recently viewed". */
+  /** The record's id: to note the visit for "Recently viewed" and keep the page live. */
   id: string;
   title: string;
   subtitle?: ReactNode;
@@ -47,6 +48,7 @@ export function DetailPage({
         <div className="grid min-w-0 gap-1">
           <h1 className="text-2xl font-semibold tracking-tight break-words">{title}</h1>
           {subtitle ? <p className="text-muted-foreground">{subtitle}</p> : null}
+          <LiveRecord type={type} id={id} />
         </div>
         {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
       </header>

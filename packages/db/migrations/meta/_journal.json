@@ -169,6 +169,13 @@
       "when": 1796607685630,
       "tag": "0023_stage_5_visibility_fast",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796659293687,
+      "tag": "0024_stage_5_realtime",
+      "breakpoints": true
     }
   ]
 }

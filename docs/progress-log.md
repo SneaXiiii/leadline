@@ -553,7 +553,25 @@ backslashes. Write code that contains backslashes with the editor tools, then gr
   ISO 8601 UTC (was Postgres text, which browsers don't parse reliably); `FieldClash` exported
   from core. Tests: `fields.test.ts`, `clash.int.test.ts` (link name, ISO time),
   `e2e/conflict.spec.ts` (two browser sessions: take theirs, then keep mine; axe).
-  `pnpm check` green (254 unit, 195 integration). **Next: 5.5** live updates and presence.
+  `pnpm check` green (254 unit, 195 integration).
+- **5.5 done:** migration `0024_stage_5_realtime.sql`: contacts, accounts, leads, deals, cases in
+  the `supabase_realtime` publication (Realtime applies each subscriber's own RLS to changes);
+  `app.sees_topic(topic)` (security **invoker**, so it follows the 5.2 rules) and policies
+  `record_presence_receive` / `record_presence_send` on `realtime.messages`: presence on the
+  private channel `record:<type>:<id>` only for people who can see that record. Web:
+  `lib/supabase/browser.ts` (browser client, Realtime only), `components/record-detail/
+live-record.tsx` (server: the signed-in member) + `live-record-client.tsx` (a public
+  `changes:<type>:<id>` channel for UPDATEs that calls `router.refresh()`; a private presence
+  channel keyed by user id; "Sara is viewing" as a `role="status"` line under the title).
+  `EditRecord`'s form is keyed on the record id only (was id + version): a live refresh must not
+  wipe a form someone is typing in; the dialog content mounts on open anyway. Tests:
+  `tenancy/realtime.int.test.ts` (who may join a channel, as Realtime asks it),
+  `viewing-text.test.ts`, `e2e/live.spec.ts` (presence both ways, a saved change shows in the
+  other browser with no page load, an open form keeps its typing, leaving drops the name).
+  `pnpm check` green (258 unit, 197 integration); full E2E 110 passed on the dev server (one
+  cold-compile timeout in `dashboard.spec.ts`, passes 3/3 on rerun); key specs green on the
+  production build. Live updates cover detail pages only; lists don't update live (not needed
+  by the plan). **Next: 5.6** call queue.
 
 ### Dec 7, 2026 (Stage 4, part 2)
 
