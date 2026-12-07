@@ -627,6 +627,14 @@ history-section.tsx` on every detail page (right column, last). Edits and live u
   fields instead (errors, http, fake auth admin) and the base tsconfig now has
   `erasableSyntaxOnly` to keep it that way. Tests: `checks.test.ts` (the checks catch what they
   look for), `run.int.test.ts` (3 people, 3 s).
+- **Stage 5 gate (Dec 7, 2026):** simulator 3 runs in a row, 10 people x 5 min each: **PASS** x3
+  (clashes 571 / 561 / 578, about half kept mine and half took theirs; 0 lost edits, 0 double
+  claims, 0 errors). CI green on every push. **Waiting on the owner:** 4 people on 4 devices on
+  the same network for 30 minutes. Caveat: the browser talks to Supabase at
+  `NEXT_PUBLIC_SUPABASE_URL` (`127.0.0.1`), which other devices can't reach, so Realtime (live
+  updates, "who's viewing") won't work on them until the app and Supabase are served on the
+  laptop's LAN address, which is task 6.2 (`pnpm demo`). Options: do this check after 6.2, or set
+  the LAN address by hand now.
 
 ### Dec 7, 2026 (Stage 4, part 2)
 

@@ -183,7 +183,7 @@ Rules for working through this plan are in `CLAUDE.md`. Task IDs (`2.4`) go in b
 
 **Gate**
 
-- [ ] Simulator passes three runs in a row.
+- [x] Simulator passes three runs in a row.
 - [ ] 4 people on 4 devices on the same network work the same list for 30 minutes with no unresolved clash.
 
 ---
