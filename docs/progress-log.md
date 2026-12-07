@@ -100,8 +100,8 @@ transcript, and the dashboard's Recently viewed. `pnpm check` green (200 unit, 1
 integration); E2E 86 passed against the production build. The owner may still want to run the
 day by hand as a seeded user (e.g. `sara@northwind.test`).
 
-**Stage 6: in progress** on `feat/phase1-stage-6` (stacked on `feat/phase1-stage-5`). 6.1 to 6.4
-done; next is 6.5 (reports). **Waiting on the owner (6.3 manual check):** someone off the
+**Stage 6: in progress** on `feat/phase1-stage-6` (stacked on `feat/phase1-stage-5`). 6.1 to 6.5
+done; next is 6.6 (README). **Waiting on the owner (6.3 manual check):** someone off the
 network opens a Cloudflare quick tunnel link (steps in `docs/runbooks/demo.md`).
 Details under the "Stage 6 starts" log entry.
 
@@ -559,6 +559,21 @@ dev`, so the Realtime E2E tests cover it.
   no E2E (nothing can make a page throw without test-only code). Tests: `e2e/polish.spec.ts`
   (empty lists, clear filters, placeholder rows while a held request loads, 404 inside the app
   and outside, shortcuts; axe on each). `pnpm check` green; E2E 130 passed, 3 skipped.
+- **6.5 done (Dec 8):** migration `0028_stage_6_report_views.sql`: `report_leads_by_status`,
+  `report_deals_by_stage` (every stage, zero when empty), `report_open_cases_by_status` (open
+  kinds only), `report_activity_by_day` (entries per author, type and the workspace's local
+  day). All `security_invoker`, so each reader's row-level security applies (a member's report
+  counts their own records); archived records left out; select-only for `authenticated`.
+  Core `reports/reports.ts`: `getReports` (fills zero statuses, lists the whole team even with no
+  activity, most active first) and `weekSoFar` (Monday to today in the workspace's timezone).
+  Page `/reports` (server component; tables with a bar per row; lead statuses link to the
+  filtered list), "Reports" nav link. **Decision:** the plan says "leads by stage"; a lead has a
+  status (new → converted) and stages belong to deals, so the page shows leads by status and
+  deals by stage. `LeadStatus` is now exported from `@leadline/db`. Tests:
+  `reports.int.test.ts` (the demo seed loaded for Wed 9 Dec 2026, every number compared with a
+  count of the raw rows; a member's totals equal a direct count under their RLS; empty
+  workspace; week bounds), `e2e/reports.spec.ts`, and `/`, `/tasks`, `/reports` added to the
+  360 px axe sweep. `pnpm check` green (279 unit, 215 integration); E2E 132 passed, 3 skipped.
 
 ### Dec 7, 2026 (Stage 5 starts)
 

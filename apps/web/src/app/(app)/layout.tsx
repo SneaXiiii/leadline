@@ -27,6 +27,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
               <Link href="/leads">Leads</Link>
               <Link href="/deals">Deals</Link>
               <Link href="/cases">Cases</Link>
+              <Link href="/reports">Reports</Link>
               <Link href="/team">Team</Link>
               {member.role === "admin" ? <Link href="/settings">Settings</Link> : null}
             </nav>

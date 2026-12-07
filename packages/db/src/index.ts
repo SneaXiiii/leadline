@@ -10,4 +10,4 @@ export {
 export { newId } from "./ids.ts";
 export { withUser } from "./rls.ts";
 export * as schema from "./schema.ts";
-export type { MembershipRole } from "./schema.ts";
+export type { LeadStatus, MembershipRole } from "./schema.ts";
