@@ -1,106 +1,153 @@
 # Leadline
 
-A CRM for the whole customer life. Leadline holds leads and customers in one database and records every contact with them, from the first cold call to support years later, across calls, email and WhatsApp.
+A CRM for the whole customer life. Leadline keeps leads and customers in one place and records
+every contact with them, from the first cold call to support years later.
 
-> **Status:** Building Phase 1, a local-first core CRM with no hosting and no integrations yet. See `docs/PLAN.md` for the stages.
+> **Status: Phase 1.** Leadline runs on your own laptop for a small team (four people) and for
+> demos. There is no hosting yet, and no email, WhatsApp or calling integrations. Those come
+> later; see [Where it's going](#where-its-going) and [`docs/PLAN.md`](docs/PLAN.md).
 
----
+## What works today
 
-## What it does
+- **Records:** contacts, companies, leads, deals (in pipelines you set up) and support cases, with
+  custom fields. Fast lists of thousands of rows with search, filters, sorting, column choice and
+  saved views.
+- **One timeline per record:** calls, emails, WhatsApp messages, meetings and notes logged by hand,
+  with attachments and uploaded call transcripts. Search covers names, notes and transcripts.
+- **Tasks and callbacks:** due today, overdue and upcoming, each in the contact's own time.
+- **Import and export:** Excel, CSV and shared Google Sheets come in through a column-mapping
+  wizard. It spots duplicates, shows a review before saving, and can be undone. Any list exports
+  to Excel or CSV.
+- **Team mode:** admins, managers and members each see what they should. Assignment, a "Next lead"
+  call queue that never gives two people the same lead, live updates, "who's viewing", and a
+  warning when two people edit the same record. There is field history with undo, and an audit log.
+- **Reports:** leads by status, deals by stage, open cases by status, and each person's activity
+  this week.
 
-- **One record per person.** Contacts, the companies they belong to, their deals and their support cases, with custom fields for anything else you track.
-- **One timeline.** Every call, email, WhatsApp message, meeting, note, recording and transcript sits on the contact it belongs to, whichever channel it came through.
-- **Bulk import.** Excel, CSV and Google Sheets come in through a column-mapping wizard that matches rows to existing contacts, shows a review before saving, and can be undone.
-- **Many ways in.** Manual entry anywhere in the app, inbound email and WhatsApp, web forms and an API.
-- **Export anytime.** Any list or view to Excel, CSV or Sheets. Leadline is the system of record; spreadsheets are an input and an export, not a live sync.
-- **Built for a team.** Many people at once, with no lost edits, no lead called twice and no customer answered by two people.
+## Set it up (about 30 minutes)
 
-## Core first
+Most of the time goes on downloads: Docker Desktop, the Supabase images (about 2 GB) and the
+packages. You need about 10 GB of free disk space and 8 GB of RAM.
 
-Looking up and updating customer data must always work. Leadline is split into a **core** and optional **modules**:
+### 1. Install the tools (15–20 minutes, once)
 
-| Core (always on)                        | Modules (optional, per workspace)      |
-| --------------------------------------- | -------------------------------------- |
-| Contacts, accounts, leads, deals, cases | Email (Gmail, Outlook)                 |
-| Timeline, notes, tasks, callbacks       | WhatsApp (Meta Cloud API)              |
-| Import and export                       | Calling and recording (Twilio)         |
-| Search                                  | Transcription (English speech-to-text) |
-| Users, roles, permissions, audit log    | AI summaries and action items          |
-|                                         | Web forms, API, reports                |
+| Tool                                                              | Check it works    |
+| ----------------------------------------------------------------- | ----------------- |
+| [Node.js 26 LTS](https://nodejs.org/)                             | `node -v` → v26.x |
+| pnpm, via Corepack (comes with Node): `corepack enable pnpm`      | `pnpm -v` → 12.x  |
+| [Git](https://git-scm.com/downloads)                              | `git --version`   |
+| [Docker Desktop](https://www.docker.com/products/docker-desktop/) | `docker info`     |
 
-How modules stay contained:
+On Windows, `winget install OpenJS.NodeJS.LTS Git.Git Docker.DockerDesktop` installs the first
+three; restart the terminal afterwards. Leadline also runs natively on Windows. WSL2 is optional.
 
-- Modules depend on the core; the core never imports module code, and the build checks this.
-- Each module has an on/off switch. Off means hidden, not broken.
-- The core hands work to modules through an outbox of events. If a module is down, its events wait and replay later.
-- Incoming webhooks are saved before they're processed, so nothing is lost.
-- Each outside call has a timeout, and a failing module pauses itself and shows as degraded.
-- Everything a module automates can also be done by hand in the core, so the team keeps working.
-- Every module has a "kill test": the core test suite must pass with the module switched off and with it failing.
+The Supabase CLI (the local database) is installed with the project's packages. You don't need to
+install it separately.
 
-## Channels
+### 2. Get Leadline running (10 minutes)
 
-- **Email:** two-way sync with each person's Gmail or Outlook; send with templates; replies thread back.
-- **WhatsApp:** one shared company number in a shared inbox to start, with a number per rep later (a setting, not a rebuild). Shows when the 24-hour reply window is open; outside it, only approved templates can be sent.
-- **Calls:** browser dialer with automatic logging and recording after consent. Recordings are transcribed in English and summarized, with action items that become tasks. Transcripts can also be uploaded by hand and are searchable.
-
-## Tech stack
-
-| Layer           | Choice                                                                      |
-| --------------- | --------------------------------------------------------------------------- |
-| Language        | TypeScript                                                                  |
-| Repo            | Monorepo (pnpm workspaces): `core`, one package per module, `web`, `worker` |
-| Web app + API   | Next.js (React)                                                             |
-| UI              | Tailwind CSS, shadcn/ui, TanStack Table                                     |
-| Database        | PostgreSQL (Supabase) with Drizzle ORM                                      |
-| Auth            | Supabase Auth, Google and Microsoft sign-in                                 |
-| Realtime        | Supabase Realtime                                                           |
-| Files           | Supabase Storage                                                            |
-| Search          | Postgres full-text search                                                   |
-| Background jobs | pg-boss, one queue per module                                               |
-| Import / export | ExcelJS, Papa Parse, Google Sheets API (read)                               |
-| Phone numbers   | libphonenumber-js                                                           |
-| Email           | Gmail API, Microsoft Graph                                                  |
-| WhatsApp        | Meta WhatsApp Cloud API                                                     |
-| Calling         | Twilio Voice                                                                |
-| Transcription   | Speech-to-text API (chosen after a trial on real calls)                     |
-| Summaries       | Claude API                                                                  |
-| Hosting         | Vercel (web), Railway or Fly.io (worker), Supabase (database, storage)      |
-| Quality         | Vitest, Playwright, Sentry, GitHub Actions                                  |
-
-## Roadmap
-
-About 26 weeks for one developer (rough estimate). The core is in daily use by week 10 and complete by week 13, before any channel module is built.
-
-| Stage | Focus                                                                   | Milestone                             |
-| ----- | ----------------------------------------------------------------------- | ------------------------------------- |
-| 0     | Foundations, test harness, module framework                             |                                       |
-| 1     | Core records: contacts, accounts, leads, deals, cases, timeline, search |                                       |
-| 2     | Import, export, data quality                                            | Founding team uses it daily (week 10) |
-| 3     | Team mode and support: assignment, conflicts, permissions, case queues  | Core complete (week 13)               |
-| 4     | Email and WhatsApp modules                                              |                                       |
-| 5     | Calling, transcription and summary modules                              |                                       |
-| 6     | Web forms, API, reports, hardening                                      | Launch (week 26)                      |
-| Later | WhatsApp number per rep, more channels                                  |                                       |
-
-## Getting started
-
-Phase 1 runs entirely on your laptop. You need Node.js 26 LTS, pnpm, Git, Docker Desktop and the Supabase CLI (on Windows, use WSL2).
+Start Docker Desktop and wait until it says it's running. Then:
 
 ```bash
-git clone <repo-url>
+git clone https://github.com/SneaXiiii/leadline.git
 cd leadline
-pnpm install
-cp .env.example .env.local   # fill in local values
-pnpm db:start                # local Postgres, auth, realtime and storage (Docker)
-pnpm db:reset                # migrate and load sample data
-pnpm dev                     # http://localhost:3000
-pnpm check                   # lint, types, unit and integration tests
-pnpm demo                    # demo build that peers on your network can open
+pnpm install         # packages (2–3 minutes)
+cp .env.example .env.local   # your settings file (PowerShell: copy .env.example .env.local)
+pnpm db:start        # the local database, sign-in, files and live updates (first time: 5 minutes)
+pnpm env:local       # fills .env.local with this machine's database settings
+pnpm db:reset        # creates the tables and loads sample data (1 minute)
+pnpm dev             # the app, at http://localhost:3000
 ```
 
-Seeded sign-ins are listed in `docs/runbooks/demo.md` once Stage 1 is built. The build order is in `docs/PLAN.md`; rules for Claude Code are in `CLAUDE.md`.
+Open http://localhost:3000 and click one of the names under **Dev login**. You're in.
+
+### 3. Check everything is green (optional, 10 minutes)
+
+```bash
+pnpm check                                       # lint, types, unit and integration tests
+pnpm --filter @leadline/web exec playwright install chromium   # once
+pnpm test:e2e                                    # end-to-end tests in a real browser
+```
+
+### If something goes wrong
+
+- **`pnpm db:start` fails with a Docker error:** Docker Desktop isn't running yet. Start it, wait,
+  and try again.
+- **A port is already in use (3000, 54321–54324):** something else is using it. Stop the other
+  app, or run `pnpm db:stop` if an old Leadline database is still running.
+- **The app says a variable is missing:** run `pnpm env:local` again (with the database started).
+  Every variable is listed and explained in [`.env.example`](.env.example).
+- **Sign-in works but the lists are empty:** run `pnpm db:reset` to reload the sample data.
+
+## Sign-ins
+
+Every seeded person's password is `leadline-demo`, or use one-click **Dev login** on the sign-in
+page.
+
+- **Development data** (`pnpm db:reset`): workspace _Northwind Leads_, 5,000 contacts.
+  `admin@northwind.test`, `manager@northwind.test`, `sara@northwind.test`, `omar@northwind.test`.
+- **Demo data** (`pnpm demo`): workspace _Crescent Packaging_, a made-up packaging supplier with
+  three months of history.
+  `ayesha@crescent.test` (admin), `bilal@crescent.test` (manager), `sara@crescent.test` and
+  `hamza@crescent.test` (members).
+
+What each role can see is in the [demo runbook](docs/runbooks/demo.md#demo-sign-ins).
+
+## Show it to people
+
+```bash
+pnpm demo
+```
+
+This resets the database to the demo company, builds the app the way it would ship, and serves it
+to your whole network. It prints an address like `http://192.168.1.7:3000`: anyone on the same
+Wi-Fi can open it on a laptop, tablet or phone. A yellow **Demo data** banner shows on every
+screen. It won't wipe real data: if the database holds anything besides sample data, it stops and
+asks.
+
+For people somewhere else, a free Cloudflare quick tunnel gives the demo a temporary public link.
+The [demo runbook](docs/runbooks/demo.md) has the steps, what to do if devices can't connect,
+and a 10-minute demo script.
+
+## Commands
+
+| Command                | What it does                                                          |
+| ---------------------- | --------------------------------------------------------------------- |
+| `pnpm dev`             | The app at http://localhost:3000, reloading as you edit               |
+| `pnpm db:start`        | Start the local database (Docker); `pnpm db:stop` stops it            |
+| `pnpm db:reset`        | Wipe the local database, create the tables, load development data     |
+| `pnpm db:reset --demo` | The same with demo data instead                                       |
+| `pnpm check`           | Lint, formatting, types, dependency rules, unit and integration tests |
+| `pnpm test:e2e`        | End-to-end tests (Playwright, with accessibility checks)              |
+| `pnpm demo`            | Production build with demo data, on your local network                |
+| `pnpm simulate`        | Many simulated people working at once, checked for lost edits         |
+
+## How it's built
+
+TypeScript throughout: Next.js 16 and React 19 with Tailwind and shadcn/ui; tRPC and TanStack
+Query; Postgres via the Supabase CLI's local stack (sign-in, files, live updates) with Drizzle
+ORM; row-level security on every table; pg-boss for background jobs; Vitest and Playwright for
+tests. The full list and the rules are in [`CLAUDE.md`](CLAUDE.md).
+
+```text
+apps/web/          the Next.js app: pages, API, tRPC router
+packages/core/     business logic, permissions, timeline, import and export
+packages/db/       database schema, migrations, row-level security, seed data
+packages/ui/       shared components
+packages/testing/  test helpers and sample files
+docs/              PLAN.md (the build plan), progress-log.md, runbooks/
+```
+
+## Where it's going
+
+After Phase 1, once there are paying clients: hosting, Google sign-in and backups, then optional
+**modules**, one at a time: email (Gmail, Outlook), WhatsApp, calling with recording,
+transcription and AI summaries. The core never depends on a module. Each module can be switched
+off, and the core keeps working if a module fails. Everything a module automates can also be done
+by hand.
 
 ## Privacy
 
-Leadline holds personal data and call recordings. It stores consent per contact and channel and checks it before any message or call. It also supports role- and field-level access, a full audit log, recording retention rules, regular backups, and export or deletion of a person's data on request.
+Leadline holds personal data. Phone numbers are stored in one standard format, logs never contain
+personal data, and every change is in the audit log. The demo and the tests use only made-up
+data. Never put real customer data on a machine that runs `pnpm demo` or a tunnel.

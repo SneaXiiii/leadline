@@ -10,6 +10,7 @@ import Link from "next/link";
 import { useId, useState } from "react";
 import { recordPath } from "@/lib/record-paths.ts";
 import { useTRPC } from "@/trpc/client.tsx";
+import { LoadingLines } from "@/components/loading-lines.tsx";
 
 const TYPES: { type: MergeType; label: string }[] = [
   { type: "contact", label: "Contacts" },
@@ -97,7 +98,7 @@ export function DuplicatesPanel({ type }: { type: MergeType }) {
           </p>
         )
       ) : (
-        <p className="text-sm text-muted-foreground">Loading…</p>
+        <LoadingLines />
       )}
     </div>
   );

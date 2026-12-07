@@ -202,7 +202,15 @@ test("every screen works at 360 px wide and passes axe", async ({ page }, testIn
   await page.locator("summary").filter({ hasText: "Saved views" }).click();
   await check(page);
 
-  for (const path of ["/team", "/settings", "/settings/fields", "/settings/workflow"]) {
+  for (const path of [
+    "/",
+    "/tasks",
+    "/reports",
+    "/team",
+    "/settings",
+    "/settings/fields",
+    "/settings/workflow",
+  ]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await check(page);

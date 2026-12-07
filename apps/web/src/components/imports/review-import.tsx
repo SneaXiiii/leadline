@@ -7,8 +7,9 @@ import { Alert } from "@leadline/ui/alert";
 import { Button } from "@leadline/ui/button";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTRPC } from "@/trpc/client.tsx";
+import { LoadingLines } from "@/components/loading-lines.tsx";
 
 const FILTERS: { action: ImportRowAction | undefined; label: string }[] = [
   { action: undefined, label: "All" },
@@ -44,6 +45,13 @@ export function ReviewImport({ id }: { id: string }) {
     refetchInterval: (query) =>
       query.state.data && IN_PROGRESS.has(query.state.data.status) ? 1000 : false,
   });
+  // The job adds (or undo archives) records in the background: once it settles, lists cached
+  // before it started are out of date, e.g. "Open the list" would still say "0 leads".
+  const status = summary.data?.status;
+  const settled = status === "done" || status === "failed" || status === "undone";
+  useEffect(() => {
+    if (settled) void queryClient.invalidateQueries({ queryKey: trpc.records.pathKey() });
+  }, [settled, queryClient, trpc]);
   const run = useMutation(
     trpc.imports.run.mutationOptions({
       onSuccess: async () => {
@@ -66,7 +74,7 @@ export function ReviewImport({ id }: { id: string }) {
     );
   }
   const sheet = summary.data;
-  if (!sheet) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  if (!sheet) return <LoadingLines lines={6} />;
   const list = sheet.target === "contact" ? "/contacts" : "/leads";
 
   return (

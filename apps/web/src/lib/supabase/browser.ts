@@ -1,6 +1,7 @@
 "use client";
 
 import { createBrowserClient } from "@supabase/ssr";
+import { browserSupabaseUrl, sessionStorageKey } from "./urls.ts";
 
 // Next inlines NEXT_PUBLIC_ variables only where they're written out in full like this.
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -17,5 +18,7 @@ export function supabaseBrowser() {
     );
   }
   // One client per page: createBrowserClient returns the same instance on every call.
-  return createBrowserClient(url, key);
+  return createBrowserClient(browserSupabaseUrl(window.location.origin), key, {
+    cookieOptions: { name: sessionStorageKey(url) },
+  });
 }

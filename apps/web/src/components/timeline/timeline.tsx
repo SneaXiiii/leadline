@@ -11,6 +11,7 @@ import { useTRPC } from "@/trpc/client.tsx";
 import { ATTACHMENT_ACCEPT, TRANSCRIPT_ACCEPT, UploadButton } from "./upload-button.tsx";
 import { LogActivity } from "./log-activity.tsx";
 import { TranscriptView } from "./transcript-view.tsx";
+import { LoadingLines } from "@/components/loading-lines.tsx";
 
 const when = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" });
 
@@ -61,9 +62,11 @@ export function Timeline({ record }: { record: { type: ListType; id: string } })
       </div>
       {timeline.error ? <Alert tone="error">{timeline.error.message}</Alert> : null}
       {timeline.isPending ? (
-        <p className="text-sm text-muted-foreground">Loading…</p>
+        <LoadingLines />
       ) : entries.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Nothing logged yet.</p>
+        <p className="text-sm text-muted-foreground">
+          Nothing logged yet. Use Log activity to record a call, email, meeting or note.
+        </p>
       ) : (
         <ol className="grid divide-y" aria-label="Timeline entries, newest first">
           {entries.map((entry) => (

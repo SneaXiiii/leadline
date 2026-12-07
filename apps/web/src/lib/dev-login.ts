@@ -1,7 +1,11 @@
 import "server-only";
+import { devLoginOn } from "./dev-login-rule.ts";
 import { env } from "./env.ts";
 
-/** One-click sign-in exists only outside production builds, and only when DEMO_LOGIN=true. */
+/**
+ * One-click sign-in: in development when DEMO_LOGIN=true, and in the production build that
+ * `pnpm demo` serves (see dev-login-rule.ts). The "Demo data" banner shows whenever it's on.
+ */
 export function devLoginEnabled(): boolean {
-  return process.env.NODE_ENV !== "production" && env().DEMO_LOGIN;
+  return devLoginOn({ nodeEnv: process.env.NODE_ENV, ...env() });
 }

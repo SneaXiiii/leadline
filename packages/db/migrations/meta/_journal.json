@@ -197,6 +197,13 @@
       "when": 1796660999561,
       "tag": "0027_stage_5_record_history_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796674888741,
+      "tag": "0028_stage_6_report_views",
+      "breakpoints": true
     }
   ]
 }

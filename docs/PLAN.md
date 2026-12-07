@@ -198,16 +198,16 @@ Rules for working through this plan are in `CLAUDE.md`. Task IDs (`2.4`) go in b
 
 | #       | Task                                                                                                                                                              | Acceptance check                                         |
 | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| [ ] 6.1 | Demo seed: a realistic fictional company with ~2,000 contacts, companies, deals across stages, cases, and 3 months of timeline history (faker, fixed random seed) | `pnpm db:reset --demo` gives the same data every time    |
-| [ ] 6.2 | `pnpm demo`: production build, demo seed, dev login on, bound to `0.0.0.0:3000`; prints the LAN URL                                                               | Peers on the same Wi-Fi open the printed URL             |
-| [ ] 6.3 | Remote sharing guide: Cloudflare quick tunnel steps in `docs/runbooks/demo.md`; a visible "Demo data" banner whenever `DEMO_LOGIN=true`                           | Manual: a peer off-network opens the tunnel link         |
-| [ ] 6.4 | Polish: empty states that say what to do next, loading skeletons, friendly error pages, keyboard shortcuts help                                                   | E2E + axe on every main screen                           |
-| [ ] 6.5 | Basic reports page: leads by stage, activity per person this week, open cases by status (plain SQL views)                                                         | Integration: numbers match a hand count on the demo seed |
-| [ ] 6.6 | README: what Leadline is, setup in under 30 minutes, demo instructions, a link to the seeded logins                                                               | A peer follows the README on their own laptop            |
+| [x] 6.1 | Demo seed: a realistic fictional company with ~2,000 contacts, companies, deals across stages, cases, and 3 months of timeline history (faker, fixed random seed) | `pnpm db:reset --demo` gives the same data every time    |
+| [x] 6.2 | `pnpm demo`: production build, demo seed, dev login on, bound to `0.0.0.0:3000`; prints the LAN URL                                                               | Peers on the same Wi-Fi open the printed URL             |
+| [x] 6.3 | Remote sharing guide: Cloudflare quick tunnel steps in `docs/runbooks/demo.md`; a visible "Demo data" banner whenever `DEMO_LOGIN=true`                           | Manual: a peer off-network opens the tunnel link         |
+| [x] 6.4 | Polish: empty states that say what to do next, loading skeletons, friendly error pages, keyboard shortcuts help                                                   | E2E + axe on every main screen                           |
+| [x] 6.5 | Basic reports page: leads by stage, activity per person this week, open cases by status (plain SQL views)                                                         | Integration: numbers match a hand count on the demo seed |
+| [x] 6.6 | README: what Leadline is, setup in under 30 minutes, demo instructions, a link to the seeded logins                                                               | A peer follows the README on their own laptop            |
 
 **Gate**
 
-- [ ] A 10-minute demo script in `docs/runbooks/demo.md` runs end to end without errors: import a sheet → work a lead → log a call → convert to customer → open a case → show reports.
+- [x] A 10-minute demo script in `docs/runbooks/demo.md` runs end to end without errors: import a sheet → work a lead → log a call → convert to customer → open a case → show reports.
 - [ ] **Milestone: Phase 1 complete.**
 
 ---

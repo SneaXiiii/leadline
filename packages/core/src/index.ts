@@ -138,6 +138,14 @@ export {
   type TextHit,
 } from "./search/search.ts";
 export { getDashboard, type Dashboard } from "./home/dashboard.ts";
+export {
+  getReports,
+  weekSoFar,
+  type DealStageCount,
+  type PersonActivity,
+  type PipelineReport,
+  type Reports,
+} from "./reports/reports.ts";
 export { listRecentlyViewed, noteRecordView, type RecentRecord } from "./home/recent.ts";
 export {
   HISTORY_LIMIT,

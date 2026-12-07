@@ -12,6 +12,12 @@ if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 const nextConfig: NextConfig = {
   // pg-boss (background jobs) loads the pg driver at run time; keep it out of the bundle.
   serverExternalPackages: ["pg-boss"],
+  // The browser reaches Supabase through the app (task 6.2): /supabase/* goes to the local
+  // stack, websockets included, so a phone on the Wi-Fi or a tunnel needs only the app's port.
+  rewrites() {
+    const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "http://127.0.0.1:54321";
+    return Promise.resolve([{ source: "/supabase/:path*", destination: `${supabase}/:path*` }]);
+  },
   turbopack: {
     rules: {
       "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" },

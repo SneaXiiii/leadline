@@ -8,6 +8,7 @@ import { TYPE_NAMES } from "@/components/record-form/fields.ts";
 import { TaskList } from "@/components/tasks/task-list.tsx";
 import { recordPath } from "@/lib/record-paths.ts";
 import { useTRPC } from "@/trpc/client.tsx";
+import { LoadingLines } from "@/components/loading-lines.tsx";
 
 function Panel({
   title,
@@ -37,7 +38,7 @@ export function DashboardPanel() {
   const dashboard = useQuery(trpc.home.dashboard.queryOptions());
 
   if (dashboard.error) return <Alert tone="error">{dashboard.error.message}</Alert>;
-  if (dashboard.isPending) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  if (dashboard.isPending) return <LoadingLines lines={6} />;
   const { today, overdueCallbacks, recentlyViewed } = dashboard.data;
 
   return (
@@ -64,7 +65,17 @@ export function DashboardPanel() {
       </Panel>
       <Panel title="Recently viewed">
         {recentlyViewed.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Records you open will show up here.</p>
+          <p className="text-sm text-muted-foreground">
+            Records you open will show up here. Start with your{" "}
+            <Link href="/leads" className="underline underline-offset-4">
+              leads
+            </Link>{" "}
+            or{" "}
+            <Link href="/contacts" className="underline underline-offset-4">
+              contacts
+            </Link>
+            .
+          </p>
         ) : (
           <ul className="grid divide-y">
             {recentlyViewed.map((r) => (

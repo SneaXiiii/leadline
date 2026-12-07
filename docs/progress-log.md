@@ -14,7 +14,7 @@ what is waiting on a person.
 
 ## Current state (update this section every checkpoint)
 
-_Last updated: Dec 7, 2026._
+_Last updated: Dec 8, 2026._
 
 **Stage 0: done**, gate passed (CI green on PR #1, which is open for review).
 
@@ -100,8 +100,19 @@ transcript, and the dashboard's Recently viewed. `pnpm check` green (200 unit, 1
 integration); E2E 86 passed against the production build. The owner may still want to run the
 day by hand as a seeded user (e.g. `sara@northwind.test`).
 
-**Stage 5: in progress** on `feat/phase1-stage-5` (stacked on `feat/phase1-stage-4`), draft
-PR #6. 5.1 to 5.3 done; next is 5.4. Details under the Dec 7 log entry.
+**Stage 6: in progress** on `feat/phase1-stage-6` (stacked on `feat/phase1-stage-5`). all tasks
+done (6.1 to 6.6); demo-script gate item passed. **The Phase 1 milestone waits on the owner's
+manual checks** (below). **Waiting on the owner before "Phase 1 complete":** (1) 6.3: someone
+off the network opens a Cloudflare quick tunnel link (steps in `docs/runbooks/demo.md`); (2) 6.6:
+a peer follows the README on their own laptop; (3) the Stage 5 check with 4 people on 4 devices
+for 30 minutes (`pnpm demo` now serves the LAN); (4) the Stage 4 milestone (daily use on one
+machine). **Product question:** a call logged on a lead stays on the lead's timeline after
+conversion; the new contact links to the lead under "Came from leads" but doesn't show the call
+on its own timeline.
+Details under the "Stage 6 starts" log entry.
+
+**Stage 5: all tasks done (5.1 to 5.8); simulator gate passed.** Draft PR #6. The 4-devices
+gate item waits for 6.2 (owner: do it after Stage 6 is built).
 
 **Stage 4: all tasks done (4.1 to 4.9); gate waiting on the owner** (real sheets, above). CI
 green on PR #5, ready for review. On branch `feat/phase1-stage-4` (stacked on `feat/phase1-stage-3`,
@@ -481,10 +492,120 @@ backslashes. Write code that contains backslashes with the editor tools, then gr
   Before, only admins and managers read the audit log; members couldn't see or undo changes to
   their own records (and a 5.3 clash said "Someone" to them). Workspace entries (members, roles,
   invitations) stay admin/manager-only. To go back: drop policy `audit_log_select_records`.
+  **Confirmed by the owner on Dec 7, 2026.**
+- **The demo seed's dates follow the day it's loaded** (task 6.1). Records, ids and text are the
+  same on every run; every date is moved by whole days (Lahore time) so the newest activity is
+  this morning. Otherwise "this week" in reports and "overdue" tasks would drift out of date.
 - **No hosting until after Stage 6** (owner, Dec 7, 2026): the demo route is 6.2 (LAN) and 6.3
   (Cloudflare tunnel). Azure was asked about and deferred.
 
 ## Log
+
+### Dec 7, 2026 (Stage 6 starts)
+
+- Owner said start Stage 6, keep the 5.7 history decision, and do the 4-device check after.
+  Branch `feat/phase1-stage-6` (from `feat/phase1-stage-5`).
+- **6.1 done:** `packages/db/src/seed/demo.ts` (`seedDemoRecords`, `demoShift`, `DEMO_COUNTS`):
+  Crescent Packaging, a fictional Lahore packaging supplier; 4 people (`ayesha@crescent.test`
+  admin, `bilal@` manager, `sara@` and `hamza@` members, password `leadline-demo`); 2,000
+  contacts, ~320 companies, 400 leads in every status (~65 converted into contacts, companies and
+  deals), ~200 deals in every stage with their stage moves in history, 100 cases, ~5,600
+  timeline entries over 90 days (a few this morning), 8 tasks each, a "created" history entry on
+  every record. Fixed random seed and fixed ids (settings included); domains are `.test`.
+  `pnpm db:reset --demo` loads it (the flag passes through to `seed --demo`); `seed()` and
+  `seedDemo()` share one loader. Test: `packages/testing/src/demo-seed.int.test.ts` loads it
+  three times in rolled-back savepoints (twice on one day, once three days later) and compares a
+  fingerprint of every row with dates moved back.
+- **6.2 done:** `pnpm demo` (`apps/web/scripts/demo.ts`): refuses if port 3000 is busy or the
+  database isn't local; refuses to reset a database holding anything but seeded or test
+  accounts (`src/demo/other-data.ts`: people not on `example.test`, `northwind.test` or
+  `crescent.test`, and their workspaces), unless `--wipe`; `--keep-data` serves what's there,
+  `--skip-build` reuses the last build. Then `pnpm db:reset --demo`, `pnpm build`, and
+  `next start --hostname 0.0.0.0 --port 3000` with `DEMO_LOGIN=true LEADLINE_DEMO=true`, and
+  prints the LAN address (`src/demo/lan.ts`: real adapters before WSL/Hyper-V ones; here
+  `http://192.168.1.7:3000` on Ethernet).
+  **The browser now reaches Supabase through the app**: `next.config.ts` rewrites `/supabase/*`
+  to `NEXT_PUBLIC_SUPABASE_URL` (Next proxies the Realtime websocket too), `proxy.ts` skips
+  `/supabase/`, and `lib/supabase/browser.ts` uses `<page origin>/supabase` while reading the
+  session cookie the server wrote (`lib/supabase/urls.ts`). So a phone on the Wi-Fi or a
+  tunnel needs only port 3000, and Supabase's ports never have to be reachable. Same in `pnpm
+dev`, so the Realtime E2E tests cover it.
+  One-click sign-in (`lib/dev-login-rule.ts`): on in development with `DEMO_LOGIN=true`; in a
+  production build only with `LEADLINE_DEMO=true` (set by `pnpm demo`) **and** a database on
+  this machine. New env var `LEADLINE_DEMO` in `.env.example`; a unit test now checks
+  `.env.example` lists every variable. Removed `scripts/not-yet.mjs`.
+  Checked: `pnpm demo` end to end; two browsers at `http://192.168.1.7:3000` signed in with one
+  click as Sara and Bilal, Sara saw "Bilal Ahmed is viewing" and his edit live (4 of 5 runs;
+  the miss was the first run against a cold server, Realtime's first subscription). The Windows
+  firewall already lets Node accept connections on this (Public) network. Real devices on the
+  Wi-Fi: the owner's 4-device check.
+- **6.3 done (Dec 8):** "Demo data" banner (`components/demo-banner.tsx`, an `aside` labelled
+  "Demo data") on every app screen and the sign-in page whenever one-click sign-in is on; never
+  in a normal production build. Origin checks now compare the host the browser asked for
+  (`X-Forwarded-Host`, else `Host`) without the scheme, as Next does for server actions, because
+  a tunnel ends https before the app (`lib/same-origin.ts`: `fromThisSite`, `siteOrigin`; used by
+  `api-member.ts` and the tRPC context). `docs/runbooks/demo.md` rewritten: same-room steps,
+  firewall and client-isolation help, Cloudflare quick tunnel steps, demo sign-ins. Tests:
+  `same-origin.test.ts`, banner E2E in `dev-login.spec.ts`. `pnpm check` green (279 unit, 211
+  integration); E2E 118 passed, 3 skipped (production-only). The import specs that failed on
+  narrow in the paused run passed. Manual tunnel check waits on the owner.
+- **6.4 done (Dec 8):** Skeleton (`packages/ui/src/skeleton.tsx`) and `components/loading-lines.tsx`
+  replace the "Loading…" lines in the dashboard, task lists, timeline, history, duplicates,
+  workflow settings, record form and import review. Record lists show placeholder rows while
+  loading; they used to say "No contacts match" before the first page arrived. An empty list
+  with no search says "No contacts yet" with "Add a contact" (quick-add on that type) and, for
+  contacts and leads, "Import a sheet"; a search with no hits offers "clear the filters". Other
+  empty states now say what to do next. Error pages: `(app)/error.tsx` (Try again, the error's
+  digest as a reference), `(app)/not-found.tsx` (inside the app shell, with a search box), root
+  `not-found.tsx` and `global-error.tsx`. Keyboard shortcuts (`components/shortcuts/`): `?` or the
+  header's "?" button opens the list, `/` focuses the header search (`aria-keyshortcuts`), Alt+N
+  is quick-add; ignored while typing. **Decision:** no `(app)/loading.tsx`: a route-level loading
+  boundary makes a missing record answer 200 instead of 404 (Next streams the shell first), and
+  every page already loads its data behind its own skeleton. `global-error.tsx`/`error.tsx` have
+  no E2E (nothing can make a page throw without test-only code). Tests: `e2e/polish.spec.ts`
+  (empty lists, clear filters, placeholder rows while a held request loads, 404 inside the app
+  and outside, shortcuts; axe on each). `pnpm check` green; E2E 130 passed, 3 skipped.
+- **6.5 done (Dec 8):** migration `0028_stage_6_report_views.sql`: `report_leads_by_status`,
+  `report_deals_by_stage` (every stage, zero when empty), `report_open_cases_by_status` (open
+  kinds only), `report_activity_by_day` (entries per author, type and the workspace's local
+  day). All `security_invoker`, so each reader's row-level security applies (a member's report
+  counts their own records); archived records left out; select-only for `authenticated`.
+  Core `reports/reports.ts`: `getReports` (fills zero statuses, lists the whole team even with no
+  activity, most active first) and `weekSoFar` (Monday to today in the workspace's timezone).
+  Page `/reports` (server component; tables with a bar per row; lead statuses link to the
+  filtered list), "Reports" nav link. **Decision:** the plan says "leads by stage"; a lead has a
+  status (new → converted) and stages belong to deals, so the page shows leads by status and
+  deals by stage. `LeadStatus` is now exported from `@leadline/db`. Tests:
+  `reports.int.test.ts` (the demo seed loaded for Wed 9 Dec 2026, every number compared with a
+  count of the raw rows; a member's totals equal a direct count under their RLS; empty
+  workspace; week bounds), `e2e/reports.spec.ts`, and `/`, `/tasks`, `/reports` added to the
+  360 px axe sweep. `pnpm check` green (279 unit, 215 integration); E2E 132 passed, 3 skipped.
+- **6.6 done (Dec 8):** README rewritten for Phase 1 as it is: what works today, setup in about 30
+  minutes (tools with checks, winget line for Windows, `cp .env.example .env.local` then
+  `pnpm env:local`, which keeps `DEMO_LOGIN=true`), troubleshooting, sign-ins for both seeds,
+  `pnpm demo` and the tunnel (pointing to the runbook), commands, layout, where it's going. The
+  old vision README (26-week roadmap, Vercel, Sentry) described plans, not this build. Checked
+  on a fresh clone in a temp folder: install, `db:start`, copy + `env:local`, `db:reset`, `dev`;
+  the sign-in page showed Dev login and the banner. Following the old steps without the copy
+  would have left `DEMO_LOGIN` off (it defaults to false), hence the copy step.
+  **Waiting on the owner:** a peer follows the README on their own laptop.
+- **Stage 6 gate (Dec 8):** the 10-minute demo script is in `docs/runbooks/demo.md` (as Ayesha on
+  Crescent: dashboard, import `messy-leads.xlsx`, Next lead, log a call, convert with a deal,
+  add a case, reports). `e2e/stage-6-gate.spec.ts` runs the same steps in a fresh workspace on
+  desktop and 360 px (6 of 6 passes repeated). Also run literally against `pnpm demo` (production
+  build, demo data) at the LAN address `http://192.168.1.7:3000`: import 110 new / 10 skipped,
+  Converted +1, Open cases +1, Ayesha's calls +1, no page errors and no 5xx: **PASS**. Found and
+  fixed on the way: a list loaded before an import kept its old count after "Open the list"
+  (`fix(imports)` commit); the runbook no longer says the call moves to the contact.
+- **CI fixes after the gate (Dec 8):** (1) `lists.spec.ts` clicked an unscoped "Contacts" link;
+  the dashboard's empty "Recently viewed" panel (6.4) links to contacts too, so it was ambiguous
+  in CI (the seeded admin has no views there). Scoped to the main navigation. (2) `fix(home)`:
+  opening a record notes the view in the background; the dashboard now refreshes once that is
+  saved (a `dashboard.spec.ts` flake). (3) `fix(5.6)`: two people pressing Next lead at once can
+  pick the same lead and the loser retries; with 20 at once on CI one caller lost more than 5
+  times and got "no leads" (`claims.int.test.ts`). Each lost try means someone else got a lead,
+  so the limit is now 20. Confirmed collisions happen locally by dropping the limit to 1 (2 of 5
+  runs failed). CI green on `e3ecac4` (PR #7).
 
 ### Dec 7, 2026 (Stage 5 starts)
 

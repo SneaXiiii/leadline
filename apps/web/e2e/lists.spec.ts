@@ -27,7 +27,10 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("the contact list shows all 5,000 contacts, virtualized, and passes axe", async ({ page }) => {
-  await page.getByRole("link", { name: "Contacts" }).click();
+  await page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link", { name: "Contacts" })
+    .click();
   await expect(page.getByRole("heading", { level: 1, name: "Contacts" })).toBeVisible();
   await expect(count(page)).toHaveText(`${SEED_COUNTS.contacts.toLocaleString("en-US")} contacts`);
   const rows = list(page, "Contacts").locator("tbody tr[aria-rowindex]");

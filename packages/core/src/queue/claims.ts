@@ -14,8 +14,13 @@ export const CLAIM_IDLE_MS = 15 * 60 * 1000;
 /** Lead statuses still to be called. Qualified and unqualified leads are done with the queue. */
 const WAITING_STATUSES = ["new", "contacted"] as const;
 
-/** How often "Next lead" tries again when someone claimed the lead it picked a moment earlier. */
-const ATTEMPTS = 5;
+/**
+ * How often "Next lead" tries again when someone claimed the lead it picked a moment earlier.
+ * Each lost try means another person just got a lead, so retrying always makes progress; with
+ * many people pressing at once a caller can lose several times in a row (5 wasn't enough for 20
+ * at once on a slow CI machine). Running out says "no leads waiting", so err on the high side.
+ */
+const ATTEMPTS = 20;
 
 export interface QueueDeps {
   clock: Clock;

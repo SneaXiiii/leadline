@@ -6,6 +6,7 @@ import { useId } from "react";
 import { useTRPC } from "@/trpc/client.tsx";
 import { AddTask } from "./add-task.tsx";
 import { TaskList } from "./task-list.tsx";
+import { LoadingLines } from "@/components/loading-lines.tsx";
 
 /** Open tasks and callbacks about a record, on its detail page. */
 export function TasksSection({
@@ -29,9 +30,13 @@ export function TasksSection({
         <AddTask record={record} zone={zone} canCallback={canCallback} />
       </div>
       {tasks.isPending ? (
-        <p className="text-sm text-muted-foreground">Loading…</p>
+        <LoadingLines />
       ) : (
-        <TaskList tasks={tasks.data ?? []} showRecord={false} empty="Nothing to do here yet." />
+        <TaskList
+          tasks={tasks.data ?? []}
+          showRecord={false}
+          empty="Nothing to do here yet. Add a task or schedule a callback."
+        />
       )}
     </section>
   );
