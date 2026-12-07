@@ -1,10 +1,15 @@
 import { schema, withUser, type Db, type MembershipRole } from "@leadline/db";
 import { and, asc, eq, gt, isNull, lte, sql } from "drizzle-orm";
 import { recordAudit } from "../audit/record.ts";
-import { ConflictError, NotFoundError } from "../errors.ts";
+import { ConflictError, NotFoundError, ValidationError } from "../errors.ts";
 import { assertCan } from "../permissions/permissions.ts";
 import type { AuthAdmin } from "../providers/auth-admin.ts";
-import { changeRoleInput, inviteInput, revokeInvitationInput } from "../schemas/members.ts";
+import {
+  changeRoleInput,
+  inviteInput,
+  revokeInvitationInput,
+  setManagerInput,
+} from "../schemas/members.ts";
 import type { Member } from "../workspaces/membership.ts";
 
 const { invitations, memberships, users } = schema;
@@ -18,6 +23,8 @@ export interface TeamMember {
   email: string;
   fullName: string;
   role: MembershipRole;
+  /** Who they report to (task 5.2). */
+  managerId: string | null;
 }
 
 /** Everyone in the actor's workspace. */
@@ -31,6 +38,7 @@ export async function listTeam(db: Db, actor: Member): Promise<TeamMember[]> {
         email: users.email,
         fullName: users.fullName,
         role: memberships.role,
+        managerId: memberships.managerId,
       })
       .from(memberships)
       .innerJoin(users, eq(users.id, memberships.userId))
@@ -184,6 +192,51 @@ export async function changeRole(db: Db, actor: Member, input: unknown): Promise
       entityId: membershipId,
       oldValues: { role: target.role },
       newValues: { role },
+    });
+  });
+}
+
+/**
+ * Sets who a person reports to (task 5.2): a manager in the same workspace, or nobody. A manager
+ * sees the records of everyone who reports to them.
+ */
+export async function setManager(db: Db, actor: Member, input: unknown): Promise<void> {
+  assertCan(actor, "members.change_role");
+  const { membershipId, managerId } = setManagerInput.parse(input);
+  await withUser(db, actor.userId, async (tx) => {
+    const [target] = await tx
+      .select({ userId: memberships.userId, managerId: memberships.managerId })
+      .from(memberships)
+      .where(and(eq(memberships.id, membershipId), eq(memberships.workspaceId, actor.workspaceId)))
+      .for("update");
+    if (!target) throw new NotFoundError("That person isn't in this workspace.");
+    if (managerId !== null) {
+      if (managerId === target.userId) {
+        throw new ValidationError("Someone can't be their own manager.");
+      }
+      const [manager] = await tx
+        .select({ role: memberships.role })
+        .from(memberships)
+        .where(
+          and(eq(memberships.workspaceId, actor.workspaceId), eq(memberships.userId, managerId)),
+        );
+      if (manager?.role !== "manager") {
+        throw new ValidationError("Choose someone with the manager role.");
+      }
+    }
+    if (target.managerId === managerId) return;
+    await tx
+      .update(memberships)
+      .set({ managerId, updatedBy: actor.userId, version: sql`${memberships.version} + 1` })
+      .where(eq(memberships.id, membershipId));
+    await recordAudit(tx, {
+      workspaceId: actor.workspaceId,
+      actorId: actor.userId,
+      action: "membership.manager_changed",
+      entityType: "membership",
+      entityId: membershipId,
+      oldValues: { managerId: target.managerId },
+      newValues: { managerId },
     });
   });
 }

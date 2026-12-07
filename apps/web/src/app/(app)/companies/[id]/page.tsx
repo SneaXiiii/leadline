@@ -16,6 +16,7 @@ import {
 } from "@/components/record-detail/parts.tsx";
 import { countryName, formatDate } from "@/lib/format.ts";
 import { Timeline } from "@/components/timeline/timeline.tsx";
+import { HistorySection } from "@/components/history/history-section.tsx";
 import { TasksSection } from "@/components/tasks/tasks-section.tsx";
 import { requireMember } from "@/lib/session.ts";
 
@@ -115,6 +116,7 @@ export default async function CompanyPage({ params }: PageProps<"/companies/[id]
             </AddRelatedButton>
           }
         />
+        <HistorySection record={{ type: "account", id: record.id }} />
       </div>
     </DetailPage>
   );

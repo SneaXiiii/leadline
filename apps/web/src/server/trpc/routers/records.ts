@@ -1,5 +1,6 @@
 import "server-only";
 import {
+  assignRecords,
   convertLead,
   createRecord,
   listFilterOptions,
@@ -8,6 +9,7 @@ import {
   updateRecord,
 } from "@leadline/core";
 import {
+  assignQuery,
   leadConvert,
   leadConvertPreview,
   listOptionsInput,
@@ -23,6 +25,11 @@ export const recordsRouter = router({
     .meta({ permission: "records.read" })
     .input(listQuery)
     .query(({ ctx, input }) => listRecords(ctx.db, ctx.member, input)),
+  /** Gives every record a list view shows to one person (task 5.1). */
+  assign: procedure
+    .meta({ permission: "records.assign" })
+    .input(assignQuery)
+    .mutation(({ ctx, input }) => assignRecords(ctx.db, ctx.member, input)),
   listOptions: procedure
     .meta({ permission: "records.read" })
     .input(listOptionsInput)

@@ -22,6 +22,8 @@ export const ACTIONS = [
   "imports.manage",
   "records.export",
   "records.merge",
+  "records.assign",
+  "leads.call",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -42,6 +44,8 @@ const GRANTS: Record<MembershipRole, ReadonlySet<Action>> = {
     "imports.manage",
     "records.export",
     "records.merge",
+    "records.assign",
+    "leads.call",
   ]),
   member: new Set([
     "workspace.read",
@@ -52,6 +56,7 @@ const GRANTS: Record<MembershipRole, ReadonlySet<Action>> = {
     "views.manage",
     "activities.log",
     "tasks.manage",
+    "leads.call",
   ]),
 };
 

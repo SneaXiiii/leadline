@@ -14,16 +14,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { recordPath } from "@/lib/record-paths.ts";
-import type { FormValues } from "./fields.ts";
+import { TYPE_NAMES, type FormValues } from "./fields.ts";
 import { RecordForm } from "./record-form.tsx";
-
-export const TYPE_NAMES: Record<ListType, string> = {
-  contact: "Contact",
-  account: "Company",
-  lead: "Lead",
-  deal: "Deal",
-  case: "Case",
-};
 
 /** What to start the form with: links to other records and their names. */
 export interface Prefill {

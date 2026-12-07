@@ -9,9 +9,10 @@ import {
   archiveRow,
   asActor,
   assertLinkable,
+  assertUnchanged,
   assertVersion,
   auditCreated,
-  created,
+  owned,
   found,
   saveChanges,
 } from "./shared.ts";
@@ -95,7 +96,7 @@ export async function createDeal(db: Db, actor: Member, input: unknown) {
     };
     const [row] = await tx
       .insert(deals)
-      .values({ ...created(actor), ...values })
+      .values({ ...owned(actor), ...values })
       .returning();
     const deal = found(row, "deal");
     await auditCreated(tx, actor, "deal", deal);
@@ -105,10 +106,11 @@ export async function createDeal(db: Db, actor: Member, input: unknown) {
 
 export async function updateDeal(db: Db, actor: Member, input: unknown) {
   assertCan(actor, "records.update");
-  const { id, version, ...data } = dealUpdate.parse(input);
+  const { id, version, expected, ...data } = dealUpdate.parse(input);
   return asActor(db, actor, async (tx) => {
     const before = await lockDeal(tx, actor, id);
     assertVersion(before.version, version);
+    await assertUnchanged(tx, "deal", before, expected);
     const patch: Partial<Deal> = {};
     for (const key of ["name", "amountMinor", "currency", "expectedCloseDate"] as const) {
       if (data[key] !== undefined) Object.assign(patch, { [key]: data[key] });

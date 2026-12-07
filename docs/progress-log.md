@@ -100,6 +100,9 @@ transcript, and the dashboard's Recently viewed. `pnpm check` green (200 unit, 1
 integration); E2E 86 passed against the production build. The owner may still want to run the
 day by hand as a seeded user (e.g. `sara@northwind.test`).
 
+**Stage 5: in progress** on `feat/phase1-stage-5` (stacked on `feat/phase1-stage-4`), draft
+PR #6. 5.1 to 5.3 done; next is 5.4. Details under the Dec 7 log entry.
+
 **Stage 4: all tasks done (4.1 to 4.9); gate waiting on the owner** (real sheets, above). CI
 green on PR #5, ready for review. On branch `feat/phase1-stage-4` (stacked on `feat/phase1-stage-3`,
 PR #4). **4.1 done:** `packages/testing/fixtures/` (`clean-leads.csv` 200 rows,
@@ -474,8 +477,164 @@ backslashes. Write code that contains backslashes with the editor tools, then gr
 - **Package boundaries** are dependency-cruiser rules in `.dependency-cruiser.cjs`, with a unit
   test (`packages/config/src/boundaries.test.ts`) proving each rule still fires.
 - **Supabase's own SQL seed is off** (`supabase/config.toml`); seeding is task 1.7.
+- **Record history is readable by anyone who can see the record** (task 5.7, migration 0027).
+  Before, only admins and managers read the audit log; members couldn't see or undo changes to
+  their own records (and a 5.3 clash said "Someone" to them). Workspace entries (members, roles,
+  invitations) stay admin/manager-only. To go back: drop policy `audit_log_select_records`.
+- **No hosting until after Stage 6** (owner, Dec 7, 2026): the demo route is 6.2 (LAN) and 6.3
+  (Cloudflare tunnel). Azure was asked about and deferred.
 
 ## Log
+
+### Dec 7, 2026 (Stage 5 starts)
+
+- Owner deferred the Stage 4 milestone and said go. Branch `feat/phase1-stage-5` (from
+  `feat/phase1-stage-4`). Plan as posted and accepted:
+  - 5.1 `owner_id` on contacts, companies, leads, deals, cases (backfilled from `created_by`);
+    creator owns new records; import "Assign to": me, one person, or round-robin (even split);
+    bulk "Assign to…" on lists.
+  - 5.2 admins see all; members see what they own; managers see theirs and their team's. Team =
+    `memberships.manager_id` (one manager per member), set on the Team page. **Decided: companies
+    stay visible to everyone** (shared reference data); ownership limits leads, contacts, deals,
+    cases. Timeline and tasks follow their record. Seed spreads owners across the team.
+  - 5.3 field-level saves: the form sends only changed fields plus the values they had when it
+    opened; the server locks the row and refuses a field someone else changed since, saying who
+    and what (from the audit log). Other fields don't clash.
+  - 5.4 "Keep mine" / "Take theirs" prompt. 5.5 Supabase Realtime postgres changes (RLS applies)
+    plus a presence channel per record. 5.6 `call_claims` + `FOR UPDATE SKIP LOCKED`, 15-minute
+    idle expiry renewed by activity, `Clock` provider for tests. 5.7 History panel from the audit
+    log with undo through the 5.3 check. 5.8 `pnpm simulate` with N users on separate
+    connections, checking lost edits and double claims.
+- **5.1 done:** migration `0020_stage_5_owners.sql` (`owner_id` on contacts, accounts, leads,
+  deals, cases, backfilled from `created_by`, indexed with the workspace; `imports.assignment`).
+  `owned(actor)` in `records/shared.ts` for new records; converting a lead keeps the lead's owner
+  on the contact, company and deal. `records/assign.ts` (`assignRecords`: every record a list
+  view shows, by search and filters, up to 10,000; audit `<type>.assigned`; `assertMembers`).
+  Imports: `imports.run` takes `assign` (`me`, `person`, `round_robin`); the run hands new records
+  out in turn (people no longer in the workspace are skipped). Permission `records.assign`
+  (admins, managers). Lists: Owner column and Owner filter on every type; "Assign" dialog
+  (`components/record-list/assign-list.tsx`); export has an Owner column. Review screen: "New
+  leads go to: Me / One person / Shared evenly, in turn, between". E2E helper `addTeammate`.
+  Tests: `records/assign.int.test.ts` (100 leads → 25 each), `e2e/owners.spec.ts`.
+- **5.2 done:** migration `0021_stage_5_managers.sql` (`memberships.manager_id`),
+  `0022_stage_5_visibility_rls.sql` (functions `app.sees_owner`, `app.sees_records`,
+  `app.sees_interaction`, `app.unseen_matches`; policies for timeline entries, attachments,
+  transcripts, consents and tasks) and `0023_stage_5_visibility_fast.sql` (contacts, leads, deals,
+  cases: the same rule written with `app.my_workspaces(role)` and `app.my_team()` as
+  once-per-query sets. **The first version called a function per row: a member counting 5,000
+  contacts took ~280 ms; now ~3 ms.** Keep RLS conditions in this form.) Rules: admins all;
+  managers theirs, their team's and unowned; members their own; companies everyone; timeline
+  entries visible when any record they're filed under is (company-only entries to everyone);
+  tasks to their creator, whoever can see the assignee, or anyone who can see the linked record.
+  Services: `setManager` (admins; manager must have the manager role), `assertAssignable`
+  (managers give records only to themselves and their team). Import matching also finds records
+  the importer can't see (`app.unseen_matches`) and skips those rows ("Already in Leadline as
+  someone else's lead…") instead of duplicating them. Team page: "Manager for …" per member.
+  Seed: records belong to whoever added them, a deal or case to whoever owns its contact,
+  members report to the manager, each person's seeded tasks are with their own contacts.
+  Tests changed because members no longer see everything: dashboard, schema, workflow,
+  permissions (search: only the admin sees another member's contact), `saved-views.spec.ts`
+  (now as the admin), `seed-roles.spec.ts`. New: `tenancy/visibility.int.test.ts` (per role),
+  `e2e/visibility.spec.ts`.
+- **5.3 done:** update schemas take `expected` (the changed fields as the editor saw them when
+  the record opened); every update service calls `assertUnchanged` (`records/shared.ts`) right
+  after locking the row: a field whose stored value differs from `expected` is refused with a
+  `ConflictError` whose `details.clashes` lists field, current value, who changed it and when
+  (from the audit log). Blank/null/missing compare equal; custom fields per key. The edit form
+  sends `expected` instead of the whole-record `version` (still accepted by the API), so edits to
+  different fields never clash. tRPC's `errorFormatter` puts the clash in `error.data.conflict`
+  for the 5.4 prompt. Test: `records/clash.int.test.ts`.
+- Paused after 5.3 at the owner's request (5.1 to 5.3 committed and pushed). Resumed the same
+  day; the owner asked about hosting a demo on Azure and decided to wait: **no hosting until
+  after Stage 6** (the plan's demo route is 6.2 LAN + 6.3 Cloudflare tunnel).
+- **5.4 done:** `components/record-form/conflict-prompt.tsx`, shown in the edit form when a save
+  clashes: per field "Yours" and "Theirs (who, when)", focus moves to its heading, Save is off
+  until the person chooses. **Keep mine** treats their values as seen and saves again (still
+  checked, so a third person's change would clash again; _not_ a blind overwrite as first
+  planned). **Take theirs** puts their values in the form and keeps the person's other edits
+  for them to save. The form now diffs against a `base` that moves on after a clash instead of
+  the opening values. `clashFormValues` / `clashFieldName` in `fields.ts`; `TYPE_NAMES` moved to
+  `fields.ts` (the prompt importing it from quick-add made a cycle). Server: `FieldClash` gains
+  `theirsLabel` (the linked company/contact name for `accountId` / `contactId`) and `changedAt` is
+  ISO 8601 UTC (was Postgres text, which browsers don't parse reliably); `FieldClash` exported
+  from core. Tests: `fields.test.ts`, `clash.int.test.ts` (link name, ISO time),
+  `e2e/conflict.spec.ts` (two browser sessions: take theirs, then keep mine; axe).
+  `pnpm check` green (254 unit, 195 integration).
+- **5.5 done:** migration `0024_stage_5_realtime.sql`: contacts, accounts, leads, deals, cases in
+  the `supabase_realtime` publication (Realtime applies each subscriber's own RLS to changes);
+  `app.sees_topic(topic)` (security **invoker**, so it follows the 5.2 rules) and policies
+  `record_presence_receive` / `record_presence_send` on `realtime.messages`: presence on the
+  private channel `record:<type>:<id>` only for people who can see that record. Web:
+  `lib/supabase/browser.ts` (browser client, Realtime only), `components/record-detail/
+live-record.tsx` (server: the signed-in member) + `live-record-client.tsx` (a public
+  `changes:<type>:<id>` channel for UPDATEs that calls `router.refresh()`; a private presence
+  channel keyed by user id; "Sara is viewing" as a `role="status"` line under the title).
+  `EditRecord`'s form is keyed on the record id only (was id + version): a live refresh must not
+  wipe a form someone is typing in; the dialog content mounts on open anyway. Tests:
+  `tenancy/realtime.int.test.ts` (who may join a channel, as Realtime asks it),
+  `viewing-text.test.ts`, `e2e/live.spec.ts` (presence both ways, a saved change shows in the
+  other browser with no page load, an open form keeps its typing, leaving drops the name).
+  `pnpm check` green (258 unit, 197 integration); full E2E 110 passed on the dev server (one
+  cold-compile timeout in `dashboard.spec.ts`, passes 3/3 on rerun); key specs green on the
+  production build. Live updates cover detail pages only; lists don't update live (not needed
+  by the plan).
+- **5.6 done:** table `call_claims` (migration 0025; one row per lead, unique `lead_id`, holder,
+  `claimed_at`, `expires_at`; composite FK to the lead in its workspace, cascade) and RLS (0026:
+  workspace members see every claim; insert/update only as yourself on a lead you can see;
+  delete only your own). Taking over an _expired_ claim is decided by the service with its
+  `Clock`, not by RLS on `now()`, so tests can move time. Core `queue/claims.ts`: `nextLead`
+  (releases your claim, then `SELECT … FOR UPDATE OF l SKIP LOCKED` on leads you can see:
+  `new`/`contacted`, not archived or converted, no live claim, never-contacted first then oldest
+  contact; insert ... on conflict (lead_id) do update **where expired**; retried up to 5 times if
+  someone claimed the pick a moment earlier), `releaseClaim`, `claimFor`, `renewClaim` (called by
+  `logActivity` for an entry on a lead: another 15 minutes from now). **"Next" skips the lead you
+  are leaving**, else it handed the same lead straight back (it's the longest waiting). Claims
+  aren't audited (working state). Permission `leads.call` (everyone). tRPC `queue.next/claim/
+release`. UI: "Next lead" on /leads and on a lead's page; `DetailPage` gained a `notice` slot
+  for "You're calling this lead … Release" / "Sara is calling this lead" (refetched every 30 s).
+  Tests: `queue/claims.int.test.ts` (20 parallel requests on 20 connections with committed data,
+  cleaned up after: 20 different leads, stable 5/5; fake clock expiry and renewal; ordering;
+  RLS), permission test, `e2e/queue.spec.ts`. `pnpm check` green (261 unit, 202 integration);
+  full E2E 114 passed on the production build. Dev-server E2E: one cold-compile timeout on a
+  detail page per full run (detail pages now bundle supabase-js); passes on rerun.
+- **5.7 done:** migration 0027 (`app.sees_entity`, security invoker; policy
+  `audit_log_select_records`, see Decisions). Core `history/history.ts`: `recordHistory` (latest
+  100 audit entries for the record, newest first; field-level changes with stored columns mapped
+  back to form names, phoneRaw → phone, derived columns left out, custom fields one by one;
+  names for company/contact/pipeline/stage/status/priority/owner ids under the reader's RLS) and
+  `undoChange` (only `<type>.updated` entries: the old values go back through `updateRecord` with
+  the new values as `expected`, so a field changed since is refused with who; then a
+  `<type>.undone` entry `{ undoOf }`; one transaction, each step as the actor; a second undo is a
+  ConflictError). History folds the undo's own update into the "undid the change from …" entry
+  and marks the original "Undone". tRPC `history.list/undo`; `components/history/
+history-section.tsx` on every detail page (right column, last). Edits and live updates
+  invalidate it. Tests: `history/history.int.test.ts`, permission test, `e2e/history.spec.ts`.
+  `pnpm check` green (263 unit, 207 integration); full E2E 116 passed on the production build.
+- **5.8 done:** `pnpm simulate -- --users N --minutes M [--contacts K] [--keep]`
+  (`apps/web/scripts/simulate.ts`, engine `apps/web/src/simulate/run.ts`, checks `checks.ts`).
+  It makes its own workspace (N admins, so everyone works one list; 2N contacts, 20N leads),
+  gives each person their own connection, and for M minutes each does random work: edit 1-2
+  contact fields after a pause with the form open (a clash is settled by keep mine or take
+  theirs, 50/50), Next lead + log a call + sometimes Release, notes, undo a recent change. Then:
+  **lost edits** = a successful save with no audit entry by that person, or whose audited old
+  value isn't what they had seen; **double claims** = Next lead handing a lead someone still
+  holds (tracked live; a lead is marked let go _before_ the release call, so races don't count);
+  any unexpected error also fails it. Deletes the workspace and users afterwards; refuses a
+  non-local DATABASE_URL. Proven to catch a real bug: with the 5.3 `expected` check removed it
+  reported 78 lost edits in 15 s. **Run: 10 users x 5 min PASS** (15,685 actions, 580 clashes:
+  311 kept mine, 269 took theirs; 0 lost edits, 0 double claims, 0 errors).
+  Node 26 type stripping can't run TypeScript parameter properties, so `core` uses declared
+  fields instead (errors, http, fake auth admin) and the base tsconfig now has
+  `erasableSyntaxOnly` to keep it that way. Tests: `checks.test.ts` (the checks catch what they
+  look for), `run.int.test.ts` (3 people, 3 s).
+- **Stage 5 gate (Dec 7, 2026):** simulator 3 runs in a row, 10 people x 5 min each: **PASS** x3
+  (clashes 571 / 561 / 578, about half kept mine and half took theirs; 0 lost edits, 0 double
+  claims, 0 errors). CI green on every push. **Waiting on the owner:** 4 people on 4 devices on
+  the same network for 30 minutes. Caveat: the browser talks to Supabase at
+  `NEXT_PUBLIC_SUPABASE_URL` (`127.0.0.1`), which other devices can't reach, so Realtime (live
+  updates, "who's viewing") won't work on them until the app and Supabase are served on the
+  laptop's LAN address, which is task 6.2 (`pnpm demo`). Options: do this check after 6.2, or set
+  the LAN address by hand now.
 
 ### Dec 7, 2026 (Stage 4, part 2)
 

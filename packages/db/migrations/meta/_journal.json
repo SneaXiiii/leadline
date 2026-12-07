@@ -141,6 +141,62 @@
       "when": 1796598542931,
       "tag": "0019_stage_4_merged_records",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796605945305,
+      "tag": "0020_stage_5_owners",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796606767566,
+      "tag": "0021_stage_5_managers",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796606768352,
+      "tag": "0022_stage_5_visibility_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796607685630,
+      "tag": "0023_stage_5_visibility_fast",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796659293687,
+      "tag": "0024_stage_5_realtime",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796660018583,
+      "tag": "0025_stage_5_call_claims",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796660031214,
+      "tag": "0026_stage_5_call_claims_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796660999561,
+      "tag": "0027_stage_5_record_history_rls",
+      "breakpoints": true
     }
   ]
 }

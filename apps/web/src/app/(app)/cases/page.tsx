@@ -12,7 +12,11 @@ export default async function CasesPage() {
     <main className="flex flex-col gap-4">
       <h1 className="text-2xl font-semibold tracking-tight">Cases</h1>
       <Suspense>
-        <RecordList type="case" canExport={can(member.role, "records.export")} />
+        <RecordList
+          type="case"
+          canExport={can(member.role, "records.export")}
+          canAssign={can(member.role, "records.assign")}
+        />
       </Suspense>
     </main>
   );

@@ -8,7 +8,8 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "simulate": "node --env-file-if-exists=../../.env.local scripts/simulate.ts"
   },
   "dependencies": {
     "@leadline/core": "workspace:*",

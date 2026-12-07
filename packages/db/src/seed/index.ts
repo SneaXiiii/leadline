@@ -124,6 +124,11 @@ export async function seed(options: SeedOptions): Promise<void> {
             workspaceId: SEED_WORKSPACE.id,
             userId: user.id,
             role: user.role,
+            // The members report to the manager, so the manager sees their records (task 5.2).
+            managerId:
+              user.role === "member"
+                ? (SEED_USERS.find((u) => u.role === "manager")?.id ?? null)
+                : null,
             createdBy: first.id,
             updatedBy: first.id,
           })

@@ -238,7 +238,8 @@ describe("tRPC permission middleware", () => {
       await addMember(db, workspaceId, person.id, role);
       const caller = createCaller({ db, userId: person.id, origin });
       const { contacts } = await caller.search.all({ q: "siddiqui" });
-      expect(contacts.map((c) => c.id)).toEqual([contact.id]);
+      // Only the admin sees another member's contact; this manager isn't the author's (task 5.2).
+      expect(contacts.map((c) => c.id)).toEqual(role === "admin" ? [contact.id] : []);
     }
     const stranger = await createWorkspaceWithUser(db, "admin");
     const outsider = createCaller({ db, userId: stranger.user.id, origin });
@@ -254,20 +255,21 @@ describe("tRPC permission middleware", () => {
     const { workspaceId, user } = await createWorkspaceWithUser(db, "admin");
     await createWorkspaceDefaults(db, workspaceId, user.id);
     const admin = createCaller({ db, userId: user.id, origin });
-    const contact = await admin.records.create({ type: "contact", data: { firstName: "Hina" } });
+    // A company: everyone in the workspace sees companies (task 5.2).
+    const contact = await admin.records.create({ type: "account", data: { name: "Hina Traders" } });
     for (const role of ["admin", "manager", "member"] as const) {
       const person = await createUser(db);
       await addMember(db, workspaceId, person.id, role);
       const caller = createCaller({ db, userId: person.id, origin });
       expect((await caller.home.dashboard()).recentlyViewed).toEqual([]);
-      await caller.home.viewed({ type: "contact", id: contact.id });
+      await caller.home.viewed({ type: "account", id: contact.id });
       expect((await caller.home.dashboard()).recentlyViewed).toEqual([
         expect.objectContaining({ id: contact.id }),
       ]);
     }
     const stranger = await createWorkspaceWithUser(db, "admin");
     const outsider = createCaller({ db, userId: stranger.user.id, origin });
-    expect(await codeOf(() => outsider.home.viewed({ type: "contact", id: contact.id }))).toBe(
+    expect(await codeOf(() => outsider.home.viewed({ type: "account", id: contact.id }))).toBe(
       "NOT_FOUND",
     );
 
@@ -276,6 +278,22 @@ describe("tRPC permission middleware", () => {
     expect(await codeOf(() => signedOut.home.viewed({ type: "contact", id: contact.id }))).toBe(
       "UNAUTHORIZED",
     );
+  });
+
+  test("only admins set who reports to whom", async ({ db }) => {
+    const { workspaceId } = await createWorkspaceWithUser(db, "admin");
+    for (const role of ["manager", "member"] as const) {
+      const person = await createUser(db);
+      await addMember(db, workspaceId, person.id, role);
+      const caller = createCaller({ db, userId: person.id, origin });
+      expect(
+        await codeOf(() => caller.members.setManager({ membershipId: someId, managerId: null })),
+      ).toBe("FORBIDDEN");
+    }
+    const signedOut = createCaller({ db, userId: null, origin });
+    expect(
+      await codeOf(() => signedOut.members.setManager({ membershipId: someId, managerId: null })),
+    ).toBe("UNAUTHORIZED");
   });
 
   test("admins and managers find and merge duplicates; members can't", async ({ db }) => {
@@ -331,5 +349,61 @@ describe("tRPC permission middleware", () => {
     const signedOut = createCaller({ db, userId: null, origin });
     expect(await codeOf(() => signedOut.imports.fromGoogleSheet(notALink))).toBe("UNAUTHORIZED");
     expect(await codeOf(() => signedOut.imports.get({ id: someId }))).toBe("UNAUTHORIZED");
+  });
+  test("everyone works the call queue; signed-out callers can't", async ({ db }) => {
+    const { workspaceId, user } = await createWorkspaceWithUser(db, "admin");
+    await createWorkspaceDefaults(db, workspaceId, user.id);
+    const admin = createCaller({ db, userId: user.id, origin });
+    const lead = await admin.records.create({ type: "lead", data: { firstName: "Amna" } });
+    for (const role of ["admin", "manager", "member"] as const) {
+      const person = await createUser(db);
+      await addMember(db, workspaceId, person.id, role);
+      const caller = createCaller({ db, userId: person.id, origin });
+      // The lead is the admin's: managers and members don't see it (task 5.2), so the queue has
+      // nothing for them.
+      const next = await caller.queue.next();
+      if (role !== "admin") expect(next).toBeNull();
+      else expect(next).toMatchObject({ leadId: lead.id });
+      if (next) {
+        expect(await caller.queue.claim({ leadId: lead.id })).toMatchObject({ mine: true });
+        expect(await codeOf(() => caller.queue.release({ leadId: lead.id }))).toBe("OK");
+      }
+    }
+    expect(await codeOf(() => admin.queue.claim({ leadId: "nope" }))).toBe("UNPROCESSABLE_CONTENT");
+    const signedOut = createCaller({ db, userId: null, origin });
+    expect(await codeOf(() => signedOut.queue.next())).toBe("UNAUTHORIZED");
+    expect(await codeOf(() => signedOut.queue.claim({ leadId: someId }))).toBe("UNAUTHORIZED");
+    expect(await codeOf(() => signedOut.queue.release({ leadId: someId }))).toBe("UNAUTHORIZED");
+  });
+  test("people see and undo the history of records they can see", async ({ db }) => {
+    const { workspaceId, user } = await createWorkspaceWithUser(db, "admin");
+    await createWorkspaceDefaults(db, workspaceId, user.id);
+    const admin = createCaller({ db, userId: user.id, origin });
+    const company = await admin.records.create({ type: "account", data: { name: "Hina Traders" } });
+    await admin.records.update({ type: "account", data: { id: company.id, city: "Lahore" } });
+    for (const role of ["admin", "manager", "member"] as const) {
+      const person = await createUser(db);
+      await addMember(db, workspaceId, person.id, role);
+      const caller = createCaller({ db, userId: person.id, origin });
+      // Companies are shared (task 5.2), so everyone sees this one's history.
+      const { entries } = await caller.history.list({ type: "account", id: company.id });
+      expect(entries.map((e) => e.verb)).toContain("updated");
+    }
+    const [change] = (await admin.history.list({ type: "account", id: company.id })).entries;
+    expect(await codeOf(() => admin.history.undo({ auditId: change?.id ?? "" }))).toBe("OK");
+
+    const stranger = await createWorkspaceWithUser(db, "admin");
+    const outsider = createCaller({ db, userId: stranger.user.id, origin });
+    expect(await codeOf(() => outsider.history.list({ type: "account", id: company.id }))).toBe(
+      "NOT_FOUND",
+    );
+    expect(await codeOf(() => outsider.history.undo({ auditId: change?.id ?? "" }))).toBe(
+      "NOT_FOUND",
+    );
+    const signedOut = createCaller({ db, userId: null, origin });
+    expect(await codeOf(() => signedOut.history.list({ type: "account", id: company.id }))).toBe(
+      "UNAUTHORIZED",
+    );
+    expect(await codeOf(() => signedOut.history.undo({ auditId: someId }))).toBe("UNAUTHORIZED");
   });
 });

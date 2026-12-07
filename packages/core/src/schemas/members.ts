@@ -11,6 +11,12 @@ export type InviteInput = z.infer<typeof inviteInput>;
 export const changeRoleInput = z.object({ membershipId: z.uuid(), role: roleField });
 export type ChangeRoleInput = z.infer<typeof changeRoleInput>;
 
+/** Who a person reports to (task 5.2); null for nobody. */
+export const setManagerInput = z.object({
+  membershipId: z.uuid(),
+  managerId: z.uuid().nullable(),
+});
+
 export const revokeInvitationInput = z.object({ invitationId: z.uuid() });
 
 export const acceptInvitationInput = z.object({

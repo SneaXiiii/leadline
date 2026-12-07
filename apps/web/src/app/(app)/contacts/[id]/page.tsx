@@ -17,6 +17,7 @@ import {
 } from "@/components/record-detail/parts.tsx";
 import { formatDate, labelOf } from "@/lib/format.ts";
 import { Timeline } from "@/components/timeline/timeline.tsx";
+import { HistorySection } from "@/components/history/history-section.tsx";
 import { TasksSection } from "@/components/tasks/tasks-section.tsx";
 import { requireMember } from "@/lib/session.ts";
 
@@ -117,6 +118,7 @@ export default async function ContactPage({ params }: PageProps<"/contacts/[id]"
             />
           </Section>
         ) : null}
+        <HistorySection record={{ type: "contact", id: record.id }} />
       </div>
     </DetailPage>
   );

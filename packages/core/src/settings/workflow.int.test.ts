@@ -65,7 +65,7 @@ describe("pipelines, stages, case statuses and priorities (task 2.10)", () => {
     const { admin, member, settings } = await setUp(db);
     const contact = await db
       .insert(schema.contacts)
-      .values({ workspaceId: admin.workspaceId, firstName: "Ali" })
+      .values({ workspaceId: admin.workspaceId, firstName: "Ali", ownerId: member.userId })
       .returning();
     const issue = await createCase(db, member, { subject: "Late", contactId: contact[0]?.id });
     const open = settings.caseStatuses.find((s) => s.id === issue.statusId);
@@ -133,7 +133,7 @@ describe("pipelines, stages, case statuses and priorities (task 2.10)", () => {
     const waiting = settings.caseStatuses.find((s) => s.name === "Waiting on customer");
     const contact = await db
       .insert(schema.contacts)
-      .values({ workspaceId: admin.workspaceId, firstName: "Hina" })
+      .values({ workspaceId: admin.workspaceId, firstName: "Hina", ownerId: member.userId })
       .returning();
     const issue = await createCase(db, member, {
       subject: "Refund",

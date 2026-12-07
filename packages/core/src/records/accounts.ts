@@ -8,10 +8,11 @@ import type { Member } from "../workspaces/membership.ts";
 import {
   archiveRow,
   asActor,
+  assertUnchanged,
   assertVersion,
   auditCreated,
   countryCode,
-  created,
+  owned,
   found,
   saveChanges,
   workspaceCountry,
@@ -47,7 +48,7 @@ export async function createAccount(db: Db, actor: Member, input: unknown) {
     };
     const [row] = await tx
       .insert(accounts)
-      .values({ ...created(actor), ...values })
+      .values({ ...owned(actor), ...values })
       .returning();
     const account = found(row, "company");
     await auditCreated(tx, actor, "account", account);
@@ -57,10 +58,11 @@ export async function createAccount(db: Db, actor: Member, input: unknown) {
 
 export async function updateAccount(db: Db, actor: Member, input: unknown) {
   assertCan(actor, "records.update");
-  const { id, version, ...data } = accountUpdate.parse(input);
+  const { id, version, expected, ...data } = accountUpdate.parse(input);
   return asActor(db, actor, async (tx) => {
     const before = await lockAccount(tx, actor, id);
     assertVersion(before.version, version);
+    await assertUnchanged(tx, "account", before, expected);
     const patch: Partial<Account> = {};
     if (data.name !== undefined) patch.name = data.name;
     for (const key of ["domain", "website", "industry", "city"] as const) {

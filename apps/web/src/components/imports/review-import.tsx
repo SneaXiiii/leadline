@@ -1,7 +1,8 @@
 "use client";
 
 import type { ImportRowView, ImportSummary } from "@leadline/core";
-import type { ImportRowAction } from "@leadline/core/schemas";
+import type { ImportAssignment, ImportRowAction } from "@leadline/core/schemas";
+import { NativeSelect } from "@leadline/ui/native-select";
 import { Alert } from "@leadline/ui/alert";
 import { Button } from "@leadline/ui/button";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -96,8 +97,8 @@ export function ReviewImport({ id }: { id: string }) {
             <Confirm
               sheet={sheet}
               busy={run.isPending}
-              onImport={() => {
-                run.mutate({ id });
+              onImport={(assign) => {
+                run.mutate({ id, assign });
               }}
             />
           ) : null}
@@ -225,11 +226,34 @@ function Confirm({
 }: {
   sheet: ImportSummary;
   busy: boolean;
-  onImport: () => void;
+  onImport: (assign: ImportAssignment) => void;
 }) {
+  const trpc = useTRPC();
   const id = useId();
+  const team = useQuery(trpc.members.list.queryOptions());
+  const [mode, setMode] = useState<ImportAssignment["mode"]>("me");
+  const [person, setPerson] = useState("");
+  const [shared, setShared] = useState<string[]>([]);
+  const [problem, setProblem] = useState<string>();
   const { counts } = sheet;
   const saving = counts.new + counts.update;
+  const noun = sheet.target === "contact" ? "contacts" : "leads";
+  const confirm = () => {
+    if (mode === "person" && !person) {
+      setProblem("Choose who gets them.");
+      return;
+    }
+    if (mode === "round_robin" && shared.length === 0) {
+      setProblem("Choose the people to share them between.");
+      return;
+    }
+    setProblem(undefined);
+    onImport({
+      mode,
+      userIds: mode === "person" ? [person] : mode === "round_robin" ? shared : [],
+    });
+  };
+  const nameOf = (p: { fullName: string; email: string }) => p.fullName || p.email;
   return (
     <section aria-labelledby={id} className="grid gap-3 rounded-xl border p-4">
       <h2 id={id} className="text-lg font-semibold">
@@ -242,8 +266,87 @@ function Confirm({
           ? ` ${plural(counts.error, "row")} with errors will be left out: fix them in the sheet and import it again to add them.`
           : ""}
       </p>
+      {counts.new > 0 ? (
+        <fieldset className="grid gap-2">
+          <legend className="mb-1 text-sm font-medium">New {noun} go to</legend>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="radio"
+              name={`${id}-assign`}
+              checked={mode === "me"}
+              onChange={() => {
+                setMode("me");
+              }}
+            />
+            Me
+          </label>
+          <label className="flex flex-wrap items-center gap-2 text-sm">
+            <input
+              type="radio"
+              name={`${id}-assign`}
+              checked={mode === "person"}
+              onChange={() => {
+                setMode("person");
+              }}
+            />
+            One person
+          </label>
+          {mode === "person" ? (
+            <div className="ml-6 grid max-w-xs gap-1">
+              <label htmlFor={`${id}-person`} className="text-sm">
+                Who
+              </label>
+              <NativeSelect
+                id={`${id}-person`}
+                value={person}
+                onChange={(e) => {
+                  setPerson(e.target.value);
+                }}
+              >
+                <option value="">Choose a person…</option>
+                {team.data?.map((p) => (
+                  <option key={p.userId} value={p.userId}>
+                    {nameOf(p)}
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
+          ) : null}
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="radio"
+              name={`${id}-assign`}
+              checked={mode === "round_robin"}
+              onChange={() => {
+                setMode("round_robin");
+              }}
+            />
+            Shared evenly, in turn, between
+          </label>
+          {mode === "round_robin" ? (
+            <div className="ml-6 grid gap-1" role="group" aria-label="People to share between">
+              {team.data?.map((p) => (
+                <label key={p.userId} className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={shared.includes(p.userId)}
+                    onChange={(e) => {
+                      const on = e.target.checked;
+                      setShared((current) =>
+                        on ? [...current, p.userId] : current.filter((u) => u !== p.userId),
+                      );
+                    }}
+                  />
+                  {nameOf(p)}
+                </label>
+              ))}
+            </div>
+          ) : null}
+        </fieldset>
+      ) : null}
+      {problem ? <Alert tone="error">{problem}</Alert> : null}
       <div className="flex flex-wrap items-center gap-3">
-        <Button disabled={busy || saving === 0} onClick={onImport}>
+        <Button disabled={busy || saving === 0} onClick={confirm}>
           {busy ? "Importing…" : `Import ${plural(saving, "row")}`}
         </Button>
         <Button asChild variant="outline">

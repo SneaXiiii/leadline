@@ -9,9 +9,10 @@ import type { Member } from "../workspaces/membership.ts";
 import {
   archiveRow,
   asActor,
+  assertUnchanged,
   assertVersion,
   auditCreated,
-  created,
+  owned,
   found,
   saveChanges,
   workspaceCountry,
@@ -46,7 +47,7 @@ export async function createLead(db: Db, actor: Member, input: unknown) {
     };
     const [row] = await tx
       .insert(leads)
-      .values({ ...created(actor), ...values })
+      .values({ ...owned(actor), ...values })
       .returning();
     const lead = found(row, "lead");
     await auditCreated(tx, actor, "lead", lead);
@@ -56,10 +57,11 @@ export async function createLead(db: Db, actor: Member, input: unknown) {
 
 export async function updateLead(db: Db, actor: Member, input: unknown) {
   assertCan(actor, "records.update");
-  const { id, version, ...data } = leadUpdate.parse(input);
+  const { id, version, expected, ...data } = leadUpdate.parse(input);
   return asActor(db, actor, async (tx) => {
     const before = await lockLead(tx, actor, id);
     assertVersion(before.version, version);
+    await assertUnchanged(tx, "lead", before, expected);
     const patch: Partial<Lead> = {};
     for (const key of [
       "firstName",

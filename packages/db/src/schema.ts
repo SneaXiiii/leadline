@@ -95,6 +95,8 @@ export const memberships = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     role: membershipRole().notNull(),
+    /** The manager this person reports to (task 5.2): their team is everyone who has them here. */
+    managerId: uuid().references(() => users.id, { onDelete: "set null" }),
     ...timestamps,
     ...authorship,
     version: integer().notNull().default(1),
@@ -194,6 +196,8 @@ export const accounts = pgTable(
   "accounts",
   {
     ...recordColumns(),
+    /** Who the record belongs to (task 5.1): the creator unless assigned. */
+    ownerId: uuid().references(() => users.id, { onDelete: "set null" }),
     name: text().notNull(),
     domain: text(),
     website: text(),
@@ -206,6 +210,7 @@ export const accounts = pgTable(
   },
   (t) => [
     unique("accounts_id_workspace_key").on(t.id, t.workspaceId),
+    index("accounts_workspace_owner_idx").on(t.workspaceId, t.ownerId),
     notBlank("accounts_name_not_blank", t.name),
     isoCountry("accounts_country_iso", t.country),
     isoCountry("accounts_phone_country_iso", t.phoneCountry),
@@ -228,6 +233,8 @@ export const contacts = pgTable(
   "contacts",
   {
     ...recordColumns(),
+    /** Who the record belongs to (task 5.1): the creator unless assigned. */
+    ownerId: uuid().references(() => users.id, { onDelete: "set null" }),
     firstName: text().notNull().default(""),
     lastName: text().notNull().default(""),
     /** As typed. */
@@ -247,6 +254,7 @@ export const contacts = pgTable(
   },
   (t) => [
     unique("contacts_id_workspace_key").on(t.id, t.workspaceId),
+    index("contacts_workspace_owner_idx").on(t.workspaceId, t.ownerId),
     foreignKey({
       name: "contacts_merged_into_fk",
       columns: [t.mergedIntoId, t.workspaceId],
@@ -329,6 +337,8 @@ export const deals = pgTable(
   "deals",
   {
     ...recordColumns(),
+    /** Who the record belongs to (task 5.1): the creator unless assigned. */
+    ownerId: uuid().references(() => users.id, { onDelete: "set null" }),
     name: text().notNull(),
     accountId: uuid(),
     contactId: uuid(),
@@ -343,6 +353,7 @@ export const deals = pgTable(
   },
   (t) => [
     unique("deals_id_workspace_key").on(t.id, t.workspaceId),
+    index("deals_workspace_owner_idx").on(t.workspaceId, t.ownerId),
     foreignKey({
       name: "deals_account_fk",
       columns: [t.accountId, t.workspaceId],
@@ -378,6 +389,8 @@ export const leads = pgTable(
   "leads",
   {
     ...recordColumns(),
+    /** Who the record belongs to (task 5.1): the creator unless assigned. */
+    ownerId: uuid().references(() => users.id, { onDelete: "set null" }),
     firstName: text().notNull().default(""),
     lastName: text().notNull().default(""),
     companyName: text(),
@@ -398,6 +411,7 @@ export const leads = pgTable(
   },
   (t) => [
     unique("leads_id_workspace_key").on(t.id, t.workspaceId),
+    index("leads_workspace_owner_idx").on(t.workspaceId, t.ownerId),
     foreignKey({
       name: "leads_merged_into_fk",
       columns: [t.mergedIntoId, t.workspaceId],
@@ -476,6 +490,8 @@ export const cases = pgTable(
   "cases",
   {
     ...recordColumns(),
+    /** Who the record belongs to (task 5.1): the creator unless assigned. */
+    ownerId: uuid().references(() => users.id, { onDelete: "set null" }),
     subject: text().notNull(),
     description: text().notNull().default(""),
     contactId: uuid(),
@@ -487,6 +503,7 @@ export const cases = pgTable(
   },
   (t) => [
     unique("cases_id_workspace_key").on(t.id, t.workspaceId),
+    index("cases_workspace_owner_idx").on(t.workspaceId, t.ownerId),
     foreignKey({
       name: "cases_contact_fk",
       columns: [t.contactId, t.workspaceId],
@@ -948,6 +965,14 @@ export const imports = pgTable(
     target: importTarget(),
     /** Column header → field key, chosen in the mapping step. */
     mapping: jsonb().$type<Record<string, string>>().notNull().default({}),
+    /**
+     * Who new records belong to (task 5.1): the person importing, one chosen person, or shared
+     * out in turn (round-robin) between several.
+     */
+    assignment: jsonb()
+      .$type<{ mode: "me" | "person" | "round_robin"; userIds: string[] }>()
+      .notNull()
+      .default({ mode: "me", userIds: [] }),
     status: importStatus().notNull().default("uploaded"),
     processedRows: integer().notNull().default(0),
     counts: jsonb()
@@ -1029,4 +1054,37 @@ export const importMappings = pgTable(
     mapping: jsonb().$type<Record<string, string>>().notNull(),
   },
   (t) => [unique("import_mappings_headers_key").on(t.workspaceId, t.headersKey)],
+);
+
+// --- Stage 5: team mode ----------------------------------------------------------------------
+
+/**
+ * Who is calling which lead (task 5.6). One row per lead: "Next lead" claims a lead nobody holds,
+ * or one whose claim ran out (`expires_at`), so two people never call the same lead. Activity on
+ * the lead moves `expires_at` on. A released claim is deleted: it's working state, not history.
+ */
+export const callClaims = pgTable(
+  "call_claims",
+  {
+    id: id(),
+    workspaceId: workspaceId(),
+    leadId: uuid().notNull(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    claimedAt: timestamp({ withTimezone: true }).notNull(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    ...timestamps,
+    ...authorship,
+  },
+  (t) => [
+    uniqueIndex("call_claims_lead_unique").on(t.leadId),
+    index("call_claims_person_idx").on(t.workspaceId, t.userId),
+    foreignKey({
+      name: "call_claims_lead_fk",
+      columns: [t.leadId, t.workspaceId],
+      foreignColumns: [leads.id, leads.workspaceId],
+    }).onDelete("cascade"),
+    check("call_claims_expires_after_claim", sql`${t.expiresAt} > ${t.claimedAt}`),
+  ],
 );

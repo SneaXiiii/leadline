@@ -132,8 +132,15 @@ describe("soft delete and access", () => {
     db,
   }) => {
     const { workspaceId, user } = await createWorkspaceWithUser(db, "member");
-    const kept = await createContactRecord(db, workspaceId, { firstName: "Kept" });
-    const gone = await createContactRecord(db, workspaceId, { firstName: "Gone" });
+    // The member's own records: members see what they own (task 5.2).
+    const kept = await createContactRecord(db, workspaceId, {
+      firstName: "Kept",
+      ownerId: user.id,
+    });
+    const gone = await createContactRecord(db, workspaceId, {
+      firstName: "Gone",
+      ownerId: user.id,
+    });
 
     await withUser(db, user.id, (tx) =>
       tx.update(contacts).set({ archivedAt: new Date() }).where(eq(contacts.id, gone.id)),

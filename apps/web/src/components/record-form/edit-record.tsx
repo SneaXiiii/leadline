@@ -12,8 +12,7 @@ import {
 } from "@leadline/ui/dialog";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import type { FormValues } from "./fields.ts";
-import { TYPE_NAMES } from "./quick-add.tsx";
+import { TYPE_NAMES, type FormValues } from "./fields.ts";
 import { RecordForm } from "./record-form.tsx";
 
 /** The "Edit" button on a detail page: the record's form in a dialog, saved in place. */
@@ -48,8 +47,10 @@ export function EditRecord({
           </DialogDescription>
         </DialogHeader>
         <RecordForm
-          // A fresh form each time, with the record's latest values and version.
-          key={`${record.id}-${String(record.version)}`}
+          // The dialog's content mounts on open, so each opening starts from the record's latest
+          // values. Not keyed on the version: a live update (task 5.5) mustn't wipe a form
+          // someone is typing in.
+          key={record.id}
           type={type}
           mode="update"
           defaults={defaults}

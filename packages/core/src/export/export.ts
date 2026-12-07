@@ -41,6 +41,7 @@ const COLUMNS: Record<ListType, Record<string, ExportColumn>> = {
     title: one("Job title", "title"),
     company: one("Company"),
     stage: one("Stage"),
+    owner: one("Owner"),
     created: day("Added", "created"),
     updated: day("Updated", "updated"),
   },
@@ -51,6 +52,7 @@ const COLUMNS: Record<ListType, Record<string, ExportColumn>> = {
     city: one("City"),
     country: one("Country"),
     phone: one("Phone"),
+    owner: one("Owner"),
     created: day("Added", "created"),
   },
   lead: {
@@ -60,6 +62,7 @@ const COLUMNS: Record<ListType, Record<string, ExportColumn>> = {
     phone: one("Phone"),
     source: one("Source"),
     status: one("Status"),
+    owner: one("Owner"),
     created: day("Added", "created"),
   },
   deal: {
@@ -75,6 +78,7 @@ const COLUMNS: Record<ListType, Record<string, ExportColumn>> = {
       ],
     },
     close: day("Expected close", "close"),
+    owner: one("Owner"),
     created: day("Added", "created"),
   },
   case: {
@@ -83,6 +87,7 @@ const COLUMNS: Record<ListType, Record<string, ExportColumn>> = {
     company: one("Company"),
     status: one("Status"),
     priority: one("Priority"),
+    owner: one("Owner"),
     created: day("Opened", "created"),
   },
 };

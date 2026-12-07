@@ -6,8 +6,9 @@ import { expect, signIn, test } from "./support/fixtures.ts";
 // Task 2.5: saved views per user, on the seeded workspace. Each run uses its own view name and
 // deletes the view at the end, so runs (and the desktop and narrow projects) don't collide.
 
-const member = SEED_USERS.find((u) => u.role === "member");
-if (!member) throw new Error("no seeded member");
+// The admin sees every seeded contact (members see only their own, task 5.2).
+const member = SEED_USERS.find((u) => u.role === "admin");
+if (!member) throw new Error("no seeded admin");
 
 const count = (page: Page) => page.getByTestId("list-count");
 const menu = (page: Page, label: string | RegExp) =>

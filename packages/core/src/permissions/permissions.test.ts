@@ -28,11 +28,12 @@ describe("permissions", () => {
     }
   });
 
-  test("everyone manages their own saved views and logs activity", () => {
+  test("everyone manages their own saved views, logs activity and works the call queue", () => {
     for (const role of ["admin", "manager", "member"] as const) {
       expect(can(role, "views.manage")).toBe(true);
       expect(can(role, "activities.log")).toBe(true);
       expect(can(role, "tasks.manage")).toBe(true);
+      expect(can(role, "leads.call")).toBe(true);
     }
   });
 

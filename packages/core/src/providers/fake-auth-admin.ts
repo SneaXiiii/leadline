@@ -11,7 +11,11 @@ export class FakeAuthAdmin implements AuthAdmin {
   readonly deleted: string[] = [];
   readonly invited: { email: string; redirectTo: string }[] = [];
 
-  constructor(private readonly db: Transaction) {}
+  private readonly db: Transaction;
+
+  constructor(db: Transaction) {
+    this.db = db;
+  }
 
   async createUser(input: { email: string; password: string; fullName: string }) {
     return this.insert(input.email, input.fullName);

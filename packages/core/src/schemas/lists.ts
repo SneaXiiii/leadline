@@ -28,3 +28,8 @@ export const exportQuery = listQuery.omit({ cursor: true, limit: true }).extend(
   columns: z.array(z.string().max(80)).min(1, { error: "Choose at least one column." }).max(60),
 });
 export type ExportQueryInput = z.input<typeof exportQuery>;
+
+/** Give every record a list view shows (its search and filters) to one person (task 5.1). */
+export const assignQuery = listQuery.omit({ cursor: true, limit: true, sort: true }).extend({
+  ownerId: z.uuid({ error: "Choose who to assign them to." }),
+});
