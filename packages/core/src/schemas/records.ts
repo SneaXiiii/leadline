@@ -17,6 +17,11 @@ const requiredText = (what: string, max = 200) => text(max).min(1, { error: `Ent
 const recordId = z.uuid({ error: "Choose a valid record." });
 const optionalId = recordId.nullable().optional();
 const version = z.number().int().positive().optional();
+/**
+ * The changed fields as the editor saw them when they opened the record (task 5.3): if any of
+ * them has changed since, the save is refused instead of overwriting it.
+ */
+const expected = z.record(z.string().max(80), z.unknown()).optional();
 
 export const LIFECYCLE_STAGES = ["lead", "prospect", "customer", "former_customer"] as const;
 /** Statuses a person sets; "converted" only comes from converting the lead (task 2.9). */
@@ -46,7 +51,7 @@ const accountFields = z.object({
   customFields: customFieldsInput.optional(),
 });
 export const accountCreate = accountFields;
-export const accountUpdate = accountFields.partial().extend({ id: recordId, version });
+export const accountUpdate = accountFields.partial().extend({ id: recordId, version, expected });
 
 const contactFields = z.object({
   firstName: text(100).default(""),
@@ -71,6 +76,7 @@ export const contactCreate = contactFields.refine((c) => c.firstName !== "" || c
 export const contactUpdate = contactFields.partial().extend({
   id: recordId,
   version,
+  expected,
   firstName: text(100).optional(),
   lastName: text(100).optional(),
 });
@@ -94,6 +100,7 @@ export const leadCreate = leadFields.refine(
 export const leadUpdate = leadFields.partial().extend({
   id: recordId,
   version,
+  expected,
   firstName: text(100).optional(),
   lastName: text(100).optional(),
 });
@@ -137,7 +144,7 @@ const dealFields = z.object({
   customFields: customFieldsInput.optional(),
 });
 export const dealCreate = dealFields;
-export const dealUpdate = dealFields.partial().extend({ id: recordId, version });
+export const dealUpdate = dealFields.partial().extend({ id: recordId, version, expected });
 
 const caseFields = z.object({
   subject: requiredText("a subject"),
@@ -157,7 +164,7 @@ export const caseCreate = caseFields.refine((c) => Boolean(c.contactId ?? c.acco
 });
 export const caseUpdate = caseFields
   .partial()
-  .extend({ id: recordId, version, description: text(10_000).optional() });
+  .extend({ id: recordId, version, expected, description: text(10_000).optional() });
 
 export const archiveInput = z.object({ id: recordId, version });
 

@@ -100,6 +100,9 @@ transcript, and the dashboard's Recently viewed. `pnpm check` green (200 unit, 1
 integration); E2E 86 passed against the production build. The owner may still want to run the
 day by hand as a seeded user (e.g. `sara@northwind.test`).
 
+**Stage 5: in progress** on `feat/phase1-stage-5` (stacked on `feat/phase1-stage-4`), draft
+PR #6. 5.1 to 5.3 done; next is 5.4. Details under the Dec 7 log entry.
+
 **Stage 4: all tasks done (4.1 to 4.9); gate waiting on the owner** (real sheets, above). CI
 green on PR #5, ready for review. On branch `feat/phase1-stage-4` (stacked on `feat/phase1-stage-3`,
 PR #4). **4.1 done:** `packages/testing/fixtures/` (`clean-leads.csv` 200 rows,
@@ -527,6 +530,19 @@ backslashes. Write code that contains backslashes with the editor tools, then gr
   permissions (search: only the admin sees another member's contact), `saved-views.spec.ts`
   (now as the admin), `seed-roles.spec.ts`. New: `tenancy/visibility.int.test.ts` (per role),
   `e2e/visibility.spec.ts`.
+- **5.3 done:** update schemas take `expected` (the changed fields as the editor saw them when
+  the record opened); every update service calls `assertUnchanged` (`records/shared.ts`) right
+  after locking the row: a field whose stored value differs from `expected` is refused with a
+  `ConflictError` whose `details.clashes` lists field, current value, who changed it and when
+  (from the audit log). Blank/null/missing compare equal; custom fields per key. The edit form
+  sends `expected` instead of the whole-record `version` (still accepted by the API), so edits to
+  different fields never clash. tRPC's `errorFormatter` puts the clash in `error.data.conflict`
+  for the 5.4 prompt. Test: `records/clash.int.test.ts`.
+- **Stopped here (Dec 7, 2026) at the owner's request**, at a clean point: 5.1 to 5.3 committed
+  and pushed, `pnpm check` green (253 unit, 194 integration), record-editing E2E green.
+  **Next: 5.4** conflict prompt in the edit form ("Keep mine" resends without `expected` for the
+  clashing fields; "Take theirs" reloads the form with their values), using
+  `error.data.conflict.clashes`; E2E with two browser sessions on one record.
 
 ### Dec 7, 2026 (Stage 4, part 2)
 

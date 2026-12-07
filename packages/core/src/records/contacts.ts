@@ -9,6 +9,7 @@ import {
   archiveRow,
   asActor,
   assertLinkable,
+  assertUnchanged,
   assertVersion,
   auditCreated,
   owned,
@@ -59,10 +60,11 @@ export async function createContact(db: Db, actor: Member, input: unknown) {
 
 export async function updateContact(db: Db, actor: Member, input: unknown) {
   assertCan(actor, "records.update");
-  const { id, version, ...data } = contactUpdate.parse(input);
+  const { id, version, expected, ...data } = contactUpdate.parse(input);
   return asActor(db, actor, async (tx) => {
     const before = await lockContact(tx, actor, id);
     assertVersion(before.version, version);
+    await assertUnchanged(tx, "contact", before, expected);
     const patch: Partial<Contact> = {};
     for (const key of ["firstName", "lastName", "title", "lifecycleStage", "timezone"] as const) {
       if (data[key] !== undefined) Object.assign(patch, { [key]: data[key] });

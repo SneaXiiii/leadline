@@ -2,6 +2,7 @@ import "server-only";
 import {
   AppError,
   can,
+  ConflictError,
   findMember,
   toErrorResponse,
   type Action,
@@ -18,7 +19,21 @@ export interface Meta {
   permission: Action;
 }
 
-const t = initTRPC.context<Context>().meta<Meta>().create({ transformer: superjson });
+const t = initTRPC
+  .context<Context>()
+  .meta<Meta>()
+  .create({
+    transformer: superjson,
+    // A clash (task 5.3) carries who changed which field, for the "keep mine or take theirs" prompt.
+    errorFormatter: ({ shape, error }) => ({
+      ...shape,
+      data: {
+        ...shape.data,
+        conflict:
+          error.cause instanceof ConflictError && error.cause.details ? error.cause.details : null,
+      },
+    }),
+  });
 
 const TRPC_CODES: Record<AppErrorCode, TRPCError["code"]> = {
   NOT_FOUND: "NOT_FOUND",

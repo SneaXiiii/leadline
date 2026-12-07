@@ -111,6 +111,96 @@ export function translateDbError(error: unknown): unknown {
   }
 }
 
+/** One field someone else changed since the editor opened the record (task 5.3). */
+export interface FieldClash {
+  /** The input field, e.g. "phone" or "customFields.budget". */
+  field: string;
+  /** Its value now. */
+  theirs: unknown;
+  changedBy: string | null;
+  changedAt: string | null;
+}
+
+/** The value a form field shows for a stored row ("phone" is the number as typed). */
+const formValueOf = (row: Record<string, unknown>, field: string) =>
+  row[field === "phone" ? "phoneRaw" : field];
+
+/** Blank, null and missing are the same; everything else compares as trimmed text. */
+const sameValue = (a: unknown, b: unknown) => {
+  const text = (v: unknown) =>
+    v === null || v === undefined ? "" : typeof v === "string" ? v.trim() : JSON.stringify(v);
+  return text(a) === text(b);
+};
+
+/** The person and time of the last audited change to `column` on a record. */
+async function lastChange(
+  tx: Transaction,
+  entityId: string,
+  column: string,
+): Promise<{ changedBy: string | null; changedAt: string | null }> {
+  const rows = await tx.execute<{ name: string | null; at: string | null }>(sql`
+    select coalesce(nullif(u.full_name, ''), u.email) as name, a.created_at::text as at
+    from ${schema.auditLog} a left join ${schema.users} u on u.id = a.actor_id
+    where a.entity_id = ${entityId} and a.new_values ? ${column}
+    order by a.created_at desc, a.id desc
+    limit 1`);
+  const [row] = rows;
+  return { changedBy: row?.name ?? null, changedAt: row?.at ?? null };
+}
+
+/**
+ * Field-level clash check (task 5.3). `expected` holds the changed fields as the editor saw them
+ * when they opened the record; if any of those has changed since (in `before`, the locked row),
+ * the save is refused with who changed what. Fields the editor didn't change never clash.
+ */
+export async function assertUnchanged(
+  tx: Transaction,
+  entityType: string,
+  before: { id: string } & Record<string, unknown>,
+  expected: Record<string, unknown> | undefined,
+): Promise<void> {
+  if (!expected) return;
+  const clashes: FieldClash[] = [];
+  for (const [field, value] of Object.entries(expected)) {
+    if (field === "customFields" && value && typeof value === "object") {
+      const stored = (before.customFields ?? {}) as Record<string, unknown>;
+      for (const [key, expectedValue] of Object.entries(value as Record<string, unknown>)) {
+        if (!sameValue(stored[key], expectedValue)) {
+          clashes.push({
+            field: `customFields.${key}`,
+            theirs: stored[key] ?? null,
+            ...(await lastChange(tx, before.id, "customFields")),
+          });
+        }
+      }
+      continue;
+    }
+    const now = formValueOf(before, field);
+    if (!sameValue(now, value)) {
+      clashes.push({
+        field,
+        theirs: now ?? null,
+        ...(await lastChange(tx, before.id, field === "phone" ? "phoneRaw" : field)),
+      });
+    }
+  }
+  if (!clashes.length) return;
+  const who = clashes[0]?.changedBy ?? "Someone";
+  const what = clashes.map((c) => humanField(c.field)).join(", ");
+  throw new ConflictError(`${who} changed ${what} on this ${entityType} after you opened it.`, {
+    clashes,
+  });
+}
+
+/** "phoneCountry" → "phone country"; "customFields.budget_band" → "budget band". */
+function humanField(field: string): string {
+  const name = field.startsWith("customFields.") ? field.slice("customFields.".length) : field;
+  return name
+    .replace(/_/g, " ")
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .toLowerCase();
+}
+
 /** Runs record work as the actor (row-level security applies) and translates DB refusals. */
 export async function asActor<T>(
   db: Db,

@@ -134,7 +134,9 @@ function FormBody({
       data: {
         ...toPayload(type, values, changed, defs),
         id: record.id,
-        version: record.version,
+        // What those fields held when the form opened: a field someone else changed since is
+        // refused instead of overwritten; their edits to other fields never clash (task 5.3).
+        expected: toPayload(type, initial, changed, defs),
       },
     });
   });

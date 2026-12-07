@@ -9,6 +9,7 @@ import {
   archiveRow,
   asActor,
   assertLinkable,
+  assertUnchanged,
   assertVersion,
   auditCreated,
   owned,
@@ -98,10 +99,11 @@ export async function createCase(db: Db, actor: Member, input: unknown) {
 
 export async function updateCase(db: Db, actor: Member, input: unknown) {
   assertCan(actor, "records.update");
-  const { id, version, ...data } = caseUpdate.parse(input);
+  const { id, version, expected, ...data } = caseUpdate.parse(input);
   return asActor(db, actor, async (tx) => {
     const before = await lockCase(tx, actor, id);
     assertVersion(before.version, version);
+    await assertUnchanged(tx, "case", before, expected);
     const patch: Partial<Case> = {};
     if (data.subject !== undefined) patch.subject = data.subject;
     if (data.description !== undefined) patch.description = data.description;
