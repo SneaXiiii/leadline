@@ -100,6 +100,15 @@ function Members({ isAdmin, currentUserId }: { isAdmin: boolean; currentUserId: 
       },
     }),
   );
+  const setManager = useMutation(
+    trpc.members.setManager.mutationOptions({
+      onSuccess: () => queryClient.invalidateQueries({ queryKey: trpc.members.list.queryKey() }),
+      onError: (e) => {
+        setError(e.message);
+      },
+    }),
+  );
+  const managers = team.data?.filter((p) => p.role === "manager") ?? [];
 
   return (
     <section aria-labelledby="members-heading" className="grid gap-4">
@@ -127,29 +136,54 @@ function Members({ isAdmin, currentUserId }: { isAdmin: boolean; currentUserId: 
                   </p>
                   <p className="truncate text-sm text-muted-foreground">{person.email}</p>
                 </div>
-                {isAdmin ? (
-                  <NativeSelect
-                    aria-label={`Role for ${name}`}
-                    className="w-36"
-                    value={person.role}
-                    disabled={changeRole.isPending}
-                    onChange={(e) => {
-                      setError(undefined);
-                      changeRole.mutate({
-                        membershipId: person.membershipId,
-                        role: e.target.value as Role,
-                      });
-                    }}
-                  >
-                    {ROLES.map((role) => (
-                      <option key={role} value={role}>
-                        {ROLE_LABELS[role]}
-                      </option>
-                    ))}
-                  </NativeSelect>
-                ) : (
-                  <span className="text-sm">{ROLE_LABELS[person.role]}</span>
-                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  {isAdmin && person.role === "member" ? (
+                    // A member's manager sees their records (task 5.2).
+                    <NativeSelect
+                      aria-label={`Manager for ${name}`}
+                      className="w-44"
+                      value={person.managerId ?? ""}
+                      disabled={setManager.isPending}
+                      onChange={(e) => {
+                        setError(undefined);
+                        setManager.mutate({
+                          membershipId: person.membershipId,
+                          managerId: e.target.value || null,
+                        });
+                      }}
+                    >
+                      <option value="">No manager</option>
+                      {managers.map((m) => (
+                        <option key={m.userId} value={m.userId}>
+                          {m.fullName || m.email}
+                        </option>
+                      ))}
+                    </NativeSelect>
+                  ) : null}
+                  {isAdmin ? (
+                    <NativeSelect
+                      aria-label={`Role for ${name}`}
+                      className="w-36"
+                      value={person.role}
+                      disabled={changeRole.isPending}
+                      onChange={(e) => {
+                        setError(undefined);
+                        changeRole.mutate({
+                          membershipId: person.membershipId,
+                          role: e.target.value as Role,
+                        });
+                      }}
+                    >
+                      {ROLES.map((role) => (
+                        <option key={role} value={role}>
+                          {ROLE_LABELS[role]}
+                        </option>
+                      ))}
+                    </NativeSelect>
+                  ) : (
+                    <span className="text-sm">{ROLE_LABELS[person.role]}</span>
+                  )}
+                </div>
               </li>
             );
           })}

@@ -23,20 +23,31 @@ const TABLES = {
 const MAX_RECORDS = 10_000;
 const PAGE = 200;
 
-/** Refuses anyone who isn't in the actor's workspace. */
-export async function assertMembers(
+/**
+ * Refuses anyone `actor` can't give records to: people outside the workspace, and for a manager,
+ * anyone but themselves and their team (task 5.2: they'd lose sight of the records).
+ */
+export async function assertAssignable(
   tx: Transaction,
-  workspaceId: string,
+  actor: Member,
   userIds: readonly string[],
 ): Promise<void> {
   const unique = [...new Set(userIds)];
   if (!unique.length) return;
   const found = await tx
-    .select({ userId: memberships.userId })
+    .select({ userId: memberships.userId, managerId: memberships.managerId })
     .from(memberships)
-    .where(and(eq(memberships.workspaceId, workspaceId), inArray(memberships.userId, unique)));
+    .where(
+      and(eq(memberships.workspaceId, actor.workspaceId), inArray(memberships.userId, unique)),
+    );
   if (found.length !== unique.length) {
     throw new ValidationError("Records can only be given to people in this workspace.");
+  }
+  if (
+    actor.role === "manager" &&
+    found.some((m) => m.userId !== actor.userId && m.managerId !== actor.userId)
+  ) {
+    throw new ValidationError("Managers can give records only to themselves and their team.");
   }
 }
 
@@ -51,7 +62,7 @@ export async function assignRecords(
 ): Promise<{ assigned: number }> {
   assertCan(actor, "records.assign");
   const { ownerId, ...view } = assignQuery.parse(input);
-  await asActor(db, actor, (tx) => assertMembers(tx, actor.workspaceId, [ownerId]));
+  await asActor(db, actor, (tx) => assertAssignable(tx, actor, [ownerId]));
 
   const ids: string[] = [];
   let cursor: string | undefined;

@@ -148,6 +148,27 @@
       "when": 1796605945305,
       "tag": "0020_stage_5_owners",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796606767566,
+      "tag": "0021_stage_5_managers",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796606768352,
+      "tag": "0022_stage_5_visibility_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796607685630,
+      "tag": "0023_stage_5_visibility_fast",
+      "breakpoints": true
     }
   ]
 }

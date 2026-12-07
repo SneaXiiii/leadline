@@ -95,6 +95,8 @@ export const memberships = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     role: membershipRole().notNull(),
+    /** The manager this person reports to (task 5.2): their team is everyone who has them here. */
+    managerId: uuid().references(() => users.id, { onDelete: "set null" }),
     ...timestamps,
     ...authorship,
     version: integer().notNull().default(1),

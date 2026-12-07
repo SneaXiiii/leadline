@@ -10,7 +10,7 @@ import { asActor, auditValues, created, found, saveChanges } from "../records/sh
 import { workspaceCountry } from "../records/shared.ts";
 import { cleanCustomFields, type FieldDefinitionInfo } from "../schemas/custom-fields.ts";
 import { importById, importRun, type ImportTarget } from "../schemas/imports.ts";
-import { assertMembers } from "../records/assign.ts";
+import { assertAssignable } from "../records/assign.ts";
 import { findMember, type Member } from "../workspaces/membership.ts";
 import { lockUnrunImport, summaryColumns, type ImportSummary } from "./imports.ts";
 import { parseSheet } from "./parse.ts";
@@ -40,7 +40,24 @@ interface Match {
   id: string;
   current: CurrentRecord;
   converted: boolean;
+  /** Someone else's record the importer can't see (task 5.2): skipped, never duplicated. */
+  hidden?: boolean;
 }
+
+const UNSEEN: Omit<CurrentRecord, "emailNormalized" | "phoneE164"> = {
+  firstName: "",
+  lastName: "",
+  title: null,
+  email: null,
+  phoneRaw: null,
+  phoneCountry: null,
+  customFields: {},
+  companyName: null,
+};
+
+/** A text[] parameter, passed as JSON so any number of values is one parameter. */
+const textArray = (values: string[]) =>
+  sql`(select coalesce(array_agg(v), '{}') from jsonb_array_elements_text(${JSON.stringify(values)}::jsonb) v)`;
 
 /** Existing records with any of these emails or phones; the oldest wins when there are several. */
 async function findMatches(
@@ -93,6 +110,24 @@ async function findMatches(
     for (const { contact, companyName } of rows) {
       add({ id: contact.id, current: { ...contact, companyName }, converted: false });
     }
+  }
+  // Then the people the importer can't see, so they're skipped rather than added again.
+  const unseen = await tx.execute<{
+    id: string;
+    email_normalized: string | null;
+    phone_e164: string | null;
+  }>(
+    sql`select id, email_normalized, phone_e164
+        from app.unseen_matches(${workspaceId}::uuid, ${target}, ${textArray(emails)}, ${textArray(phones)})
+        order by created_at`,
+  );
+  for (const row of unseen) {
+    add({
+      id: row.id,
+      current: { ...UNSEEN, emailNormalized: row.email_normalized, phoneE164: row.phone_e164 },
+      converted: false,
+      hidden: true,
+    });
   }
   return { byEmail, byPhone };
 }
@@ -195,6 +230,12 @@ export async function checkImport(
           return { action: "skip", note: `The same person as row ${String(earlier)}.` };
         }
         const match = matchFor(row, found);
+        if (match?.hidden) {
+          return {
+            action: "skip",
+            note: `Already in Leadline as someone else's ${noun(target)}, which you can't see.`,
+          };
+        }
         if (match) {
           const ref = { recordType: target, recordId: match.id };
           if (match.converted) {
@@ -502,11 +543,13 @@ async function runBatch(
     const last = rows.at(-1);
     if (!last) return null;
 
-    const work = rows
+    const all = rows
       .filter((r) => r.action === "new" || r.action === "update")
       .map((r) => ({ id: r.id, values: storedValues(r.values), recordId: r.recordId }));
+    /** Rows that turned out to be someone else's record the importer can't see. */
+    const hidden = new Set<string>();
     // Someone may have added the same person since the check: update them instead.
-    const fresh = work
+    const fresh = all
       .filter((w) => !w.recordId)
       .map((w) => ({
         work: w,
@@ -521,9 +564,14 @@ async function runBatch(
         fresh.flatMap((f) => (f.email ? [f.email] : [])),
         fresh.flatMap((f) => (f.phone ? [f.phone] : [])),
       );
-      for (const f of fresh) f.work.recordId = matchFor(f, found)?.id ?? null;
+      for (const f of fresh) {
+        const match = matchFor(f, found);
+        if (match?.hidden) hidden.add(f.work.id);
+        else f.work.recordId = match?.id ?? null;
+      }
     }
 
+    const work = all.filter((w) => !hidden.has(w.id));
     const companies =
       run.target === "contact"
         ? await companyIds(
@@ -542,6 +590,16 @@ async function runBatch(
       if (w.recordId) {
         outcomes.push(await updateRecord(tx, run, { ...w, recordId: w.recordId }, companies));
       }
+    }
+    for (const id of hidden) {
+      outcomes.push({
+        id,
+        action: "skip",
+        recordId: null,
+        note: `Already in Leadline as someone else's ${noun(run.target)}, which you can't see.`,
+        previousValues: null,
+        appliedValues: null,
+      });
     }
     await saveOutcomes(tx, run.target, outcomes);
     await tx
@@ -651,7 +709,7 @@ export async function queueImport(
   assertCan(actor, "imports.manage");
   const { id, assign } = importRun.parse(input);
   const queued = await asActor(db, actor, async (tx) => {
-    if (assign) await assertMembers(tx, actor.workspaceId, assign.userIds);
+    if (assign) await assertAssignable(tx, actor, assign.userIds);
     const [current] = await tx.select().from(imports).where(eq(imports.id, id)).for("update");
     if (!current) throw new NotFoundError("That import isn't here.");
     if (current.status !== "ready") {

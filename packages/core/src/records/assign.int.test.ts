@@ -98,8 +98,13 @@ describe("owners and assignment (task 5.1)", () => {
     const { admin, people } = await setUp(db);
     const [manager, member] = people;
     if (!manager || !member) throw new Error("no people");
+    // The member is on the manager's team; the manager's own leads go to them (task 5.2).
+    await db
+      .update(schema.memberships)
+      .set({ managerId: manager.userId })
+      .where(eq(schema.memberships.userId, member.userId));
     for (const name of ["Ali", "Alia", "Bilal"]) {
-      await createLead(db, admin, {
+      await createLead(db, manager, {
         firstName: name,
         source: name === "Bilal" ? "Web" : "Referral",
       });
@@ -130,6 +135,12 @@ describe("owners and assignment (task 5.1)", () => {
     await expect(
       assignRecords(db, member, { type: "lead", ownerId: member.userId }),
     ).rejects.toThrow(ForbiddenError);
+    // A manager can't give records to someone outside their team.
+    const outside = people[2];
+    if (!outside) throw new Error("no third person");
+    await expect(
+      assignRecords(db, manager, { type: "lead", ownerId: outside.userId }),
+    ).rejects.toThrow("only to themselves and their team");
     const stranger = await createUser(db);
     await expect(assignRecords(db, admin, { type: "lead", ownerId: stranger.id })).rejects.toThrow(
       ValidationError,

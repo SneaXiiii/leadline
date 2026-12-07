@@ -507,6 +507,26 @@ backslashes. Write code that contains backslashes with the editor tools, then gr
   (`components/record-list/assign-list.tsx`); export has an Owner column. Review screen: "New
   leads go to: Me / One person / Shared evenly, in turn, between". E2E helper `addTeammate`.
   Tests: `records/assign.int.test.ts` (100 leads → 25 each), `e2e/owners.spec.ts`.
+- **5.2 done:** migration `0021_stage_5_managers.sql` (`memberships.manager_id`),
+  `0022_stage_5_visibility_rls.sql` (functions `app.sees_owner`, `app.sees_records`,
+  `app.sees_interaction`, `app.unseen_matches`; policies for timeline entries, attachments,
+  transcripts, consents and tasks) and `0023_stage_5_visibility_fast.sql` (contacts, leads, deals,
+  cases: the same rule written with `app.my_workspaces(role)` and `app.my_team()` as
+  once-per-query sets. **The first version called a function per row: a member counting 5,000
+  contacts took ~280 ms; now ~3 ms.** Keep RLS conditions in this form.) Rules: admins all;
+  managers theirs, their team's and unowned; members their own; companies everyone; timeline
+  entries visible when any record they're filed under is (company-only entries to everyone);
+  tasks to their creator, whoever can see the assignee, or anyone who can see the linked record.
+  Services: `setManager` (admins; manager must have the manager role), `assertAssignable`
+  (managers give records only to themselves and their team). Import matching also finds records
+  the importer can't see (`app.unseen_matches`) and skips those rows ("Already in Leadline as
+  someone else's lead…") instead of duplicating them. Team page: "Manager for …" per member.
+  Seed: records belong to whoever added them, a deal or case to whoever owns its contact,
+  members report to the manager, each person's seeded tasks are with their own contacts.
+  Tests changed because members no longer see everything: dashboard, schema, workflow,
+  permissions (search: only the admin sees another member's contact), `saved-views.spec.ts`
+  (now as the admin), `seed-roles.spec.ts`. New: `tenancy/visibility.int.test.ts` (per role),
+  `e2e/visibility.spec.ts`.
 
 ### Dec 7, 2026 (Stage 4, part 2)
 

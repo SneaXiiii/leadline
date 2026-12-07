@@ -26,9 +26,11 @@ export async function seedTasks(
   timezone = "Asia/Karachi",
 ): Promise<void> {
   faker.seed(RANDOM_SEED);
+  // Each person's tasks are with contacts they own, so they can open them (task 5.2).
   const people = await db
     .select({
       id: contacts.id,
+      ownerId: contacts.ownerId,
       firstName: contacts.firstName,
       lastName: contacts.lastName,
       accountId: contacts.accountId,
@@ -37,12 +39,11 @@ export async function seedTasks(
     .from(contacts)
     .innerJoin(accounts, eq(accounts.id, contacts.accountId))
     .where(and(eq(contacts.workspaceId, workspaceId), isNotNull(contacts.accountId)))
-    .orderBy(asc(contacts.id))
-    .limit(userIds.length * 4);
+    .orderBy(asc(contacts.id));
 
   const t = now.getTime();
-  const rows = userIds.flatMap((userId, u) => {
-    const mine = people.slice(u * 4, u * 4 + 4);
+  const rows = userIds.flatMap((userId) => {
+    const mine = people.filter((p) => p.ownerId === userId).slice(0, 4);
     const [a, b, c, d] = mine;
     if (!a || !b || !c || !d) throw new Error("seed needs more contacts with companies");
     const base = {

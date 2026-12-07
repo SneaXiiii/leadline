@@ -26,6 +26,7 @@ export {
 } from "./members/accept.ts";
 export {
   changeRole,
+  setManager,
   INVITATION_DAYS,
   inviteMember,
   listInvitations,

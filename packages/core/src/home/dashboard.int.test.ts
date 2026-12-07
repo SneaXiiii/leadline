@@ -47,11 +47,13 @@ describe("home dashboard (task 3.8)", () => {
     });
     const lateTask = await add(actor, { title: "Plain task, late", due: "2026-12-04T14:45" });
     await add(teammate, { title: "Omar's task", due: "2026-12-04T17:00" });
+    // The teammate's callback is with their own contact: Hina is the actor's (task 5.2).
+    const bilal = await createContact(db, teammate, { firstName: "Bilal" });
     await add(teammate, {
       kind: "callback",
       title: "Omar's callback",
       due: "2026-12-04T15:00",
-      record,
+      record: { type: "contact", id: bilal.id },
     });
     clock.set("2026-12-04T11:00:00Z"); // 16:00 in Karachi: both callbacks and the late task passed.
 
@@ -81,14 +83,15 @@ describe("home dashboard (task 3.8)", () => {
     await view(actor, "account", company.id);
     await view(actor, "contact", asad.id);
     await view(actor, "contact", hina.id); // again: moves to the top, not a second row
-    await view(teammate, "contact", asad.id);
+    // A teammate's view of something they can see too (companies are shared, task 5.2).
+    await view(teammate, "account", company.id);
 
     expect(await listRecentlyViewed(db, actor, {})).toMatchObject([
       { type: "contact", id: hina.id, name: "Hina Baig" },
       { type: "contact", id: asad.id, name: "Asad" },
       { type: "account", id: company.id, name: "Mehran Motors" },
     ]);
-    expect((await listRecentlyViewed(db, teammate, {})).map((r) => r.id)).toEqual([asad.id]);
+    expect((await listRecentlyViewed(db, teammate, {})).map((r) => r.id)).toEqual([company.id]);
 
     await archiveContact(db, actor, { id: asad.id });
     expect((await listRecentlyViewed(db, actor, {})).map((r) => r.id)).toEqual([

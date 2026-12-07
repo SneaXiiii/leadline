@@ -59,8 +59,14 @@ export async function seedRecords(
   faker.seed(RANDOM_SEED);
   const owner = () => {
     const id = pick(userIds);
-    return { createdBy: id, updatedBy: id };
+    // Records belong to whoever added them, spread across the team (task 5.1).
+    return { createdBy: id, updatedBy: id, ownerId: id };
   };
+  const ownedLike = (record: { ownerId: string }) => ({
+    createdBy: record.ownerId,
+    updatedBy: record.ownerId,
+    ownerId: record.ownerId,
+  });
   // Time-ordered UUIDv7 ids like the app's, made deterministic from the seeded random stream.
   const idAt = (createdAt: Date) =>
     v7({
@@ -183,6 +189,8 @@ export async function seedRecords(
       createdAt,
       updatedAt: createdAt,
       ...owner(),
+      // A deal belongs to whoever owns its contact (task 5.2: they can open both).
+      ...ownedLike(contact),
     };
   });
   await insertInBatches(dealRows, (batch) => db.insert(deals).values(batch));
@@ -219,6 +227,8 @@ export async function seedRecords(
       createdAt,
       updatedAt: createdAt,
       ...owner(),
+      // A case belongs to whoever owns its contact.
+      ...ownedLike(contact),
     };
   });
   await insertInBatches(caseRows, (batch) => db.insert(cases).values(batch));

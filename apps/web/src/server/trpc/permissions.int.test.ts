@@ -238,7 +238,8 @@ describe("tRPC permission middleware", () => {
       await addMember(db, workspaceId, person.id, role);
       const caller = createCaller({ db, userId: person.id, origin });
       const { contacts } = await caller.search.all({ q: "siddiqui" });
-      expect(contacts.map((c) => c.id)).toEqual([contact.id]);
+      // Only the admin sees another member's contact; this manager isn't the author's (task 5.2).
+      expect(contacts.map((c) => c.id)).toEqual(role === "admin" ? [contact.id] : []);
     }
     const stranger = await createWorkspaceWithUser(db, "admin");
     const outsider = createCaller({ db, userId: stranger.user.id, origin });
@@ -254,20 +255,21 @@ describe("tRPC permission middleware", () => {
     const { workspaceId, user } = await createWorkspaceWithUser(db, "admin");
     await createWorkspaceDefaults(db, workspaceId, user.id);
     const admin = createCaller({ db, userId: user.id, origin });
-    const contact = await admin.records.create({ type: "contact", data: { firstName: "Hina" } });
+    // A company: everyone in the workspace sees companies (task 5.2).
+    const contact = await admin.records.create({ type: "account", data: { name: "Hina Traders" } });
     for (const role of ["admin", "manager", "member"] as const) {
       const person = await createUser(db);
       await addMember(db, workspaceId, person.id, role);
       const caller = createCaller({ db, userId: person.id, origin });
       expect((await caller.home.dashboard()).recentlyViewed).toEqual([]);
-      await caller.home.viewed({ type: "contact", id: contact.id });
+      await caller.home.viewed({ type: "account", id: contact.id });
       expect((await caller.home.dashboard()).recentlyViewed).toEqual([
         expect.objectContaining({ id: contact.id }),
       ]);
     }
     const stranger = await createWorkspaceWithUser(db, "admin");
     const outsider = createCaller({ db, userId: stranger.user.id, origin });
-    expect(await codeOf(() => outsider.home.viewed({ type: "contact", id: contact.id }))).toBe(
+    expect(await codeOf(() => outsider.home.viewed({ type: "account", id: contact.id }))).toBe(
       "NOT_FOUND",
     );
 
@@ -276,6 +278,22 @@ describe("tRPC permission middleware", () => {
     expect(await codeOf(() => signedOut.home.viewed({ type: "contact", id: contact.id }))).toBe(
       "UNAUTHORIZED",
     );
+  });
+
+  test("only admins set who reports to whom", async ({ db }) => {
+    const { workspaceId } = await createWorkspaceWithUser(db, "admin");
+    for (const role of ["manager", "member"] as const) {
+      const person = await createUser(db);
+      await addMember(db, workspaceId, person.id, role);
+      const caller = createCaller({ db, userId: person.id, origin });
+      expect(
+        await codeOf(() => caller.members.setManager({ membershipId: someId, managerId: null })),
+      ).toBe("FORBIDDEN");
+    }
+    const signedOut = createCaller({ db, userId: null, origin });
+    expect(
+      await codeOf(() => signedOut.members.setManager({ membershipId: someId, managerId: null })),
+    ).toBe("UNAUTHORIZED");
   });
 
   test("admins and managers find and merge duplicates; members can't", async ({ db }) => {

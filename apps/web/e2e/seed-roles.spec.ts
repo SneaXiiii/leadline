@@ -25,7 +25,13 @@ for (const user of SEED_USERS) {
     await expect(page.getByRole("region", { name: "Pending invitations" })).toHaveCount(
       isAdmin ? 1 : 0,
     );
-    await expect(members.getByRole("combobox")).toHaveCount(isAdmin ? SEED_USERS.length : 0);
+    await expect(members.getByRole("combobox", { name: /^Role for / })).toHaveCount(
+      isAdmin ? SEED_USERS.length : 0,
+    );
+    // Admins also choose each member's manager (task 5.2).
+    await expect(members.getByRole("combobox", { name: /^Manager for / })).toHaveCount(
+      isAdmin ? SEED_USERS.filter((u) => u.role === "member").length : 0,
+    );
     await expectNoA11yViolations(page);
 
     // The API refuses admin-only calls too, not just the UI.
