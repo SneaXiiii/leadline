@@ -207,7 +207,7 @@ Rules for working through this plan are in `CLAUDE.md`. Task IDs (`2.4`) go in b
 
 **Gate**
 
-- [ ] A 10-minute demo script in `docs/runbooks/demo.md` runs end to end without errors: import a sheet → work a lead → log a call → convert to customer → open a case → show reports.
+- [x] A 10-minute demo script in `docs/runbooks/demo.md` runs end to end without errors: import a sheet → work a lead → log a call → convert to customer → open a case → show reports.
 - [ ] **Milestone: Phase 1 complete.**
 
 ---

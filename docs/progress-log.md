@@ -100,9 +100,15 @@ transcript, and the dashboard's Recently viewed. `pnpm check` green (200 unit, 1
 integration); E2E 86 passed against the production build. The owner may still want to run the
 day by hand as a seeded user (e.g. `sara@northwind.test`).
 
-**Stage 6: in progress** on `feat/phase1-stage-6` (stacked on `feat/phase1-stage-5`). 6.1 to 6.6
-done; next is the Stage 6 gate. **Waiting on the owner (6.3 manual check):** someone off the
-network opens a Cloudflare quick tunnel link (steps in `docs/runbooks/demo.md`).
+**Stage 6: in progress** on `feat/phase1-stage-6` (stacked on `feat/phase1-stage-5`). all tasks
+done (6.1 to 6.6); demo-script gate item passed. **The Phase 1 milestone waits on the owner's
+manual checks** (below). **Waiting on the owner before "Phase 1 complete":** (1) 6.3: someone
+off the network opens a Cloudflare quick tunnel link (steps in `docs/runbooks/demo.md`); (2) 6.6:
+a peer follows the README on their own laptop; (3) the Stage 5 check with 4 people on 4 devices
+for 30 minutes (`pnpm demo` now serves the LAN); (4) the Stage 4 milestone (daily use on one
+machine). **Product question:** a call logged on a lead stays on the lead's timeline after
+conversion; the new contact links to the lead under "Came from leads" but doesn't show the call
+on its own timeline.
 Details under the "Stage 6 starts" log entry.
 
 **Stage 5: all tasks done (5.1 to 5.8); simulator gate passed.** Draft PR #6. The 4-devices
@@ -583,6 +589,14 @@ dev`, so the Realtime E2E tests cover it.
   the sign-in page showed Dev login and the banner. Following the old steps without the copy
   would have left `DEMO_LOGIN` off (it defaults to false), hence the copy step.
   **Waiting on the owner:** a peer follows the README on their own laptop.
+- **Stage 6 gate (Dec 8):** the 10-minute demo script is in `docs/runbooks/demo.md` (as Ayesha on
+  Crescent: dashboard, import `messy-leads.xlsx`, Next lead, log a call, convert with a deal,
+  add a case, reports). `e2e/stage-6-gate.spec.ts` runs the same steps in a fresh workspace on
+  desktop and 360 px (6 of 6 passes repeated). Also run literally against `pnpm demo` (production
+  build, demo data) at the LAN address `http://192.168.1.7:3000`: import 110 new / 10 skipped,
+  Converted +1, Open cases +1, Ayesha's calls +1, no page errors and no 5xx: **PASS**. Found and
+  fixed on the way: a list loaded before an import kept its old count after "Open the list"
+  (`fix(imports)` commit); the runbook no longer says the call moves to the contact.
 
 ### Dec 7, 2026 (Stage 5 starts)
 

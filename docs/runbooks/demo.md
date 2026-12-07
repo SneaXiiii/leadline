@@ -101,6 +101,38 @@ every stage, 100 support cases and three months of calls, emails, WhatsApp messa
 and notes. It's the same every time; only the dates move, so the newest activity is always this
 morning and "overdue" and "this week" mean something.
 
+## The 10-minute demo script
+
+A walk through the whole customer life, from a spreadsheet of names to a support case. Start
+`pnpm demo`, open the app, and sign in as **Ayesha Khan** (admin) under "Dev login". Times are
+rough. `e2e/stage-6-gate.spec.ts` runs the same steps on every CI build.
+
+1. **The dashboard (1 min).** Ayesha's tasks for today and her missed callbacks. Point out the
+   yellow **Demo data** banner: everything here is made up.
+2. **Import a sheet (2 min).** **Leads → Import**, choose
+   `packages/testing/fixtures/messy-leads.xlsx` (a typical exported sheet: odd headers, phones
+   in six formats, a few broken rows, duplicates) and **Upload**. The columns are matched by
+   their names; **Save and check rows**. The review shows what each row will do (new, update,
+   skip, error) before anything is saved. **Import**, then **Open the list**. Mention **Undo
+   import** on the import page.
+3. **Work a lead (1 min).** On **Leads**, press **Next lead**. Leadline hands over the lead that
+   has waited longest and marks it "You're calling this lead", so nobody else rings at the same
+   time. (Open the same lead as Sara in another browser to show the warning.)
+4. **Log a call (1 min).** In **Timeline**, **Log activity → Call**: 6 minutes, "Interested in
+   5,000 printed boxes a month. Wants a quote." **Log call**. It's at the top of the timeline,
+   with who logged it.
+5. **Convert to a customer (2 min).** **Convert lead**, tick **Also open a deal**, amount
+   750,000, **Convert lead**. You land on the new contact, with their company, the deal and the
+   lead they came from. The lead, linked under "Came from leads", keeps the call on its timeline.
+6. **Open a case (1 min).** On the contact, **Add a case**: "First delivery: 200 boxes arrived
+   crushed", priority High, **Add case**. Sales and support in one record.
+7. **Show reports (2 min).** **Reports**: leads by status (one more converted), deals by stage,
+   open cases by status, and this week's activity per person, Ayesha's call included. Sign in as
+   Sara to show that a member's reports count only her own records.
+
+If time allows: press **?** for keyboard shortcuts, **Alt+N** to add anything from anywhere, and
+search for a word from a call transcript.
+
 ## Development data (not for demos)
 
 `pnpm db:reset` (no `--demo`) loads **Northwind Leads** instead: 5,000 contacts for testing list
