@@ -132,8 +132,11 @@ function FormBody({
   });
 
   const onSuccess = async (saved: SavedRecord) => {
-    // Lists and pickers show the new or changed record.
-    await queryClient.invalidateQueries({ queryKey: trpc.records.list.pathKey() });
+    // Lists and pickers show the new or changed record; its history shows the change.
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: trpc.records.list.pathKey() }),
+      queryClient.invalidateQueries({ queryKey: trpc.history.list.pathKey() }),
+    ]);
     onSaved(saved);
   };
   const onError = (e: { message: string; data?: unknown }) => {

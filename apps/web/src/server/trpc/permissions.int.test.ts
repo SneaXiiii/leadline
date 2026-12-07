@@ -375,4 +375,35 @@ describe("tRPC permission middleware", () => {
     expect(await codeOf(() => signedOut.queue.claim({ leadId: someId }))).toBe("UNAUTHORIZED");
     expect(await codeOf(() => signedOut.queue.release({ leadId: someId }))).toBe("UNAUTHORIZED");
   });
+  test("people see and undo the history of records they can see", async ({ db }) => {
+    const { workspaceId, user } = await createWorkspaceWithUser(db, "admin");
+    await createWorkspaceDefaults(db, workspaceId, user.id);
+    const admin = createCaller({ db, userId: user.id, origin });
+    const company = await admin.records.create({ type: "account", data: { name: "Hina Traders" } });
+    await admin.records.update({ type: "account", data: { id: company.id, city: "Lahore" } });
+    for (const role of ["admin", "manager", "member"] as const) {
+      const person = await createUser(db);
+      await addMember(db, workspaceId, person.id, role);
+      const caller = createCaller({ db, userId: person.id, origin });
+      // Companies are shared (task 5.2), so everyone sees this one's history.
+      const { entries } = await caller.history.list({ type: "account", id: company.id });
+      expect(entries.map((e) => e.verb)).toContain("updated");
+    }
+    const [change] = (await admin.history.list({ type: "account", id: company.id })).entries;
+    expect(await codeOf(() => admin.history.undo({ auditId: change?.id ?? "" }))).toBe("OK");
+
+    const stranger = await createWorkspaceWithUser(db, "admin");
+    const outsider = createCaller({ db, userId: stranger.user.id, origin });
+    expect(await codeOf(() => outsider.history.list({ type: "account", id: company.id }))).toBe(
+      "NOT_FOUND",
+    );
+    expect(await codeOf(() => outsider.history.undo({ auditId: change?.id ?? "" }))).toBe(
+      "NOT_FOUND",
+    );
+    const signedOut = createCaller({ db, userId: null, origin });
+    expect(await codeOf(() => signedOut.history.list({ type: "account", id: company.id }))).toBe(
+      "UNAUTHORIZED",
+    );
+    expect(await codeOf(() => signedOut.history.undo({ auditId: someId }))).toBe("UNAUTHORIZED");
+  });
 });

@@ -11,6 +11,7 @@ import {
 } from "@/components/record-detail/parts.tsx";
 import { formatDate } from "@/lib/format.ts";
 import { Timeline } from "@/components/timeline/timeline.tsx";
+import { HistorySection } from "@/components/history/history-section.tsx";
 import { TasksSection } from "@/components/tasks/tasks-section.tsx";
 import { requireMember } from "@/lib/session.ts";
 
@@ -68,6 +69,7 @@ export default async function CasePage({ params }: PageProps<"/cases/[id]">) {
           zone={detail.contact?.timezone ?? member.workspaceTimezone}
           canCallback={detail.contact !== null}
         />
+        <HistorySection record={{ type: "case", id: record.id }} />
       </div>
     </DetailPage>
   );

@@ -2,9 +2,11 @@
 
 import type { ListType } from "@leadline/core/schemas";
 import { REALTIME_SUBSCRIBE_STATES, type RealtimeChannel } from "@supabase/supabase-js";
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/browser.ts";
+import { useTRPC } from "@/trpc/client.tsx";
 import { viewingText } from "./viewing-text.ts";
 
 const TABLES: Record<ListType, string> = {
@@ -27,6 +29,8 @@ interface Viewer {
  */
 export function LiveRecordClient({ type, id, me }: { type: ListType; id: string; me: Viewer }) {
   const router = useRouter();
+  const trpc = useTRPC();
+  const queryClient = useQueryClient();
   const [others, setOthers] = useState<Viewer[]>([]);
 
   useEffect(() => {
@@ -50,6 +54,7 @@ export function LiveRecordClient({ type, id, me }: { type: ListType; id: string;
             { event: "UPDATE", schema: "public", table: TABLES[type], filter: `id=eq.${id}` },
             () => {
               router.refresh();
+              void queryClient.invalidateQueries({ queryKey: trpc.history.list.pathKey() });
             },
           )
           .subscribe(),
@@ -80,7 +85,7 @@ export function LiveRecordClient({ type, id, me }: { type: ListType; id: string;
       life.stopped = true;
       for (const channel of channels) void supabase.removeChannel(channel);
     };
-  }, [type, id, me.userId, me.name, router]);
+  }, [type, id, me.userId, me.name, router, queryClient, trpc]);
 
   return (
     <p role="status" className="text-sm text-muted-foreground empty:hidden">

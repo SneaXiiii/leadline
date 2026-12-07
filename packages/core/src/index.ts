@@ -140,6 +140,14 @@ export {
 export { getDashboard, type Dashboard } from "./home/dashboard.ts";
 export { listRecentlyViewed, noteRecordView, type RecentRecord } from "./home/recent.ts";
 export {
+  HISTORY_LIMIT,
+  recordHistory,
+  undoChange,
+  type HistoryChange,
+  type HistoryEntry,
+  type RecordHistory,
+} from "./history/history.ts";
+export {
   claimFor,
   CLAIM_IDLE_MS,
   nextLead,

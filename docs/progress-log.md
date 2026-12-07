@@ -477,6 +477,12 @@ backslashes. Write code that contains backslashes with the editor tools, then gr
 - **Package boundaries** are dependency-cruiser rules in `.dependency-cruiser.cjs`, with a unit
   test (`packages/config/src/boundaries.test.ts`) proving each rule still fires.
 - **Supabase's own SQL seed is off** (`supabase/config.toml`); seeding is task 1.7.
+- **Record history is readable by anyone who can see the record** (task 5.7, migration 0027).
+  Before, only admins and managers read the audit log; members couldn't see or undo changes to
+  their own records (and a 5.3 clash said "Someone" to them). Workspace entries (members, roles,
+  invitations) stay admin/manager-only. To go back: drop policy `audit_log_select_records`.
+- **No hosting until after Stage 6** (owner, Dec 7, 2026): the demo route is 6.2 (LAN) and 6.3
+  (Cloudflare tunnel). Azure was asked about and deferred.
 
 ## Log
 
@@ -591,7 +597,20 @@ release`. UI: "Next lead" on /leads and on a lead's page; `DetailPage` gained a 
   RLS), permission test, `e2e/queue.spec.ts`. `pnpm check` green (261 unit, 202 integration);
   full E2E 114 passed on the production build. Dev-server E2E: one cold-compile timeout on a
   detail page per full run (detail pages now bundle supabase-js); passes on rerun.
-  **Next: 5.7** audit history panel with undo.
+- **5.7 done:** migration 0027 (`app.sees_entity`, security invoker; policy
+  `audit_log_select_records`, see Decisions). Core `history/history.ts`: `recordHistory` (latest
+  100 audit entries for the record, newest first; field-level changes with stored columns mapped
+  back to form names, phoneRaw → phone, derived columns left out, custom fields one by one;
+  names for company/contact/pipeline/stage/status/priority/owner ids under the reader's RLS) and
+  `undoChange` (only `<type>.updated` entries: the old values go back through `updateRecord` with
+  the new values as `expected`, so a field changed since is refused with who; then a
+  `<type>.undone` entry `{ undoOf }`; one transaction, each step as the actor; a second undo is a
+  ConflictError). History folds the undo's own update into the "undid the change from …" entry
+  and marks the original "Undone". tRPC `history.list/undo`; `components/history/
+history-section.tsx` on every detail page (right column, last). Edits and live updates
+  invalidate it. Tests: `history/history.int.test.ts`, permission test, `e2e/history.spec.ts`.
+  `pnpm check` green (263 unit, 207 integration); full E2E 116 passed on the production build.
+  **Next: 5.8** `pnpm simulate`.
 
 ### Dec 7, 2026 (Stage 4, part 2)
 

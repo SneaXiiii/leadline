@@ -11,6 +11,7 @@ export * from "./workflow.ts";
 export * from "./timeline.ts";
 export * from "./tasks.ts";
 export * from "./queue.ts";
+export * from "./history.ts";
 export * from "./search.ts";
 export * from "./home.ts";
 export * from "./imports.ts";

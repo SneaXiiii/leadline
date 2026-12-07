@@ -14,6 +14,7 @@ import {
 } from "@/components/record-detail/parts.tsx";
 import { formatDate, labelOf } from "@/lib/format.ts";
 import { Timeline } from "@/components/timeline/timeline.tsx";
+import { HistorySection } from "@/components/history/history-section.tsx";
 import { TasksSection } from "@/components/tasks/tasks-section.tsx";
 import { CallClaim } from "@/components/queue/call-claim.tsx";
 import { NextLead } from "@/components/queue/next-lead.tsx";
@@ -107,6 +108,7 @@ export default async function LeadPage({ params }: PageProps<"/leads/[id]">) {
           zone={member.workspaceTimezone}
           canCallback={false}
         />
+        <HistorySection record={{ type: "lead", id: record.id }} />
       </div>
     </DetailPage>
   );

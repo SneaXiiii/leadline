@@ -178,7 +178,7 @@ Rules for working through this plan are in `CLAUDE.md`. Task IDs (`2.4`) go in b
 | [x] 5.4 | Conflict prompt in the UI: keep mine or take theirs                                                                       | E2E with two browser sessions on one record                                            |
 | [x] 5.5 | Live updates and presence ("Sara is viewing") via Supabase Realtime                                                       | E2E: a change in one browser appears in the other without reload                       |
 | [x] 5.6 | "Next lead" call queue using `SELECT … FOR UPDATE SKIP LOCKED`; claims expire after idle time                             | Integration: 20 parallel requests get 20 different leads; a fake clock expires a claim |
-| [ ] 5.7 | Audit history panel on each record, with undo for field changes                                                           | E2E: undo restores the old value and logs the undo                                     |
+| [x] 5.7 | Audit history panel on each record, with undo for field changes                                                           | E2E: undo restores the old value and logs the undo                                     |
 | [ ] 5.8 | Simulator script: N users doing random work for M minutes, then checks for lost edits and double claims (`pnpm simulate`) | `pnpm simulate -- --users 10 --minutes 5` passes                                       |
 
 **Gate**
