@@ -157,8 +157,8 @@ Rules for working through this plan are in `CLAUDE.md`. Task IDs (`2.4`) go in b
 
 **Gate**
 
-- [ ] Your real lead sheets import with the right counts and no duplicates.
-- [ ] **Milestone: the founding team can use Leadline daily on one machine.**
+- [x] Your real lead sheets import with the right counts and no duplicates. _(Dec 7, 2026: dry run of the owner's `Harrow_Leads.xlsx` in a rolled-back transaction: 32 rows, 32 new, 0 errors; the same sheet again: 32 skipped, no duplicates.)_
+- [ ] **Milestone: the founding team can use Leadline daily on one machine.** _(Deferred by the owner on Dec 7, 2026; Stage 5 started.)_
 
 ---
 

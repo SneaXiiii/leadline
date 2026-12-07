@@ -25,10 +25,9 @@ production build (29 tests, desktop and 360 px, axe on every screen). The gate's
 
 **Waiting on the owner:**
 
-- **Stage 4 gate:** import your real lead sheets (Leads or Contacts → Import) and check the
-  counts on the review screen and that nothing is duplicated; then decide whether the founding
-  team can use Leadline daily on one machine (the milestone). Every Stage 4 task is done; the gate
-  needs real data, which isn't in the repo.
+- **Stage 4 milestone (deferred):** decide whether the founding team can use Leadline daily on
+  one machine (e.g. a 15-minute pretend day as `sara@northwind.test`). The real-sheet gate item
+  passed on a dry run of the owner's `Harrow_Leads.xlsx` (32 rows, no duplicates on re-import).
 - **4.3 manual check:** import a real Google Sheet shared as "Anyone with the link" (once the
   import screen from 4.5 is in), and one that isn't shared, to see the message.
 
