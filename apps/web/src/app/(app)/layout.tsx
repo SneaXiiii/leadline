@@ -1,5 +1,6 @@
 import { Button } from "@leadline/ui/button";
 import Link from "next/link";
+import { DemoBanner } from "@/components/demo-banner.tsx";
 import { QuickAddButton, QuickAddProvider } from "@/components/record-form/quick-add.tsx";
 import { SearchForm } from "@/components/search/search-form.tsx";
 import { requireMember } from "@/lib/session.ts";
@@ -11,6 +12,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <QuickAddProvider>
       <div className="flex min-h-full flex-1 flex-col">
+        <DemoBanner />
         <header className="border-b">
           <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
             <Link href="/" className="font-semibold">

@@ -14,7 +14,7 @@ what is waiting on a person.
 
 ## Current state (update this section every checkpoint)
 
-_Last updated: Dec 7, 2026._
+_Last updated: Dec 8, 2026._
 
 **Stage 0: done**, gate passed (CI green on PR #1, which is open for review).
 
@@ -100,7 +100,9 @@ transcript, and the dashboard's Recently viewed. `pnpm check` green (200 unit, 1
 integration); E2E 86 passed against the production build. The owner may still want to run the
 day by hand as a seeded user (e.g. `sara@northwind.test`).
 
-**Stage 6: in progress** on `feat/phase1-stage-6` (stacked on `feat/phase1-stage-5`). 6.1 and 6.2 done.
+**Stage 6: in progress** on `feat/phase1-stage-6` (stacked on `feat/phase1-stage-5`). 6.1 to 6.3
+done; next is 6.4 (polish). **Waiting on the owner (6.3 manual check):** someone off the
+network opens a Cloudflare quick tunnel link (steps in `docs/runbooks/demo.md`).
 Details under the "Stage 6 starts" log entry.
 
 **Stage 5: all tasks done (5.1 to 5.8); simulator gate passed.** Draft PR #6. The 4-devices
@@ -531,6 +533,16 @@ dev`, so the Realtime E2E tests cover it.
   the miss was the first run against a cold server, Realtime's first subscription). The Windows
   firewall already lets Node accept connections on this (Public) network. Real devices on the
   Wi-Fi: the owner's 4-device check.
+- **6.3 done (Dec 8):** "Demo data" banner (`components/demo-banner.tsx`, an `aside` labelled
+  "Demo data") on every app screen and the sign-in page whenever one-click sign-in is on; never
+  in a normal production build. Origin checks now compare the host the browser asked for
+  (`X-Forwarded-Host`, else `Host`) without the scheme, as Next does for server actions, because
+  a tunnel ends https before the app (`lib/same-origin.ts`: `fromThisSite`, `siteOrigin`; used by
+  `api-member.ts` and the tRPC context). `docs/runbooks/demo.md` rewritten: same-room steps,
+  firewall and client-isolation help, Cloudflare quick tunnel steps, demo sign-ins. Tests:
+  `same-origin.test.ts`, banner E2E in `dev-login.spec.ts`. `pnpm check` green (279 unit, 211
+  integration); E2E 118 passed, 3 skipped (production-only). The import specs that failed on
+  narrow in the paused run passed. Manual tunnel check waits on the owner.
 
 ### Dec 7, 2026 (Stage 5 starts)
 

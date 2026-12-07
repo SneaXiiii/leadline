@@ -1,6 +1,7 @@
 import "server-only";
 import type { Db } from "@leadline/db";
 import { getDb } from "@/lib/db.ts";
+import { siteOrigin } from "@/lib/same-origin.ts";
 import { getUserId } from "@/lib/session.ts";
 
 /** Per-request context: the database, the signed-in user (if any), and the site's origin. */
@@ -12,5 +13,5 @@ export interface Context {
 }
 
 export async function createContext(req: Request): Promise<Context> {
-  return { db: getDb(), userId: await getUserId(), origin: new URL(req.url).origin };
+  return { db: getDb(), userId: await getUserId(), origin: siteOrigin(req) };
 }

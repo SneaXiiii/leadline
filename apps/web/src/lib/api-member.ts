@@ -1,6 +1,7 @@
 import "server-only";
 import { can, findMember, type Action, type Member } from "@leadline/core";
 import { getDb } from "./db.ts";
+import { fromThisSite } from "./same-origin.ts";
 import { getUserId } from "./session.ts";
 
 /**
@@ -29,8 +30,7 @@ export async function memberFor(action: Action): Promise<Member | Response> {
 
 /** Refuses a state-changing request from another site (the Origin header must be ours). */
 export function crossSite(request: Request): Response | null {
-  const origin = request.headers.get("origin");
-  if (origin && origin !== new URL(request.url).origin) {
+  if (!fromThisSite(request)) {
     return Response.json(
       { code: "FORBIDDEN", message: "Cross-site request refused." },
       { status: 403 },
