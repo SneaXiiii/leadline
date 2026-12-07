@@ -100,8 +100,11 @@ transcript, and the dashboard's Recently viewed. `pnpm check` green (200 unit, 1
 integration); E2E 86 passed against the production build. The owner may still want to run the
 day by hand as a seeded user (e.g. `sara@northwind.test`).
 
-**Stage 5: in progress** on `feat/phase1-stage-5` (stacked on `feat/phase1-stage-4`), draft
-PR #6. 5.1 to 5.3 done; next is 5.4. Details under the Dec 7 log entry.
+**Stage 6: in progress** on `feat/phase1-stage-6` (stacked on `feat/phase1-stage-5`). 6.1 done.
+Details under the "Stage 6 starts" log entry.
+
+**Stage 5: all tasks done (5.1 to 5.8); simulator gate passed.** Draft PR #6. The 4-devices
+gate item waits for 6.2 (owner: do it after Stage 6 is built).
 
 **Stage 4: all tasks done (4.1 to 4.9); gate waiting on the owner** (real sheets, above). CI
 green on PR #5, ready for review. On branch `feat/phase1-stage-4` (stacked on `feat/phase1-stage-3`,
@@ -481,10 +484,30 @@ backslashes. Write code that contains backslashes with the editor tools, then gr
   Before, only admins and managers read the audit log; members couldn't see or undo changes to
   their own records (and a 5.3 clash said "Someone" to them). Workspace entries (members, roles,
   invitations) stay admin/manager-only. To go back: drop policy `audit_log_select_records`.
+  **Confirmed by the owner on Dec 7, 2026.**
+- **The demo seed's dates follow the day it's loaded** (task 6.1). Records, ids and text are the
+  same on every run; every date is moved by whole days (Lahore time) so the newest activity is
+  this morning. Otherwise "this week" in reports and "overdue" tasks would drift out of date.
 - **No hosting until after Stage 6** (owner, Dec 7, 2026): the demo route is 6.2 (LAN) and 6.3
   (Cloudflare tunnel). Azure was asked about and deferred.
 
 ## Log
+
+### Dec 7, 2026 (Stage 6 starts)
+
+- Owner said start Stage 6, keep the 5.7 history decision, and do the 4-device check after.
+  Branch `feat/phase1-stage-6` (from `feat/phase1-stage-5`).
+- **6.1 done:** `packages/db/src/seed/demo.ts` (`seedDemoRecords`, `demoShift`, `DEMO_COUNTS`):
+  Crescent Packaging, a fictional Lahore packaging supplier; 4 people (`ayesha@crescent.test`
+  admin, `bilal@` manager, `sara@` and `hamza@` members, password `leadline-demo`); 2,000
+  contacts, ~320 companies, 400 leads in every status (~65 converted into contacts, companies and
+  deals), ~200 deals in every stage with their stage moves in history, 100 cases, ~5,600
+  timeline entries over 90 days (a few this morning), 8 tasks each, a "created" history entry on
+  every record. Fixed random seed and fixed ids (settings included); domains are `.test`.
+  `pnpm db:reset --demo` loads it (the flag passes through to `seed --demo`); `seed()` and
+  `seedDemo()` share one loader. Test: `packages/testing/src/demo-seed.int.test.ts` loads it
+  three times in rolled-back savepoints (twice on one day, once three days later) and compares a
+  fingerprint of every row with dates moved back.
 
 ### Dec 7, 2026 (Stage 5 starts)
 

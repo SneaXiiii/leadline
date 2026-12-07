@@ -198,7 +198,7 @@ Rules for working through this plan are in `CLAUDE.md`. Task IDs (`2.4`) go in b
 
 | #       | Task                                                                                                                                                              | Acceptance check                                         |
 | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| [ ] 6.1 | Demo seed: a realistic fictional company with ~2,000 contacts, companies, deals across stages, cases, and 3 months of timeline history (faker, fixed random seed) | `pnpm db:reset --demo` gives the same data every time    |
+| [x] 6.1 | Demo seed: a realistic fictional company with ~2,000 contacts, companies, deals across stages, cases, and 3 months of timeline history (faker, fixed random seed) | `pnpm db:reset --demo` gives the same data every time    |
 | [ ] 6.2 | `pnpm demo`: production build, demo seed, dev login on, bound to `0.0.0.0:3000`; prints the LAN URL                                                               | Peers on the same Wi-Fi open the printed URL             |
 | [ ] 6.3 | Remote sharing guide: Cloudflare quick tunnel steps in `docs/runbooks/demo.md`; a visible "Demo data" banner whenever `DEMO_LOGIN=true`                           | Manual: a peer off-network opens the tunnel link         |
 | [ ] 6.4 | Polish: empty states that say what to do next, loading skeletons, friendly error pages, keyboard shortcuts help                                                   | E2E + axe on every main screen                           |
