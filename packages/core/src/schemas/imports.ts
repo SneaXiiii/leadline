@@ -44,3 +44,26 @@ export const importRowsQuery = z.object({
   cursor: z.number().int().min(0).nullish(),
   limit: z.number().int().min(1).max(200).default(50),
 });
+
+/**
+ * Who an import's new records belong to (task 5.1): the person importing, one chosen person, or
+ * shared out in turn (round-robin) between the chosen people, so each gets an even share.
+ */
+export const IMPORT_ASSIGN_MODES = ["me", "person", "round_robin"] as const;
+export const importAssignment = z
+  .object({
+    mode: z.enum(IMPORT_ASSIGN_MODES),
+    userIds: z.array(z.uuid()).max(100).default([]),
+  })
+  .refine((a) => a.mode !== "person" || a.userIds.length === 1, {
+    error: "Choose who gets the new records.",
+    path: ["userIds"],
+  })
+  .refine((a) => a.mode !== "round_robin" || a.userIds.length >= 1, {
+    error: "Choose the people to share the new records between.",
+    path: ["userIds"],
+  });
+export type ImportAssignment = z.output<typeof importAssignment>;
+
+/** Confirm a checked import, saying who gets the new records (the importer by default). */
+export const importRun = z.object({ id: z.uuid(), assign: importAssignment.optional() });

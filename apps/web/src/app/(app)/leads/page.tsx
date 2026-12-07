@@ -28,7 +28,11 @@ export default async function LeadsPage() {
         </div>
       </div>
       <Suspense>
-        <RecordList type="lead" canExport={can(member.role, "records.export")} />
+        <RecordList
+          type="lead"
+          canExport={can(member.role, "records.export")}
+          canAssign={can(member.role, "records.assign")}
+        />
       </Suspense>
     </main>
   );

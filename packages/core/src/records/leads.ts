@@ -11,7 +11,7 @@ import {
   asActor,
   assertVersion,
   auditCreated,
-  created,
+  owned,
   found,
   saveChanges,
   workspaceCountry,
@@ -46,7 +46,7 @@ export async function createLead(db: Db, actor: Member, input: unknown) {
     };
     const [row] = await tx
       .insert(leads)
-      .values({ ...created(actor), ...values })
+      .values({ ...owned(actor), ...values })
       .returning();
     const lead = found(row, "lead");
     await auditCreated(tx, actor, "lead", lead);

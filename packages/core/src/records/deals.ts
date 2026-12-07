@@ -11,7 +11,7 @@ import {
   assertLinkable,
   assertVersion,
   auditCreated,
-  created,
+  owned,
   found,
   saveChanges,
 } from "./shared.ts";
@@ -95,7 +95,7 @@ export async function createDeal(db: Db, actor: Member, input: unknown) {
     };
     const [row] = await tx
       .insert(deals)
-      .values({ ...created(actor), ...values })
+      .values({ ...owned(actor), ...values })
       .returning();
     const deal = found(row, "deal");
     await auditCreated(tx, actor, "deal", deal);

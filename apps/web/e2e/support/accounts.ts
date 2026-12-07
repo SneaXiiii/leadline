@@ -60,6 +60,35 @@ export async function createAccount(role: MembershipRole = "admin"): Promise<Acc
   }
 }
 
+/** Another person in `account`'s workspace, with their own sign-in (task 5.1 and later). */
+export async function addTeammate(
+  account: Account,
+  role: MembershipRole = "member",
+): Promise<Omit<Account, "workspaceName">> {
+  const tag = randomUUID().slice(0, 8);
+  const person = {
+    email: `e2e-${tag}@example.test`,
+    password: `e2e-password-${tag}`,
+    fullName: `E2E teammate ${tag}`,
+  };
+  const { data, error } = await supabaseAdmin().auth.admin.createUser({
+    email: person.email,
+    password: person.password,
+    email_confirm: true,
+    user_metadata: { full_name: person.fullName },
+  });
+  if (error) throw error;
+  const { db, close } = connect(required("DATABASE_URL"), { max: 1 });
+  try {
+    await db
+      .insert(schema.memberships)
+      .values({ workspaceId: account.workspaceId, userId: data.user.id, role });
+    return { ...person, role, userId: data.user.id, workspaceId: account.workspaceId };
+  } finally {
+    await close();
+  }
+}
+
 export async function deleteAccount(account: Account): Promise<void> {
   const { db, close } = connect(required("DATABASE_URL"), { max: 1 });
   try {

@@ -11,7 +11,7 @@ import {
   assertVersion,
   auditCreated,
   countryCode,
-  created,
+  owned,
   found,
   saveChanges,
   workspaceCountry,
@@ -47,7 +47,7 @@ export async function createAccount(db: Db, actor: Member, input: unknown) {
     };
     const [row] = await tx
       .insert(accounts)
-      .values({ ...created(actor), ...values })
+      .values({ ...owned(actor), ...values })
       .returning();
     const account = found(row, "company");
     await auditCreated(tx, actor, "account", account);

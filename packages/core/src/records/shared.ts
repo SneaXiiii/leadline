@@ -124,6 +124,11 @@ export async function asActor<T>(
   }
 }
 
+/** Standard columns for a new contact, company, lead, deal or case: `actor` owns it (task 5.1). */
+export function owned(actor: Member) {
+  return { ...created(actor), ownerId: actor.userId };
+}
+
 /** Standard columns for a new row written by `actor`. */
 export function created(actor: Member) {
   return { workspaceId: actor.workspaceId, createdBy: actor.userId, updatedBy: actor.userId };

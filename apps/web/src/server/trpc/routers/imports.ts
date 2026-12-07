@@ -17,6 +17,7 @@ import {
   importMappingSave,
   importMappingSuggest,
   importRowsQuery,
+  importRun,
   importTab,
 } from "@leadline/core/schemas";
 import { supabaseFileStore } from "@/lib/file-store.ts";
@@ -68,7 +69,7 @@ export const importsRouter = router({
   /** Confirms the import: it runs as a background job; `get` shows its progress. */
   run: procedure
     .meta({ permission: "imports.manage" })
-    .input(importById)
+    .input(importRun)
     .mutation(({ ctx, input }) => queueImport(ctx.db, ctx.member, input, jobQueue)),
   undo: procedure
     .meta({ permission: "imports.manage" })

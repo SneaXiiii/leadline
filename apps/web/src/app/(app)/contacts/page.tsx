@@ -28,7 +28,11 @@ export default async function ContactsPage() {
         </div>
       </div>
       <Suspense>
-        <RecordList type="contact" canExport={can(member.role, "records.export")} />
+        <RecordList
+          type="contact"
+          canExport={can(member.role, "records.export")}
+          canAssign={can(member.role, "records.assign")}
+        />
       </Suspense>
     </main>
   );

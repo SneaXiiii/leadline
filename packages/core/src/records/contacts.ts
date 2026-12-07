@@ -11,7 +11,7 @@ import {
   assertLinkable,
   assertVersion,
   auditCreated,
-  created,
+  owned,
   found,
   saveChanges,
   workspaceCountry,
@@ -49,7 +49,7 @@ export async function createContact(db: Db, actor: Member, input: unknown) {
     };
     const [row] = await tx
       .insert(contacts)
-      .values({ ...created(actor), ...values })
+      .values({ ...owned(actor), ...values })
       .returning();
     const contact = found(row, "contact");
     await auditCreated(tx, actor, "contact", contact);

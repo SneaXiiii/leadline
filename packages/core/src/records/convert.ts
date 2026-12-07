@@ -154,6 +154,8 @@ export async function convertLead(
           .insert(accounts)
           .values({
             ...created(actor),
+            // What a lead becomes stays with the lead's owner (task 5.1).
+            ownerId: lead.ownerId ?? actor.userId,
             name: lead.companyName.trim(),
             customFields: await checkCustomFields(tx, actor, "account", {}, null),
           })
@@ -210,6 +212,8 @@ export async function convertLead(
         .insert(contacts)
         .values({
           ...created(actor),
+          // What a lead becomes stays with the lead's owner (task 5.1).
+          ownerId: lead.ownerId ?? actor.userId,
           firstName: lead.firstName,
           lastName: lead.lastName,
           email: lead.email,
@@ -250,6 +254,8 @@ export async function convertLead(
         .insert(deals)
         .values({
           ...created(actor),
+          // What a lead becomes stays with the lead's owner (task 5.1).
+          ownerId: lead.ownerId ?? actor.userId,
           name: data.deal.name,
           amountMinor: data.deal.amountMinor ?? null,
           accountId,

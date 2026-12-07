@@ -174,6 +174,7 @@ export {
 } from "./import/mapping.ts";
 export { checkImport, queueImport, runImport, runQueuedImport } from "./import/run.ts";
 export { undoImport, type UndoResult } from "./import/undo.ts";
+export { assignRecords } from "./records/assign.ts";
 export { exportList, neutralizeCell, type ExportFile } from "./export/export.ts";
 export {
   findDuplicates,

@@ -9,7 +9,8 @@ import { IMPORT_JOB, importJobData, type ImportJobData, type JobQueue } from "..
 import { asActor, auditValues, created, found, saveChanges } from "../records/shared.ts";
 import { workspaceCountry } from "../records/shared.ts";
 import { cleanCustomFields, type FieldDefinitionInfo } from "../schemas/custom-fields.ts";
-import { importById, type ImportTarget } from "../schemas/imports.ts";
+import { importById, importRun, type ImportTarget } from "../schemas/imports.ts";
+import { assertMembers } from "../records/assign.ts";
 import { findMember, type Member } from "../workspaces/membership.ts";
 import { lockUnrunImport, summaryColumns, type ImportSummary } from "./imports.ts";
 import { parseSheet } from "./parse.ts";
@@ -234,6 +235,8 @@ const storedValues = (values: Record<string, unknown> | null): ImportValues => v
 
 interface RunContext {
   actor: Member;
+  /** Who gets the next new record (task 5.1): the importer, one person, or the next in turn. */
+  ownerFor: () => string;
   target: ImportTarget;
   custom: readonly FieldDefinitionInfo[];
   country: string;
@@ -268,7 +271,14 @@ async function companyIds(
   if (missing.size) {
     const added = await tx
       .insert(accounts)
-      .values([...missing.values()].map((name) => ({ ...created(actor), id: newId(), name })))
+      .values(
+        [...missing.values()].map((name) => ({
+          ...created(actor),
+          ownerId: actor.userId,
+          id: newId(),
+          name,
+        })),
+      )
       .returning();
     await auditMany(tx, actor, "account", added);
     for (const a of added) ids.set(a.name.toLowerCase(), a.id);
@@ -352,6 +362,7 @@ async function createRecords(
   const keysOf = (v: ImportValues) => Object.keys(v) as ImportValueKey[];
   const base = (v: ImportValues) => ({
     ...created(run.actor),
+    ownerId: run.ownerFor(),
     id: newId(),
     firstName: v.firstName ?? "",
     lastName: v.lastName ?? "",
@@ -563,8 +574,30 @@ export async function runImport(db: Db, actor: Member, input: unknown): Promise<
       .update(imports)
       .set({ status: "running", startedAt: new Date(), processedRows: 0, updatedBy: actor.userId })
       .where(eq(imports.id, id));
+    // Only people still in the workspace get records; anyone who left is skipped.
+    const { mode, userIds } = current.assignment;
+    const stillHere = userIds.length
+      ? (
+          await tx
+            .select({ userId: schema.memberships.userId })
+            .from(schema.memberships)
+            .where(
+              and(
+                eq(schema.memberships.workspaceId, actor.workspaceId),
+                inArray(schema.memberships.userId, userIds),
+              ),
+            )
+        ).map((m) => m.userId)
+      : [];
+    const owners = mode === "me" ? [] : userIds.filter((u) => stillHere.includes(u));
+    let turn = 0;
     return {
       actor,
+      ownerFor: () => {
+        const owner = owners.length ? owners[turn % owners.length] : undefined;
+        turn += 1;
+        return owner ?? actor.userId;
+      },
       target: current.target,
       custom: await fieldDefinitionsFor(tx, actor.workspaceId, current.target),
       country: await workspaceCountry(tx, actor.workspaceId),
@@ -616,8 +649,9 @@ export async function queueImport(
   queue: JobQueue,
 ): Promise<ImportSummary> {
   assertCan(actor, "imports.manage");
-  const { id } = importById.parse(input);
+  const { id, assign } = importRun.parse(input);
   const queued = await asActor(db, actor, async (tx) => {
+    if (assign) await assertMembers(tx, actor.workspaceId, assign.userIds);
     const [current] = await tx.select().from(imports).where(eq(imports.id, id)).for("update");
     if (!current) throw new NotFoundError("That import isn't here.");
     if (current.status !== "ready") {
@@ -629,7 +663,12 @@ export async function queueImport(
     }
     const [row] = await tx
       .update(imports)
-      .set({ status: "queued", processedRows: 0, updatedBy: actor.userId })
+      .set({
+        status: "queued",
+        processedRows: 0,
+        updatedBy: actor.userId,
+        ...(assign ? { assignment: assign } : {}),
+      })
       .where(eq(imports.id, id))
       .returning(summaryColumns);
     return found(row, "import");

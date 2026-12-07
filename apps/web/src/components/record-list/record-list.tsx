@@ -35,6 +35,7 @@ import {
   type ListRow,
 } from "./definitions.ts";
 import { Check, Menu } from "./menu.tsx";
+import { AssignList } from "./assign-list.tsx";
 import { ExportList } from "./export-list.tsx";
 import { SavedViews, type ViewRef } from "./saved-views.tsx";
 import { readListState, writeListState, type ListState } from "./url-state.ts";
@@ -129,7 +130,15 @@ function useListState() {
 }
 
 /** A server-filtered, virtualized list of records with search, filters, sort and columns. */
-export function RecordList({ type, canExport = false }: { type: ListType; canExport?: boolean }) {
+export function RecordList({
+  type,
+  canExport = false,
+  canAssign = false,
+}: {
+  type: ListType;
+  canExport?: boolean;
+  canAssign?: boolean;
+}) {
   const { state, viewId, setState, openView } = useListState();
   const trpc = useTRPC();
   // Custom fields (task 2.8) are extra columns, off until someone picks them.
@@ -193,6 +202,13 @@ export function RecordList({ type, canExport = false }: { type: ListType; canExp
               viewId={viewId}
               onOpen={openView}
             />
+            {canAssign ? (
+              <AssignList
+                view={{ type, filters: state.filters, ...(state.q ? { q: state.q } : {}) }}
+                noun={definition.noun[1]}
+                total={total}
+              />
+            ) : null}
             {canExport ? (
               <ExportList
                 view={{

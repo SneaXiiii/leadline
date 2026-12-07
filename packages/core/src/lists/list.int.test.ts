@@ -188,7 +188,13 @@ describe("list views", () => {
     await createContact(db, actor, { firstName: "C" });
 
     const options = await listFilterOptions(db, actor, { type: "contact" });
-    expect(options.filters.map((f) => f.key)).toEqual(["stage", "phone", "cf.tier", "cf.vip"]);
+    expect(options.filters.map((f) => f.key)).toEqual([
+      "owner",
+      "stage",
+      "phone",
+      "cf.tier",
+      "cf.vip",
+    ]);
 
     const gold = await listRecords(db, actor, {
       type: "contact",

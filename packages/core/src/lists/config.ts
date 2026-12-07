@@ -72,6 +72,31 @@ async function countOf(tx: Transaction, table: unknown, where: SQL | undefined):
   return rows[0]?.n ?? 0;
 }
 
+const { memberships, users } = schema;
+
+/** The owner's name (or email when they haven't set one), for the Owner column (task 5.1). */
+const ownerName = (column: SQL) =>
+  sql<string | null>`(select coalesce(nullif(${users.fullName}, ''), ${users.email})
+    from ${users} where ${users.id} = ${column})`;
+
+/** Filter by owner: the workspace's people as choices. */
+const ownerFilter = (column: SQL): FilterDef => ({
+  label: "Owner",
+  where: (values) => anyOf(sql`${column}::text`, uuids(values)),
+  options: async (tx, workspaceId) => {
+    const rows = await tx
+      .select({
+        value: users.id,
+        label: sql<string>`coalesce(nullif(${users.fullName}, ''), ${users.email})`,
+      })
+      .from(memberships)
+      .innerJoin(users, eq(users.id, memberships.userId))
+      .where(eq(memberships.workspaceId, workspaceId))
+      .orderBy(asc(users.fullName), asc(users.email));
+    return rows;
+  },
+});
+
 const contactName = sql`btrim(${contacts.firstName} || ' ' || ${contacts.lastName})`;
 const leadName = sql`btrim(${leads.firstName} || ' ' || ${leads.lastName})`;
 
@@ -85,6 +110,7 @@ const contactList: ListConfig = {
          or ${contacts.title} ilike ${p}
          ${digits ? sql`or ${contacts.phoneE164} like ${`%${digits}%`}` : sql``})`,
   filters: {
+    owner: ownerFilter(sql`${contacts.ownerId}`),
     stage: {
       label: "Stage",
       choices: choices(["lead", "prospect", "customer", "former_customer"]),
@@ -123,6 +149,8 @@ const contactList: ListConfig = {
     tx
       .select({
         id: contacts.id,
+        ownerId: contacts.ownerId,
+        owner: ownerName(sql`${contacts.ownerId}`),
         name: contactName,
         firstName: contacts.firstName,
         lastName: contacts.lastName,
@@ -160,6 +188,7 @@ const accountList: ListConfig = {
     sql`(${accounts.name} ilike ${p} or ${accounts.domain} ilike ${p} or ${accounts.city} ilike ${p}
          ${digits ? sql`or ${accounts.phoneE164} like ${`%${digits}%`}` : sql``})`,
   filters: {
+    owner: ownerFilter(sql`${accounts.ownerId}`),
     industry: {
       label: "Industry",
       where: (v) => anyOf(sql`${accounts.industry}`, v),
@@ -182,6 +211,8 @@ const accountList: ListConfig = {
     tx
       .select({
         id: accounts.id,
+        ownerId: accounts.ownerId,
+        owner: ownerName(sql`${accounts.ownerId}`),
         name: accounts.name,
         domain: accounts.domain,
         industry: accounts.industry,
@@ -208,6 +239,7 @@ const leadList: ListConfig = {
     sql`(${leadName} ilike ${p} or ${leads.companyName} ilike ${p} or ${leads.emailNormalized} ilike ${p}
          ${digits ? sql`or ${leads.phoneE164} like ${`%${digits}%`}` : sql``})`,
   filters: {
+    owner: ownerFilter(sql`${leads.ownerId}`),
     status: {
       label: "Status",
       choices: choices(["new", "contacted", "qualified", "unqualified", "converted"]),
@@ -230,6 +262,8 @@ const leadList: ListConfig = {
     tx
       .select({
         id: leads.id,
+        ownerId: leads.ownerId,
+        owner: ownerName(sql`${leads.ownerId}`),
         name: leadName,
         firstName: leads.firstName,
         lastName: leads.lastName,
@@ -256,6 +290,7 @@ const dealList: ListConfig = {
   customFieldsColumn: sql`${deals.customFields}`,
   search: (p) => sql`(${deals.name} ilike ${p} or ${accounts.name} ilike ${p})`,
   filters: {
+    owner: ownerFilter(sql`${deals.ownerId}`),
     stage: {
       label: "Stage",
       where: (v) => {
@@ -289,6 +324,8 @@ const dealList: ListConfig = {
     tx
       .select({
         id: deals.id,
+        ownerId: deals.ownerId,
+        owner: ownerName(sql`${deals.ownerId}`),
         name: deals.name,
         company: accounts.name,
         contact: sql<string | null>`btrim(${contacts.firstName} || ' ' || ${contacts.lastName})`,
@@ -326,6 +363,7 @@ const caseList: ListConfig = {
     sql`(${cases.subject} ilike ${p} or ${accounts.name} ilike ${p}
          or btrim(${contacts.firstName} || ' ' || ${contacts.lastName}) ilike ${p})`,
   filters: {
+    owner: ownerFilter(sql`${cases.ownerId}`),
     status: {
       label: "Status",
       where: (v) => {
@@ -369,6 +407,8 @@ const caseList: ListConfig = {
     tx
       .select({
         id: cases.id,
+        ownerId: cases.ownerId,
+        owner: ownerName(sql`${cases.ownerId}`),
         subject: cases.subject,
         contact: sql<string | null>`btrim(${contacts.firstName} || ' ' || ${contacts.lastName})`,
         company: accounts.name,

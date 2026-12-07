@@ -477,6 +477,37 @@ backslashes. Write code that contains backslashes with the editor tools, then gr
 
 ## Log
 
+### Dec 7, 2026 (Stage 5 starts)
+
+- Owner deferred the Stage 4 milestone and said go. Branch `feat/phase1-stage-5` (from
+  `feat/phase1-stage-4`). Plan as posted and accepted:
+  - 5.1 `owner_id` on contacts, companies, leads, deals, cases (backfilled from `created_by`);
+    creator owns new records; import "Assign to": me, one person, or round-robin (even split);
+    bulk "Assign to…" on lists.
+  - 5.2 admins see all; members see what they own; managers see theirs and their team's. Team =
+    `memberships.manager_id` (one manager per member), set on the Team page. **Decided: companies
+    stay visible to everyone** (shared reference data); ownership limits leads, contacts, deals,
+    cases. Timeline and tasks follow their record. Seed spreads owners across the team.
+  - 5.3 field-level saves: the form sends only changed fields plus the values they had when it
+    opened; the server locks the row and refuses a field someone else changed since, saying who
+    and what (from the audit log). Other fields don't clash.
+  - 5.4 "Keep mine" / "Take theirs" prompt. 5.5 Supabase Realtime postgres changes (RLS applies)
+    plus a presence channel per record. 5.6 `call_claims` + `FOR UPDATE SKIP LOCKED`, 15-minute
+    idle expiry renewed by activity, `Clock` provider for tests. 5.7 History panel from the audit
+    log with undo through the 5.3 check. 5.8 `pnpm simulate` with N users on separate
+    connections, checking lost edits and double claims.
+- **5.1 done:** migration `0020_stage_5_owners.sql` (`owner_id` on contacts, accounts, leads,
+  deals, cases, backfilled from `created_by`, indexed with the workspace; `imports.assignment`).
+  `owned(actor)` in `records/shared.ts` for new records; converting a lead keeps the lead's owner
+  on the contact, company and deal. `records/assign.ts` (`assignRecords`: every record a list
+  view shows, by search and filters, up to 10,000; audit `<type>.assigned`; `assertMembers`).
+  Imports: `imports.run` takes `assign` (`me`, `person`, `round_robin`); the run hands new records
+  out in turn (people no longer in the workspace are skipped). Permission `records.assign`
+  (admins, managers). Lists: Owner column and Owner filter on every type; "Assign" dialog
+  (`components/record-list/assign-list.tsx`); export has an Owner column. Review screen: "New
+  leads go to: Me / One person / Shared evenly, in turn, between". E2E helper `addTeammate`.
+  Tests: `records/assign.int.test.ts` (100 leads → 25 each), `e2e/owners.spec.ts`.
+
 ### Dec 7, 2026 (Stage 4, part 2)
 
 - Resumed with 4.4 half-built and uncommitted; finished it, then built 4.5 to 4.9, one commit per
