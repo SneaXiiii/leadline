@@ -10,6 +10,7 @@ import { useId, useState } from "react";
 import { FORM_FIELDS, TYPE_NAMES } from "@/components/record-form/fields.ts";
 import { labelOf } from "@/lib/format.ts";
 import { useTRPC } from "@/trpc/client.tsx";
+import { LoadingLines } from "@/components/loading-lines.tsx";
 
 const when = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
@@ -137,7 +138,7 @@ export function HistorySection({ record }: { record: { type: ListType; id: strin
       </h2>
       {error ? <Alert tone="error">{error}</Alert> : null}
       {history.isPending ? (
-        <p className="text-sm text-muted-foreground">Loading…</p>
+        <LoadingLines />
       ) : !history.data?.entries.length ? (
         <p className="text-sm text-muted-foreground">No changes yet.</p>
       ) : (

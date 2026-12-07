@@ -100,8 +100,8 @@ transcript, and the dashboard's Recently viewed. `pnpm check` green (200 unit, 1
 integration); E2E 86 passed against the production build. The owner may still want to run the
 day by hand as a seeded user (e.g. `sara@northwind.test`).
 
-**Stage 6: in progress** on `feat/phase1-stage-6` (stacked on `feat/phase1-stage-5`). 6.1 to 6.3
-done; next is 6.4 (polish). **Waiting on the owner (6.3 manual check):** someone off the
+**Stage 6: in progress** on `feat/phase1-stage-6` (stacked on `feat/phase1-stage-5`). 6.1 to 6.4
+done; next is 6.5 (reports). **Waiting on the owner (6.3 manual check):** someone off the
 network opens a Cloudflare quick tunnel link (steps in `docs/runbooks/demo.md`).
 Details under the "Stage 6 starts" log entry.
 
@@ -543,6 +543,22 @@ dev`, so the Realtime E2E tests cover it.
   `same-origin.test.ts`, banner E2E in `dev-login.spec.ts`. `pnpm check` green (279 unit, 211
   integration); E2E 118 passed, 3 skipped (production-only). The import specs that failed on
   narrow in the paused run passed. Manual tunnel check waits on the owner.
+- **6.4 done (Dec 8):** Skeleton (`packages/ui/src/skeleton.tsx`) and `components/loading-lines.tsx`
+  replace the "Loading…" lines in the dashboard, task lists, timeline, history, duplicates,
+  workflow settings, record form and import review. Record lists show placeholder rows while
+  loading; they used to say "No contacts match" before the first page arrived. An empty list
+  with no search says "No contacts yet" with "Add a contact" (quick-add on that type) and, for
+  contacts and leads, "Import a sheet"; a search with no hits offers "clear the filters". Other
+  empty states now say what to do next. Error pages: `(app)/error.tsx` (Try again, the error's
+  digest as a reference), `(app)/not-found.tsx` (inside the app shell, with a search box), root
+  `not-found.tsx` and `global-error.tsx`. Keyboard shortcuts (`components/shortcuts/`): `?` or the
+  header's "?" button opens the list, `/` focuses the header search (`aria-keyshortcuts`), Alt+N
+  is quick-add; ignored while typing. **Decision:** no `(app)/loading.tsx`: a route-level loading
+  boundary makes a missing record answer 200 instead of 404 (Next streams the shell first), and
+  every page already loads its data behind its own skeleton. `global-error.tsx`/`error.tsx` have
+  no E2E (nothing can make a page throw without test-only code). Tests: `e2e/polish.spec.ts`
+  (empty lists, clear filters, placeholder rows while a held request loads, 404 inside the app
+  and outside, shortcuts; axe on each). `pnpm check` green; E2E 130 passed, 3 skipped.
 
 ### Dec 7, 2026 (Stage 5 starts)
 

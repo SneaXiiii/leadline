@@ -9,6 +9,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import Link from "next/link";
 import { useId, useState } from "react";
 import { useTRPC } from "@/trpc/client.tsx";
+import { LoadingLines } from "@/components/loading-lines.tsx";
 
 const FILTERS: { action: ImportRowAction | undefined; label: string }[] = [
   { action: undefined, label: "All" },
@@ -66,7 +67,7 @@ export function ReviewImport({ id }: { id: string }) {
     );
   }
   const sheet = summary.data;
-  if (!sheet) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  if (!sheet) return <LoadingLines lines={6} />;
   const list = sheet.target === "contact" ? "/contacts" : "/leads";
 
   return (

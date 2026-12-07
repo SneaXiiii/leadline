@@ -4,6 +4,7 @@ import type { ListQuery, ListType } from "@leadline/core/schemas";
 import { Alert } from "@leadline/ui/alert";
 import { Button } from "@leadline/ui/button";
 import { Input } from "@leadline/ui/input";
+import { Skeleton } from "@leadline/ui/skeleton";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import {
   columnVisibilityFeature,
@@ -26,6 +27,7 @@ import {
   useState,
   useTransition,
 } from "react";
+import { QUICK_ADD_SHORTCUT, useQuickAdd } from "@/components/record-form/quick-add.tsx";
 import { recordPath } from "@/lib/record-paths.ts";
 import { useTRPC } from "@/trpc/client.tsx";
 import {
@@ -134,10 +136,13 @@ export function RecordList({
   type,
   canExport = false,
   canAssign = false,
+  canImport = false,
 }: {
   type: ListType;
   canExport?: boolean;
   canAssign?: boolean;
+  /** Offer "Import a sheet" when the list is empty (contacts and leads). */
+  canImport?: boolean;
 }) {
   const { state, viewId, setState, openView } = useListState();
   const trpc = useTRPC();
@@ -249,6 +254,26 @@ export function RecordList({
         state={state}
         setState={setState}
         total={total ?? rows.length}
+        loading={list.isPending}
+        empty={
+          isFiltered(state) ? (
+            <>
+              No {definition.noun[1]} match. Try a different search or{" "}
+              <button
+                type="button"
+                className="rounded underline underline-offset-4 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                onClick={() => {
+                  setState({ ...state, q: "", filters: {} });
+                }}
+              >
+                clear the filters
+              </button>
+              .
+            </>
+          ) : (
+            <EmptyList type={type} noun={definition.noun} canImport={canImport} />
+          )
+        }
         hasNextPage={list.hasNextPage}
         isFetchingNextPage={list.isFetchingNextPage}
         fetchNextPage={() => void list.fetchNextPage()}
@@ -265,6 +290,8 @@ function VirtualTable({
   state,
   setState,
   total,
+  loading,
+  empty,
   hasNextPage,
   isFetchingNextPage,
   fetchNextPage,
@@ -274,6 +301,9 @@ function VirtualTable({
   state: ListState;
   setState: (next: ListState) => void;
   total: number;
+  loading: boolean;
+  /** What to say when there are no rows: how to add some, or how to widen the search. */
+  empty: React.ReactNode;
   hasNextPage: boolean;
   isFetchingNextPage: boolean;
   fetchNextPage: () => void;
@@ -383,13 +413,24 @@ function VirtualTable({
               <td style={{ height: paddingBottom }} colSpan={visibleColumns.length} />
             </tr>
           ) : null}
-          {rows.length === 0 ? (
+          {loading
+            ? SKELETON_ROWS.map((n) => (
+                <tr key={n} aria-hidden="true" className="border-t">
+                  {visibleColumns.map((column) => (
+                    <td key={column.id} className="px-3 py-2">
+                      <Skeleton className="h-4 w-24 max-w-full" />
+                    </td>
+                  ))}
+                </tr>
+              ))
+            : null}
+          {!loading && rows.length === 0 ? (
             <tr>
               <td
                 colSpan={visibleColumns.length}
                 className="px-3 py-8 text-center text-muted-foreground"
               >
-                No {definition.noun[1]} match. Try a different search or clear the filters.
+                {empty}
               </td>
             </tr>
           ) : null}
@@ -498,6 +539,51 @@ function Toolbar({
           Clear search and filters
         </Button>
       ) : null}
+    </div>
+  );
+}
+
+const SKELETON_ROWS = [1, 2, 3, 4, 5, 6];
+
+function isFiltered(state: ListState): boolean {
+  return state.q !== "" || Object.values(state.filters).some((values) => values.length > 0);
+}
+
+/** A list with nothing in it yet: say how to add the first record. */
+function EmptyList({
+  type,
+  noun,
+  canImport,
+}: {
+  type: ListType;
+  noun: [string, string];
+  canImport: boolean;
+}) {
+  const { open } = useQuickAdd();
+  return (
+    <div className="flex flex-col items-center gap-3">
+      <p>
+        No {noun[1]} yet.{" "}
+        {canImport
+          ? `Add one, or import a spreadsheet of ${noun[1]}.`
+          : `Add the first ${noun[0]} to get started.`}
+      </p>
+      <div className="flex flex-wrap justify-center gap-2">
+        <Button
+          size="sm"
+          aria-keyshortcuts={QUICK_ADD_SHORTCUT}
+          onClick={() => {
+            open(type);
+          }}
+        >
+          Add a {noun[0]}
+        </Button>
+        {canImport ? (
+          <Button asChild size="sm" variant="outline">
+            <Link href="/imports/new">Import a sheet</Link>
+          </Button>
+        ) : null}
+      </div>
     </div>
   );
 }

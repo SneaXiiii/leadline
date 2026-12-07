@@ -32,6 +32,7 @@ export default async function ContactsPage() {
           type="contact"
           canExport={can(member.role, "records.export")}
           canAssign={can(member.role, "records.assign")}
+          canImport={can(member.role, "imports.manage")}
         />
       </Suspense>
     </main>

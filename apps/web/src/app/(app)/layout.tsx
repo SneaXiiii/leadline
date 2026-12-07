@@ -3,6 +3,7 @@ import Link from "next/link";
 import { DemoBanner } from "@/components/demo-banner.tsx";
 import { QuickAddButton, QuickAddProvider } from "@/components/record-form/quick-add.tsx";
 import { SearchForm } from "@/components/search/search-form.tsx";
+import { KeyboardShortcuts, SEARCH_SHORTCUT } from "@/components/shortcuts/keyboard-shortcuts.tsx";
 import { requireMember } from "@/lib/session.ts";
 import { signOut } from "../(auth)/actions.ts";
 
@@ -30,10 +31,11 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
               {member.role === "admin" ? <Link href="/settings">Settings</Link> : null}
             </nav>
             <div className="w-full sm:w-64">
-              <SearchForm label="Search everything" />
+              <SearchForm label="Search everything" shortcut={SEARCH_SHORTCUT} />
             </div>
             <div className="flex items-center gap-3 text-sm">
               <QuickAddButton />
+              <KeyboardShortcuts />
               <span data-testid="signed-in-as">
                 {member.fullName || member.email}
                 <span className="text-muted-foreground"> · {member.role}</span>

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { TaskList } from "@/components/tasks/task-list.tsx";
 import { useTRPC } from "@/trpc/client.tsx";
+import { LoadingLines } from "@/components/loading-lines.tsx";
 
 const LABELS: Record<TaskView, string> = {
   today: "Due today",
@@ -13,7 +14,7 @@ const LABELS: Record<TaskView, string> = {
   upcoming: "Upcoming",
 };
 const EMPTY: Record<TaskView, string> = {
-  today: "Nothing due today.",
+  today: "Nothing due today. Add tasks and callbacks from a contact, lead, deal or case.",
   overdue: "Nothing overdue.",
   upcoming: "Nothing scheduled after today.",
 };
@@ -52,7 +53,7 @@ export function TasksPanel() {
       </nav>
       <section aria-label={LABELS[view]} className="rounded-xl border p-4">
         {tasks.isPending ? (
-          <p className="text-sm text-muted-foreground">Loading…</p>
+          <LoadingLines />
         ) : (
           <TaskList tasks={tasks.data ?? []} empty={EMPTY[view]} />
         )}

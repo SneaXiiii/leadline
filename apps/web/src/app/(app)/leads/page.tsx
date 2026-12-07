@@ -34,6 +34,7 @@ export default async function LeadsPage() {
           type="lead"
           canExport={can(member.role, "records.export")}
           canAssign={can(member.role, "records.assign")}
+          canImport={can(member.role, "imports.manage")}
         />
       </Suspense>
     </main>

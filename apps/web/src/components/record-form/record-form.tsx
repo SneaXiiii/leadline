@@ -26,6 +26,7 @@ import {
   type FormValues,
 } from "./fields.ts";
 import { RecordPicker } from "./record-picker.tsx";
+import { LoadingLines } from "@/components/loading-lines.tsx";
 
 /** Checks the whole form with the type's create schema: the same rules the service applies. */
 function resolverFor(
@@ -98,7 +99,7 @@ export function RecordForm(props: RecordFormProps) {
     enabled: needsSettings,
   });
   if (defs.isPending || (needsSettings && settings.isPending)) {
-    return <p className="text-sm text-muted-foreground">Loading…</p>;
+    return <LoadingLines lines={5} />;
   }
   return <FormBody {...props} defs={defs.data ?? []} settings={settings.data?.filters ?? []} />;
 }

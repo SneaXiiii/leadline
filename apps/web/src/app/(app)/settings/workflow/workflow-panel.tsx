@@ -18,6 +18,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { labelOf } from "@/lib/format.ts";
 import { useTRPC } from "@/trpc/client.tsx";
+import { LoadingLines } from "@/components/loading-lines.tsx";
 
 const NOUN: Record<SettingList, string> = {
   stage: "stage",
@@ -49,7 +50,7 @@ function useRefresh() {
 export function WorkflowPanel({ isAdmin }: { isAdmin: boolean }) {
   const trpc = useTRPC();
   const workflow = useQuery(trpc.settings.workflow.queryOptions());
-  if (workflow.isPending) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  if (workflow.isPending) return <LoadingLines lines={6} />;
   if (workflow.isError) return <Alert tone="error">{workflow.error.message}</Alert>;
   const { pipelines, caseStatuses, casePriorities } = workflow.data;
   return (
