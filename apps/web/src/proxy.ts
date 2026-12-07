@@ -45,6 +45,6 @@ export async function proxy(request: NextRequest) {
 export const config = {
   // Everything except Next.js internals, API routes (they answer 401 themselves) and static files.
   matcher: [
-    "/((?!_next/static|_next/image|api/|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|api/|supabase/|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

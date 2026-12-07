@@ -15,7 +15,8 @@ export async function DevLogin() {
         Dev login
       </h2>
       <p className="text-sm text-muted-foreground">
-        Local development only (DEMO_LOGIN=true). Sign in as anyone, no password.
+        For development and demos on this computer (DEMO_LOGIN=true). Sign in as anyone, no
+        password.
       </p>
       {people.length === 0 ? (
         <p className="text-sm">No users yet. Run `pnpm db:reset` to load the seed.</p>

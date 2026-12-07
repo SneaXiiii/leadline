@@ -4,15 +4,20 @@ import { z } from "zod";
 const blankAsMissing = (value: unknown) => (value === "" ? undefined : value);
 const required = <T extends z.ZodType>(schema: T) => z.preprocess(blankAsMissing, schema);
 
+const flag = () =>
+  required(
+    z.enum(["true", "false"], { error: 'must be "true" or "false"' }).default("false"),
+  ).transform((value) => value === "true");
+
 /** Every variable the server reads. `.env.example` lists the same names. */
 export const serverEnvSchema = z.object({
   DATABASE_URL: required(z.url({ error: "must be a postgresql:// URL" })),
   NEXT_PUBLIC_SUPABASE_URL: required(z.url({ error: "must be a URL" })),
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: required(z.string({ error: "required" })),
   SUPABASE_SECRET_KEY: required(z.string({ error: "required" })),
-  DEMO_LOGIN: required(
-    z.enum(["true", "false"], { error: 'must be "true" or "false"' }).default("false"),
-  ).transform((value) => value === "true"),
+  DEMO_LOGIN: flag(),
+  /** Set by `pnpm demo` (task 6.2): lets a production build offer one-click sign-in. */
+  LEADLINE_DEMO: flag(),
   LOG_LEVEL: required(
     z
       .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"], {

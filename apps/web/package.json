@@ -9,7 +9,8 @@
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
     "test:e2e": "playwright test",
-    "simulate": "node --env-file-if-exists=../../.env.local scripts/simulate.ts"
+    "simulate": "node --env-file-if-exists=../../.env.local scripts/simulate.ts",
+    "demo": "node --env-file-if-exists=../../.env.local scripts/demo.ts"
   },
   "dependencies": {
     "@leadline/core": "workspace:*",

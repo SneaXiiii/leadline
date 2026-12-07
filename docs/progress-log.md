@@ -100,7 +100,7 @@ transcript, and the dashboard's Recently viewed. `pnpm check` green (200 unit, 1
 integration); E2E 86 passed against the production build. The owner may still want to run the
 day by hand as a seeded user (e.g. `sara@northwind.test`).
 
-**Stage 6: in progress** on `feat/phase1-stage-6` (stacked on `feat/phase1-stage-5`). 6.1 done.
+**Stage 6: in progress** on `feat/phase1-stage-6` (stacked on `feat/phase1-stage-5`). 6.1 and 6.2 done.
 Details under the "Stage 6 starts" log entry.
 
 **Stage 5: all tasks done (5.1 to 5.8); simulator gate passed.** Draft PR #6. The 4-devices
@@ -508,6 +508,29 @@ backslashes. Write code that contains backslashes with the editor tools, then gr
   `seedDemo()` share one loader. Test: `packages/testing/src/demo-seed.int.test.ts` loads it
   three times in rolled-back savepoints (twice on one day, once three days later) and compares a
   fingerprint of every row with dates moved back.
+- **6.2 done:** `pnpm demo` (`apps/web/scripts/demo.ts`): refuses if port 3000 is busy or the
+  database isn't local; refuses to reset a database holding anything but seeded or test
+  accounts (`src/demo/other-data.ts`: people not on `example.test`, `northwind.test` or
+  `crescent.test`, and their workspaces), unless `--wipe`; `--keep-data` serves what's there,
+  `--skip-build` reuses the last build. Then `pnpm db:reset --demo`, `pnpm build`, and
+  `next start --hostname 0.0.0.0 --port 3000` with `DEMO_LOGIN=true LEADLINE_DEMO=true`, and
+  prints the LAN address (`src/demo/lan.ts`: real adapters before WSL/Hyper-V ones; here
+  `http://192.168.1.7:3000` on Ethernet).
+  **The browser now reaches Supabase through the app**: `next.config.ts` rewrites `/supabase/*`
+  to `NEXT_PUBLIC_SUPABASE_URL` (Next proxies the Realtime websocket too), `proxy.ts` skips
+  `/supabase/`, and `lib/supabase/browser.ts` uses `<page origin>/supabase` while reading the
+  session cookie the server wrote (`lib/supabase/urls.ts`). So a phone on the Wi-Fi or a
+  tunnel needs only port 3000, and Supabase's ports never have to be reachable. Same in `pnpm
+dev`, so the Realtime E2E tests cover it.
+  One-click sign-in (`lib/dev-login-rule.ts`): on in development with `DEMO_LOGIN=true`; in a
+  production build only with `LEADLINE_DEMO=true` (set by `pnpm demo`) **and** a database on
+  this machine. New env var `LEADLINE_DEMO` in `.env.example`; a unit test now checks
+  `.env.example` lists every variable. Removed `scripts/not-yet.mjs`.
+  Checked: `pnpm demo` end to end; two browsers at `http://192.168.1.7:3000` signed in with one
+  click as Sara and Bilal, Sara saw "Bilal Ahmed is viewing" and his edit live (4 of 5 runs;
+  the miss was the first run against a cold server, Realtime's first subscription). The Windows
+  firewall already lets Node accept connections on this (Public) network. Real devices on the
+  Wi-Fi: the owner's 4-device check.
 
 ### Dec 7, 2026 (Stage 5 starts)
 

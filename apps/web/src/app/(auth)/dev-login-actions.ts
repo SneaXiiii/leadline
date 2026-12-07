@@ -9,7 +9,7 @@ import { getDb } from "@/lib/db.ts";
 import { devLoginEnabled } from "@/lib/dev-login.ts";
 import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/server.ts";
 
-/** Signs in as any user in the local database, without their password. Development only. */
+/** Signs in as any user in the local database, without their password. Development and demos. */
 export async function devSignIn(userId: unknown): Promise<void> {
   if (!devLoginEnabled()) throw new ForbiddenError("Dev login is turned off.");
   const id = z.uuid().parse(userId);
