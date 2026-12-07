@@ -7,6 +7,7 @@ import { createCaller } from "./router.ts";
 
 const origin = "http://localhost:3000";
 const someId = "01938c4e-0000-7000-8000-000000000000";
+const otherId = "01938c4e-0000-7000-8000-000000000001";
 
 /** Calls one procedure and returns the tRPC error code it failed with (or "OK"). */
 async function codeOf(call: () => Promise<unknown>): Promise<string> {
@@ -275,5 +276,60 @@ describe("tRPC permission middleware", () => {
     expect(await codeOf(() => signedOut.home.viewed({ type: "contact", id: contact.id }))).toBe(
       "UNAUTHORIZED",
     );
+  });
+
+  test("admins and managers find and merge duplicates; members can't", async ({ db }) => {
+    const { workspaceId } = await createWorkspaceWithUser(db, "admin");
+    for (const role of ["admin", "manager", "member"] as const) {
+      const person = await createUser(db);
+      await addMember(db, workspaceId, person.id, role);
+      const caller = createCaller({ db, userId: person.id, origin });
+      const find = () => caller.duplicates.find({ type: "contact" });
+      const merge = () =>
+        caller.duplicates.merge({ type: "contact", keepId: someId, mergeId: otherId });
+      if (role === "member") {
+        expect(await codeOf(find)).toBe("FORBIDDEN");
+        expect(await codeOf(merge)).toBe("FORBIDDEN");
+      } else {
+        expect(await find()).toEqual([]);
+        expect(await codeOf(merge)).toBe("NOT_FOUND");
+      }
+    }
+  });
+
+  test("admins and managers start imports; members and signed-out callers can't", async ({
+    db,
+  }) => {
+    const { workspaceId } = await createWorkspaceWithUser(db, "admin");
+    const notALink = { link: "https://example.com/not-a-sheet" };
+    for (const role of ["admin", "manager", "member"] as const) {
+      const person = await createUser(db);
+      await addMember(db, workspaceId, person.id, role);
+      const caller = createCaller({ db, userId: person.id, origin });
+      // A bad link is refused before anything is fetched, so allowed roles get a validation error.
+      expect(await codeOf(() => caller.imports.fromGoogleSheet(notALink))).toBe(
+        role === "member" ? "FORBIDDEN" : "UNPROCESSABLE_CONTENT",
+      );
+      expect(await codeOf(() => caller.imports.get({ id: someId }))).toBe("NOT_FOUND");
+      // The mapping step is for people who import; others are refused before the lookup.
+      const mappingStep = [
+        () => caller.imports.suggestMapping({ id: someId }),
+        () => caller.imports.saveMapping({ id: someId, target: "lead", mapping: {} }),
+        () => caller.imports.chooseTab({ id: someId, tab: "Leads" }),
+        () => caller.imports.check({ id: someId }),
+        () => caller.imports.run({ id: someId }),
+        () => caller.imports.undo({ id: someId }),
+      ];
+      for (const call of mappingStep) {
+        expect(await codeOf(call)).toBe(role === "member" ? "FORBIDDEN" : "NOT_FOUND");
+      }
+      // Listing an unknown import's rows finds none; members can't list them.
+      const rows = () => caller.imports.rows({ id: someId });
+      if (role === "member") expect(await codeOf(rows)).toBe("FORBIDDEN");
+      else expect((await caller.imports.rows({ id: someId })).rows).toEqual([]);
+    }
+    const signedOut = createCaller({ db, userId: null, origin });
+    expect(await codeOf(() => signedOut.imports.fromGoogleSheet(notALink))).toBe("UNAUTHORIZED");
+    expect(await codeOf(() => signedOut.imports.get({ id: someId }))).toBe("UNAUTHORIZED");
   });
 });

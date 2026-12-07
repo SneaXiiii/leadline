@@ -143,22 +143,22 @@ Rules for working through this plan are in `CLAUDE.md`. Task IDs (`2.4`) go in b
 
 | #       | Task                                                                                                                                                                       | Acceptance check                                                                            |
 | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| [ ] 4.1 | Fixture files: clean, messy (blank rows, merged headers, mixed date formats, odd phone formats, duplicates), 50,000-row CSV, multi-tab .xlsx                               | Files committed with a README describing each                                               |
-| [ ] 4.2 | Parsers: ExcelJS for .xlsx (pick tab, detect header row), Papa Parse streaming for CSV                                                                                     | Unit: each fixture parses to the documented row count                                       |
-| [ ] 4.3 | Google Sheets by share link: convert the link to its CSV export URL and fetch it; clear error if the sheet isn't shared by link                                            | Integration with a recorded response; manual check with a real shared sheet                 |
-| [ ] 4.4 | Upload with size and type limits; `imports` and `import_rows` tables                                                                                                       | Integration: oversized and wrong-type files are refused                                     |
-| [ ] 4.5 | Column-mapping wizard: choose target (lead or contact), auto-guess columns, map to custom fields, save the mapping for re-use                                              | E2E: map a fixture; re-importing it reuses the mapping                                      |
-| [ ] 4.6 | Matching by normalized phone and email: each row becomes new, update or skip                                                                                               | Integration: importing the same file twice updates, never duplicates                        |
-| [ ] 4.7 | Review screen before saving: counts and row-level preview of new / updated / skipped / errors                                                                              | E2E: an import with errors saves nothing until confirmed                                    |
-| [ ] 4.8 | Import runs as a pg-boss job with a progress bar; undo an import                                                                                                           | Integration: 50,000 rows import in under 5 minutes locally; undo restores previous values   |
-| [ ] 4.9 | Duplicate finder and merge screen (keeps both timelines); export any list view to .xlsx or .csv with chosen columns, with protection against spreadsheet formula injection | Integration: export then re-import changes nothing; a cell starting with `=` is neutralized |
+| [x] 4.1 | Fixture files: clean, messy (blank rows, merged headers, mixed date formats, odd phone formats, duplicates), 50,000-row CSV, multi-tab .xlsx                               | Files committed with a README describing each                                               |
+| [x] 4.2 | Parsers: ExcelJS for .xlsx (pick tab, detect header row), Papa Parse streaming for CSV                                                                                     | Unit: each fixture parses to the documented row count                                       |
+| [x] 4.3 | Google Sheets by share link: convert the link to its CSV export URL and fetch it; clear error if the sheet isn't shared by link                                            | Integration with a recorded response; manual check with a real shared sheet                 |
+| [x] 4.4 | Upload with size and type limits; `imports` and `import_rows` tables                                                                                                       | Integration: oversized and wrong-type files are refused                                     |
+| [x] 4.5 | Column-mapping wizard: choose target (lead or contact), auto-guess columns, map to custom fields, save the mapping for re-use                                              | E2E: map a fixture; re-importing it reuses the mapping                                      |
+| [x] 4.6 | Matching by normalized phone and email: each row becomes new, update or skip                                                                                               | Integration: importing the same file twice updates, never duplicates                        |
+| [x] 4.7 | Review screen before saving: counts and row-level preview of new / updated / skipped / errors                                                                              | E2E: an import with errors saves nothing until confirmed                                    |
+| [x] 4.8 | Import runs as a pg-boss job with a progress bar; undo an import                                                                                                           | Integration: 50,000 rows import in under 5 minutes locally; undo restores previous values   |
+| [x] 4.9 | Duplicate finder and merge screen (keeps both timelines); export any list view to .xlsx or .csv with chosen columns, with protection against spreadsheet formula injection | Integration: export then re-import changes nothing; a cell starting with `=` is neutralized |
 
 **Not in this stage:** two-way sync with sheets (dropped by decision), the Google Sheets API.
 
 **Gate**
 
-- [ ] Your real lead sheets import with the right counts and no duplicates.
-- [ ] **Milestone: the founding team can use Leadline daily on one machine.**
+- [x] Your real lead sheets import with the right counts and no duplicates. _(Dec 7, 2026: dry run of the owner's `Harrow_Leads.xlsx` in a rolled-back transaction: 32 rows, 32 new, 0 errors; the same sheet again: 32 skipped, no duplicates.)_
+- [ ] **Milestone: the founding team can use Leadline daily on one machine.** _(Deferred by the owner on Dec 7, 2026; Stage 5 started.)_
 
 ---
 

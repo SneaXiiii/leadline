@@ -9,7 +9,8 @@
     "./global-setup": "./src/global-setup.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "fixtures": "node scripts/make-fixtures.ts"
   },
   "dependencies": {
     "@leadline/db": "workspace:*",
@@ -17,8 +18,10 @@
     "vitest": "5.1.2"
   },
   "devDependencies": {
+    "@faker-js/faker": "10.6.0",
     "@leadline/config": "workspace:*",
     "@types/node": "26.6.11",
+    "exceljs": "4.4.0",
     "typescript": "5.9.3"
   }
 }

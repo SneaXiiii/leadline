@@ -2,6 +2,7 @@ import { schema, type Db } from "@leadline/db";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { ValidationError } from "../errors.ts";
 import { assertCan } from "../permissions/permissions.ts";
+import { mergedIds } from "../duplicates/duplicates.ts";
 import { asActor } from "../records/shared.ts";
 import type { ListType } from "../schemas/lists.ts";
 import { timelineQuery, type InteractionTypeName } from "../schemas/timeline.ts";
@@ -65,9 +66,14 @@ export async function listTimeline(db: Db, actor: Member, input: unknown): Promi
   assertCan(actor, "records.read");
   const { record, cursor, limit = 25 } = timelineQuery.parse(input);
   return asActor(db, actor, async (tx) => {
+    // A contact or lead also shows the timelines of records merged into it (task 4.9).
+    const recordIds =
+      record.type === "contact" || record.type === "lead"
+        ? [record.id, ...(await mergedIds(tx, record.type, record.id))]
+        : [record.id];
     const conditions = [
       eq(interactions.workspaceId, actor.workspaceId),
-      eq(LINK[record.type], record.id),
+      inArray(LINK[record.type], recordIds),
     ];
     if (cursor) {
       const [at, id] = decode(cursor);

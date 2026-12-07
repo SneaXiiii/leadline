@@ -124,6 +124,8 @@ const contactList: ListConfig = {
       .select({
         id: contacts.id,
         name: contactName,
+        firstName: contacts.firstName,
+        lastName: contacts.lastName,
         email: contacts.email,
         phone: sql<string | null>`coalesce(${contacts.phoneE164}, ${contacts.phoneRaw})`,
         phoneInvalid: contacts.phoneInvalid,
@@ -229,6 +231,8 @@ const leadList: ListConfig = {
       .select({
         id: leads.id,
         name: leadName,
+        firstName: leads.firstName,
+        lastName: leads.lastName,
         company: leads.companyName,
         email: leads.email,
         phone: sql<string | null>`coalesce(${leads.phoneE164}, ${leads.phoneRaw})`,

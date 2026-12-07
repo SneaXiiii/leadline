@@ -138,3 +138,58 @@ export {
 } from "./search/search.ts";
 export { getDashboard, type Dashboard } from "./home/dashboard.ts";
 export { listRecentlyViewed, noteRecordView, type RecentRecord } from "./home/recent.ts";
+export {
+  listTabs,
+  parseCsv,
+  parseSheet,
+  parseXlsx,
+  type SheetRow,
+  type SheetTab,
+  type SheetTable,
+} from "./import/parse.ts";
+export {
+  fetchGoogleSheet,
+  parseSheetLink,
+  sheetCsvUrl,
+  type SheetLink,
+} from "./import/google-sheets.ts";
+export {
+  fetchHttpClient,
+  ReplayHttpClient,
+  type HttpClient,
+  type RecordedResponse,
+} from "./providers/http.ts";
+export {
+  chooseImportTab,
+  getImport,
+  importGoogleSheet,
+  sheetFileType,
+  uploadImport,
+  type ImportSummary,
+} from "./import/imports.ts";
+export {
+  importMappingSuggestion,
+  saveImportMapping,
+  type MappingSuggestion,
+} from "./import/mapping.ts";
+export { checkImport, queueImport, runImport, runQueuedImport } from "./import/run.ts";
+export { undoImport, type UndoResult } from "./import/undo.ts";
+export { exportList, neutralizeCell, type ExportFile } from "./export/export.ts";
+export {
+  findDuplicates,
+  mergeRecords,
+  type DuplicateGroup,
+  type DuplicateRecord,
+  type MergeResult,
+} from "./duplicates/duplicates.ts";
+export { IMPORT_JOB, MemoryJobQueue, type ImportJobData, type JobQueue } from "./providers/jobs.ts";
+export { listImportRows, type ImportRowView, type ImportRowsPage } from "./import/review.ts";
+export type { ImportValues, RowProblem } from "./import/rows.ts";
+export {
+  checkMapping,
+  guessMapping,
+  headersKey,
+  importFields,
+  type ImportField,
+} from "./import/columns.ts";
+export { MAX_IMPORT_BYTES } from "./schemas/imports.ts";

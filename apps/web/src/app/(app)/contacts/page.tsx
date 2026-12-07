@@ -1,4 +1,7 @@
+import { can } from "@leadline/core";
+import { Button } from "@leadline/ui/button";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { RecordList } from "@/components/record-list/record-list.tsx";
 import { requireMember } from "@/lib/session.ts";
@@ -6,12 +9,26 @@ import { requireMember } from "@/lib/session.ts";
 export const metadata: Metadata = { title: "Contacts · Leadline" };
 
 export default async function ContactsPage() {
-  await requireMember();
+  const member = await requireMember();
   return (
     <main className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold tracking-tight">Contacts</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl font-semibold tracking-tight">Contacts</h1>
+        <div className="flex flex-wrap gap-2">
+          {can(member.role, "records.merge") ? (
+            <Button asChild variant="outline" size="sm">
+              <Link href="/duplicates?type=contact">Find duplicates</Link>
+            </Button>
+          ) : null}
+          {can(member.role, "imports.manage") ? (
+            <Button asChild variant="outline" size="sm">
+              <Link href="/imports/new">Import</Link>
+            </Button>
+          ) : null}
+        </div>
+      </div>
       <Suspense>
-        <RecordList type="contact" />
+        <RecordList type="contact" canExport={can(member.role, "records.export")} />
       </Suspense>
     </main>
   );

@@ -238,6 +238,8 @@ export const contacts = pgTable(
     title: text(),
     accountId: uuid(),
     lifecycleStage: lifecycleStage().notNull().default("lead"),
+    /** Set when this contact was merged into another (task 4.9); it's archived then. */
+    mergedIntoId: uuid(),
     customFields: customFields(),
     /** IANA timezone for callbacks; the workspace's when null. */
     timezone: text(),
@@ -245,6 +247,11 @@ export const contacts = pgTable(
   },
   (t) => [
     unique("contacts_id_workspace_key").on(t.id, t.workspaceId),
+    foreignKey({
+      name: "contacts_merged_into_fk",
+      columns: [t.mergedIntoId, t.workspaceId],
+      foreignColumns: [t.id, t.workspaceId],
+    }),
     foreignKey({
       name: "contacts_account_fk",
       columns: [t.accountId, t.workspaceId],
@@ -382,6 +389,8 @@ export const leads = pgTable(
     status: leadStatus().notNull().default("new"),
     convertedAt: timestamp({ withTimezone: true }),
     convertedContactId: uuid(),
+    /** Set when this lead was merged into another (task 4.9); it's archived then. */
+    mergedIntoId: uuid(),
     convertedAccountId: uuid(),
     convertedDealId: uuid(),
     customFields: customFields(),
@@ -389,6 +398,11 @@ export const leads = pgTable(
   },
   (t) => [
     unique("leads_id_workspace_key").on(t.id, t.workspaceId),
+    foreignKey({
+      name: "leads_merged_into_fk",
+      columns: [t.mergedIntoId, t.workspaceId],
+      foreignColumns: [t.id, t.workspaceId],
+    }),
     foreignKey({
       name: "leads_converted_contact_fk",
       columns: [t.convertedContactId, t.workspaceId],
@@ -875,4 +889,144 @@ export const recordViews = pgTable(
     ),
     index("record_views_recent_idx").on(t.workspaceId, t.userId, t.viewedAt.desc()),
   ],
+);
+
+// --- Stage 4: import and export --------------------------------------------------------------
+
+export const importSource = pgEnum("import_source", ["file", "google_sheet"]);
+export const importFileType = pgEnum("import_file_type", ["csv", "xlsx"]);
+export const importTarget = pgEnum("import_target", ["lead", "contact"]);
+/**
+ * uploaded → (mapped and checked) ready → queued → running → done | failed; a done import can be
+ * undone (undoing → undone).
+ */
+export const importStatus = pgEnum("import_status", [
+  "uploaded",
+  "ready",
+  "queued",
+  "running",
+  "done",
+  "failed",
+  "undoing",
+  "undone",
+]);
+export const importRowAction = pgEnum("import_row_action", ["new", "update", "skip", "error"]);
+
+export interface ImportCounts {
+  new: number;
+  update: number;
+  skip: number;
+  error: number;
+}
+
+/** One uploaded sheet (or Google Sheet) on its way into the workspace. */
+export const imports = pgTable(
+  "imports",
+  {
+    id: id(),
+    workspaceId: workspaceId(),
+    ...timestamps,
+    ...authorship,
+    version: integer().notNull().default(1),
+    source: importSource().notNull(),
+    fileName: text().notNull(),
+    fileType: importFileType().notNull(),
+    sizeBytes: integer().notNull(),
+    /** In the private `imports` bucket. */
+    storagePath: text().notNull(),
+    /** The share link, for a Google Sheet. */
+    sourceUrl: text(),
+    /** The workbook's tabs, in order; empty for CSV. */
+    tabs: jsonb().$type<string[]>().notNull().default([]),
+    /** The tab being imported (an .xlsx); null for CSV. */
+    tab: text(),
+    headers: jsonb().$type<string[]>().notNull().default([]),
+    headerRow: integer().notNull().default(0),
+    totalRows: integer().notNull().default(0),
+    /** The first few rows' cells, so the mapping step can show examples without reading the file. */
+    sample: jsonb().$type<string[][]>().notNull().default([]),
+    target: importTarget(),
+    /** Column header → field key, chosen in the mapping step. */
+    mapping: jsonb().$type<Record<string, string>>().notNull().default({}),
+    status: importStatus().notNull().default("uploaded"),
+    processedRows: integer().notNull().default(0),
+    counts: jsonb()
+      .$type<ImportCounts>()
+      .notNull()
+      .default({ new: 0, update: 0, skip: 0, error: 0 }),
+    /** Why it failed, in words for people. */
+    failure: text(),
+    startedAt: timestamp({ withTimezone: true }),
+    finishedAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    unique("imports_id_workspace_key").on(t.id, t.workspaceId),
+    notBlank("imports_file_name_not_blank", t.fileName),
+    check("imports_size_positive", sql`${t.sizeBytes} > 0`),
+    check("imports_rows_counted", sql`${t.processedRows} between 0 and ${t.totalRows}`),
+    index("imports_recent_idx").on(t.workspaceId, t.createdAt.desc()),
+  ],
+);
+
+/** One row of an import: what the sheet said, what will happen to it, and what it changed. */
+export const importRows = pgTable(
+  "import_rows",
+  {
+    id: id(),
+    workspaceId: workspaceId(),
+    importId: uuid().notNull(),
+    ...timestamps,
+    ...authorship,
+    /** Where it was in the sheet, for messages ("row 12"). */
+    rowNumber: integer().notNull(),
+    cells: jsonb().$type<string[]>().notNull(),
+    /** Decided when the rows are checked against what's already there. */
+    action: importRowAction(),
+    /** The row's values after mapping and cleaning (field key → value). */
+    values: jsonb().$type<Record<string, unknown>>(),
+    errors: jsonb().$type<{ field: string; message: string }[]>().notNull().default([]),
+    /** Why a row is skipped or what an update changes, in words for people (task 4.6). */
+    note: text(),
+    /** The record created or updated (or matched, for a skip). */
+    recordType: recordType(),
+    recordId: uuid(),
+    /** For an update: the fields it changed, as they were before, so the import can be undone. */
+    previousValues: jsonb().$type<Record<string, unknown>>(),
+    /**
+     * For an update: the same fields as the import set them (task 4.8). Undo puts a field back only
+     * while it still holds this, so later edits are kept.
+     */
+    appliedValues: jsonb().$type<Record<string, unknown>>(),
+  },
+  (t) => [
+    foreignKey({
+      name: "import_rows_import_fk",
+      columns: [t.importId, t.workspaceId],
+      foreignColumns: [imports.id, imports.workspaceId],
+    }).onDelete("cascade"),
+    uniqueIndex("import_rows_row_unique").on(t.importId, t.rowNumber),
+    index("import_rows_action_idx").on(t.importId, t.action),
+  ],
+);
+
+/**
+ * How a sheet's columns map to fields, remembered per set of headers so the next sheet with the
+ * same columns is mapped the same way (task 4.5).
+ */
+export const importMappings = pgTable(
+  "import_mappings",
+  {
+    id: id(),
+    workspaceId: workspaceId(),
+    ...timestamps,
+    ...authorship,
+    version: integer().notNull().default(1),
+    /** The headers, tidied and in order: what identifies "the same sheet". */
+    headersKey: text().notNull(),
+    headers: jsonb().$type<string[]>().notNull(),
+    target: importTarget().notNull(),
+    /** Column header → field key. */
+    mapping: jsonb().$type<Record<string, string>>().notNull(),
+  },
+  (t) => [unique("import_mappings_headers_key").on(t.workspaceId, t.headersKey)],
 );

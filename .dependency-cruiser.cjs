@@ -1,7 +1,7 @@
 // Package boundaries from CLAUDE.md, checked by `pnpm deps` (part of `pnpm check`).
 const FRAMEWORK = "(^|/)node_modules/(next|react|react-dom)/|^(next|react|react-dom)(/|$)";
 const POSTGRES_DRIVER =
-  "(^|/)node_modules/(postgres|pg)/|^(postgres|pg)(/|$)|drizzle-orm/(postgres-js|node-postgres)";
+  "(^|/)node_modules/(postgres|pg|pg-boss)/|^(postgres|pg|pg-boss)(/|$)|drizzle-orm/(postgres-js|node-postgres)";
 const TEST_FILE = "[.](int[.])?(test|spec)[.]tsx?$";
 
 /** @type {import("dependency-cruiser").IConfiguration} */

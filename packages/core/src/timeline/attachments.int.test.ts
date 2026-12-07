@@ -85,6 +85,7 @@ describe("attachments (task 3.4)", () => {
     const { actor, entry } = await setUp(db);
     const broken = {
       put: () => Promise.reject(new Error("storage offline")),
+      get: () => Promise.reject(new Error("storage offline")),
       signedUrl: () => Promise.reject(new Error("storage offline")),
     };
     await expect(

@@ -15,3 +15,4 @@ export {
   createPipelineRecord,
 } from "./records.ts";
 export { makeDocx, makeZip } from "./files.ts";
+export { FIXTURES, fixturePath, readFixture, type FixtureName } from "./fixtures.ts";
