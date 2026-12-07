@@ -6,3 +6,4 @@ export * from "./leads.ts";
 export * from "./detail.ts";
 export * from "./write.ts";
 export * from "./convert.ts";
+export type { FieldClash } from "./shared.ts";

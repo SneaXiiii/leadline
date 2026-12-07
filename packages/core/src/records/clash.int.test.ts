@@ -6,6 +6,7 @@ import { describe, expect } from "vitest";
 import { createFieldDefinition } from "../custom-fields/definitions.ts";
 import { ConflictError } from "../errors.ts";
 import { findMember, type Member } from "../workspaces/membership.ts";
+import { createAccount } from "./accounts.ts";
 import { createContact, updateContact } from "./contacts.ts";
 import { createDeal, updateDeal } from "./deals.ts";
 
@@ -52,8 +53,13 @@ describe("field-level saves (task 5.3)", () => {
       `${admin.fullName} changed phone on this contact after you opened it.`,
     );
     expect(clash.details).toMatchObject({
-      clashes: [{ field: "phone", theirs: "0300 2222222", changedBy: admin.fullName }],
+      clashes: [
+        { field: "phone", theirs: "0300 2222222", theirsLabel: null, changedBy: admin.fullName },
+      ],
     });
+    // The time is ISO 8601, for the browser to show in the person's own zone.
+    const [first] = (clash.details?.clashes ?? []) as { changedAt: string }[];
+    expect(new Date(first?.changedAt ?? "").toISOString()).toBe(first?.changedAt);
     const [stored] = await db
       .select()
       .from(schema.contacts)
@@ -86,6 +92,24 @@ describe("field-level saves (task 5.3)", () => {
       .from(schema.contacts)
       .where(eq(schema.contacts.id, contact.id));
     expect(stored).toMatchObject({ title: "Head buyer", email: "hina@example.test", version: 3 });
+  });
+
+  test("a clash on a link names the record it now points at (task 5.4)", async ({ db }) => {
+    const { admin, colleague } = await setUp(db);
+    const harrow = await createAccount(db, admin, { name: "Harrow Foods" });
+    const indus = await createAccount(db, admin, { name: "Indus Mills" });
+    const contact = await createContact(db, admin, { firstName: "Hina" });
+    await updateContact(db, admin, { id: contact.id, accountId: harrow.id, expected: {} });
+    const clash = await clashOf(
+      updateContact(db, colleague, {
+        id: contact.id,
+        accountId: indus.id,
+        expected: { accountId: null },
+      }),
+    );
+    expect(clash.details).toMatchObject({
+      clashes: [{ field: "accountId", theirs: harrow.id, theirsLabel: "Harrow Foods" }],
+    });
   });
 
   test("custom fields and other record types clash per field too", async ({ db }) => {

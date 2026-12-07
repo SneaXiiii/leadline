@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { CREATE_SCHEMAS, formDefaults, toMinor, toPayload } from "./fields.ts";
+import { clashFormValues, CREATE_SCHEMAS, formDefaults, toMinor, toPayload } from "./fields.ts";
 
 describe("record form values", () => {
   test.each([
@@ -55,6 +55,19 @@ describe("record form values", () => {
       expectedCloseDate: "2027-01-31",
     });
     expect(formDefaults("contact", { phoneRaw: "0300 1234567" }).phone).toBe("0300 1234567");
+  });
+
+  test("someone else's saved values become form values (task 5.4)", () => {
+    expect(
+      clashFormValues("deal", [
+        { field: "amountMinor", theirs: 250_000 },
+        { field: "expectedCloseDate", theirs: null },
+        { field: "customFields.budget_band", theirs: 3 },
+      ]),
+    ).toEqual({ amountMinor: "2500", expectedCloseDate: "", cf__budget_band: "3" });
+    expect(clashFormValues("contact", [{ field: "phone", theirs: "0300 7654321" }])).toEqual({
+      phone: "0300 7654321",
+    });
   });
 
   test("the form uses the services' own rules", () => {

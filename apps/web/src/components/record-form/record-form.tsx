@@ -1,6 +1,6 @@
 "use client";
 
-import type { SavedRecord } from "@leadline/core";
+import type { FieldClash, SavedRecord } from "@leadline/core";
 import type { FieldDefinitionInfo, ListType } from "@leadline/core/schemas";
 import { Alert } from "@leadline/ui/alert";
 import { Button } from "@leadline/ui/button";
@@ -12,8 +12,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { Controller, useForm, type FieldErrors, type Resolver } from "react-hook-form";
 import { useTRPC } from "@/trpc/client.tsx";
+import { ConflictPrompt } from "./conflict-prompt.tsx";
 import {
   choiceLabel,
+  clashFieldName,
+  clashFormValues,
   CREATE_SCHEMAS,
   customFieldErrors,
   fieldsFor,
@@ -69,6 +72,20 @@ interface RecordFormProps {
 
 type Settings = { key: string; options: { value: string; label: string }[] }[];
 
+interface Conflict {
+  message: string;
+  clashes: FieldClash[];
+}
+
+/** The clash list a refused save carries (task 5.3), if this error is one. */
+function conflictOf(e: { message: string; data?: unknown }): Conflict | undefined {
+  const data = e.data as { conflict?: { clashes?: unknown } | null } | undefined;
+  const clashes = data?.conflict?.clashes;
+  return Array.isArray(clashes) && clashes.length
+    ? { message: e.message, clashes: clashes as FieldClash[] }
+    : undefined;
+}
+
 export function RecordForm(props: RecordFormProps) {
   const trpc = useTRPC();
   const { type, mode } = props;
@@ -103,7 +120,12 @@ function FormBody({
   const fields = fieldsFor(type, mode, defs);
   const [pickerLabels, setPickerLabels] = useState(labels);
   const [error, setError] = useState<string>();
+  const [conflict, setConflict] = useState<Conflict>();
+  const [notice, setNotice] = useState<string>();
   const initial = Object.fromEntries(fields.map((f) => [f.name, defaults[f.name] ?? ""]));
+  // The values the person is editing from: what the record held when the form opened, moved on
+  // to someone else's values once they've seen them in a clash (task 5.4).
+  const [base, setBase] = useState<FormValues>(initial);
   const form = useForm<FormValues>({
     defaultValues: initial,
     resolver: resolverFor(type, fields, defs),
@@ -114,32 +136,67 @@ function FormBody({
     await queryClient.invalidateQueries({ queryKey: trpc.records.list.pathKey() });
     onSaved(saved);
   };
-  const onError = (e: { message: string }) => {
-    setError(e.message);
+  const onError = (e: { message: string; data?: unknown }) => {
+    const clash = conflictOf(e);
+    if (clash) setConflict(clash);
+    else setError(e.message);
   };
   const create = useMutation(trpc.records.create.mutationOptions({ onSuccess, onError }));
   const update = useMutation(trpc.records.update.mutationOptions({ onSuccess, onError }));
   const pending = create.isPending || update.isPending;
 
-  const submit = form.handleSubmit((values) => {
+  const save = (values: FormValues, from: FormValues) => {
     setError(undefined);
+    setConflict(undefined);
+    setNotice(undefined);
     if (mode === "create" || !record) {
       create.mutate({ type, data: toPayload(type, values, undefined, defs) });
       return;
     }
     // Send only what changed, so a save never overwrites someone else's edit to another field.
-    const changed = new Set(fields.map((f) => f.name).filter((n) => values[n] !== initial[n]));
+    const changed = new Set(fields.map((f) => f.name).filter((n) => values[n] !== from[n]));
     update.mutate({
       type,
       data: {
         ...toPayload(type, values, changed, defs),
         id: record.id,
-        // What those fields held when the form opened: a field someone else changed since is
+        // What those fields held when the person started: a field someone else changed since is
         // refused instead of overwritten; their edits to other fields never clash (task 5.3).
-        expected: toPayload(type, initial, changed, defs),
+        expected: toPayload(type, from, changed, defs),
       },
     });
+  };
+  const submit = form.handleSubmit((values) => {
+    save(values, base);
   });
+
+  // Task 5.4. Either way, their values become the ones this person has seen, so a later save
+  // is checked against them (and a third person's change would still be caught).
+  const theirs = conflict ? clashFormValues(type, conflict.clashes) : {};
+  const keepMine = () => {
+    const seen = { ...base, ...theirs };
+    setBase(seen);
+    save(form.getValues(), seen);
+  };
+  const takeTheirs = () => {
+    if (!conflict) return;
+    setBase((current) => ({ ...current, ...theirs }));
+    for (const clash of conflict.clashes) {
+      const name = clashFieldName(clash.field);
+      form.setValue(name, theirs[name] ?? "", { shouldDirty: true });
+      const link = fields.find((f) => f.name === name)?.kind === "record";
+      if (link) setPickerLabels((all) => ({ ...all, [name]: clash.theirsLabel ?? "" }));
+    }
+    const fieldNames = conflict.clashes.map((c) => {
+      const name = clashFieldName(c.field);
+      return fields.find((f) => f.name === name)?.label ?? name;
+    });
+    setConflict(undefined);
+    setNotice(
+      `Their ${fieldNames.join(", ")} ${fieldNames.length === 1 ? "is" : "are"} now in the form. ` +
+        "Any other changes you made are still here: save to keep them.",
+    );
+  };
   const { errors } = form.formState;
 
   return (
@@ -156,6 +213,22 @@ function FormBody({
           <Alert tone="error">{error}</Alert>
         </div>
       ) : null}
+      {conflict ? (
+        <ConflictPrompt
+          id={`${formId}-conflict`}
+          message={conflict.message}
+          clashes={conflict.clashes}
+          fields={fields}
+          mine={form.getValues()}
+          theirs={theirs}
+          settings={settings}
+          recordLabels={pickerLabels}
+          pending={pending}
+          onKeepMine={keepMine}
+          onTakeTheirs={takeTheirs}
+        />
+      ) : null}
+      {notice ? <Alert>{notice}</Alert> : null}
       <div className="grid gap-4 sm:grid-cols-2">
         {fields.map((field) => {
           const id = `${formId}-${field.name}`;
@@ -194,7 +267,7 @@ function FormBody({
         })}
       </div>
       <div className="flex justify-end">
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" disabled={pending || Boolean(conflict)}>
           {pending ? "Saving…" : submitLabel}
         </Button>
       </div>

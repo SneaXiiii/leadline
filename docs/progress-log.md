@@ -538,11 +538,22 @@ backslashes. Write code that contains backslashes with the editor tools, then gr
   sends `expected` instead of the whole-record `version` (still accepted by the API), so edits to
   different fields never clash. tRPC's `errorFormatter` puts the clash in `error.data.conflict`
   for the 5.4 prompt. Test: `records/clash.int.test.ts`.
-- **Stopped here (Dec 7, 2026) at the owner's request**, at a clean point: 5.1 to 5.3 committed
-  and pushed, `pnpm check` green (253 unit, 194 integration), record-editing E2E green.
-  **Next: 5.4** conflict prompt in the edit form ("Keep mine" resends without `expected` for the
-  clashing fields; "Take theirs" reloads the form with their values), using
-  `error.data.conflict.clashes`; E2E with two browser sessions on one record.
+- Paused after 5.3 at the owner's request (5.1 to 5.3 committed and pushed). Resumed the same
+  day; the owner asked about hosting a demo on Azure and decided to wait: **no hosting until
+  after Stage 6** (the plan's demo route is 6.2 LAN + 6.3 Cloudflare tunnel).
+- **5.4 done:** `components/record-form/conflict-prompt.tsx`, shown in the edit form when a save
+  clashes: per field "Yours" and "Theirs (who, when)", focus moves to its heading, Save is off
+  until the person chooses. **Keep mine** treats their values as seen and saves again (still
+  checked, so a third person's change would clash again; _not_ a blind overwrite as first
+  planned). **Take theirs** puts their values in the form and keeps the person's other edits
+  for them to save. The form now diffs against a `base` that moves on after a clash instead of
+  the opening values. `clashFormValues` / `clashFieldName` in `fields.ts`; `TYPE_NAMES` moved to
+  `fields.ts` (the prompt importing it from quick-add made a cycle). Server: `FieldClash` gains
+  `theirsLabel` (the linked company/contact name for `accountId` / `contactId`) and `changedAt` is
+  ISO 8601 UTC (was Postgres text, which browsers don't parse reliably); `FieldClash` exported
+  from core. Tests: `fields.test.ts`, `clash.int.test.ts` (link name, ISO time),
+  `e2e/conflict.spec.ts` (two browser sessions: take theirs, then keep mine; axe).
+  `pnpm check` green (254 unit, 195 integration). **Next: 5.5** live updates and presence.
 
 ### Dec 7, 2026 (Stage 4, part 2)
 

@@ -117,7 +117,10 @@ export interface FieldClash {
   field: string;
   /** Its value now. */
   theirs: unknown;
+  /** For a link (company, contact): the linked record's name, when the editor can see it. */
+  theirsLabel: string | null;
   changedBy: string | null;
+  /** ISO 8601, UTC. */
   changedAt: string | null;
 }
 
@@ -139,13 +142,29 @@ async function lastChange(
   column: string,
 ): Promise<{ changedBy: string | null; changedAt: string | null }> {
   const rows = await tx.execute<{ name: string | null; at: string | null }>(sql`
-    select coalesce(nullif(u.full_name, ''), u.email) as name, a.created_at::text as at
+    select coalesce(nullif(u.full_name, ''), u.email) as name,
+      to_char(a.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as at
     from ${schema.auditLog} a left join ${schema.users} u on u.id = a.actor_id
     where a.entity_id = ${entityId} and a.new_values ? ${column}
     order by a.created_at desc, a.id desc
     limit 1`);
   const [row] = rows;
   return { changedBy: row?.name ?? null, changedAt: row?.at ?? null };
+}
+
+/** The name of the record a link field points at; null for other fields or a hidden record. */
+async function linkLabel(tx: Transaction, field: string, id: unknown): Promise<string | null> {
+  if (typeof id !== "string") return null;
+  const query =
+    field === "accountId"
+      ? sql`select nullif(name, '') as name from ${schema.accounts} where id = ${id}`
+      : field === "contactId"
+        ? sql`select nullif(btrim(first_name || ' ' || last_name), '') as name from ${schema.contacts}
+            where id = ${id}`
+        : null;
+  if (!query) return null;
+  const [row] = await tx.execute<{ name: string | null }>(query);
+  return row?.name ?? null;
 }
 
 /**
@@ -169,6 +188,7 @@ export async function assertUnchanged(
           clashes.push({
             field: `customFields.${key}`,
             theirs: stored[key] ?? null,
+            theirsLabel: null,
             ...(await lastChange(tx, before.id, "customFields")),
           });
         }
@@ -180,6 +200,7 @@ export async function assertUnchanged(
       clashes.push({
         field,
         theirs: now ?? null,
+        theirsLabel: await linkLabel(tx, field, now),
         ...(await lastChange(tx, before.id, field === "phone" ? "phoneRaw" : field)),
       });
     }

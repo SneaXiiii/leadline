@@ -40,6 +40,15 @@ export type FieldSpec = Base &
 
 export type FormValues = Record<string, string>;
 
+/** Each record type's name, as a heading or label word ("Company" for accounts). */
+export const TYPE_NAMES: Record<ListType, string> = {
+  contact: "Contact",
+  account: "Company",
+  lead: "Lead",
+  deal: "Deal",
+  case: "Case",
+};
+
 /** Every IANA timezone, for a contact's callbacks. */
 const TIMEZONES = Intl.supportedValuesOf("timeZone");
 
@@ -194,6 +203,32 @@ export function toPayload(
     }
   }
   return payload;
+}
+
+/** A clash's field ("phone", "customFields.budget") as the form names it ("phone", "cf__budget"). */
+export function clashFieldName(field: string): string {
+  return field.startsWith("customFields.")
+    ? `${CF_PREFIX}${field.slice("customFields.".length)}`
+    : field;
+}
+
+/**
+ * The values someone else saved, as form values by form field name (task 5.4). `theirs` is the
+ * stored value, read the same way as the record that fills the edit form.
+ */
+export function clashFormValues(
+  type: ListType,
+  clashes: readonly { field: string; theirs: unknown }[],
+): FormValues {
+  const values: FormValues = {};
+  for (const { field, theirs } of clashes) {
+    const name = clashFieldName(field);
+    const record = name.startsWith(CF_PREFIX)
+      ? { customFields: { [name.slice(CF_PREFIX.length)]: theirs } }
+      : { [name === "phone" ? "phoneRaw" : name]: theirs };
+    values[name] = formDefaults(type, record)[name] ?? "";
+  }
+  return values;
 }
 
 /** A record's current values as form values, for the edit form. */

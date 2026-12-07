@@ -4,7 +4,7 @@ import { Alert } from "@leadline/ui/alert";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { TYPE_NAMES } from "@/components/record-form/quick-add.tsx";
+import { TYPE_NAMES } from "@/components/record-form/fields.ts";
 import { TaskList } from "@/components/tasks/task-list.tsx";
 import { recordPath } from "@/lib/record-paths.ts";
 import { useTRPC } from "@/trpc/client.tsx";
