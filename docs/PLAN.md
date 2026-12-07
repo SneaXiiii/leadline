@@ -203,7 +203,7 @@ Rules for working through this plan are in `CLAUDE.md`. Task IDs (`2.4`) go in b
 | [x] 6.3 | Remote sharing guide: Cloudflare quick tunnel steps in `docs/runbooks/demo.md`; a visible "Demo data" banner whenever `DEMO_LOGIN=true`                           | Manual: a peer off-network opens the tunnel link         |
 | [x] 6.4 | Polish: empty states that say what to do next, loading skeletons, friendly error pages, keyboard shortcuts help                                                   | E2E + axe on every main screen                           |
 | [x] 6.5 | Basic reports page: leads by stage, activity per person this week, open cases by status (plain SQL views)                                                         | Integration: numbers match a hand count on the demo seed |
-| [ ] 6.6 | README: what Leadline is, setup in under 30 minutes, demo instructions, a link to the seeded logins                                                               | A peer follows the README on their own laptop            |
+| [x] 6.6 | README: what Leadline is, setup in under 30 minutes, demo instructions, a link to the seeded logins                                                               | A peer follows the README on their own laptop            |
 
 **Gate**
 

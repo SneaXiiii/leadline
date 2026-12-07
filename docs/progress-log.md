@@ -100,8 +100,8 @@ transcript, and the dashboard's Recently viewed. `pnpm check` green (200 unit, 1
 integration); E2E 86 passed against the production build. The owner may still want to run the
 day by hand as a seeded user (e.g. `sara@northwind.test`).
 
-**Stage 6: in progress** on `feat/phase1-stage-6` (stacked on `feat/phase1-stage-5`). 6.1 to 6.5
-done; next is 6.6 (README). **Waiting on the owner (6.3 manual check):** someone off the
+**Stage 6: in progress** on `feat/phase1-stage-6` (stacked on `feat/phase1-stage-5`). 6.1 to 6.6
+done; next is the Stage 6 gate. **Waiting on the owner (6.3 manual check):** someone off the
 network opens a Cloudflare quick tunnel link (steps in `docs/runbooks/demo.md`).
 Details under the "Stage 6 starts" log entry.
 
@@ -574,6 +574,15 @@ dev`, so the Realtime E2E tests cover it.
   count of the raw rows; a member's totals equal a direct count under their RLS; empty
   workspace; week bounds), `e2e/reports.spec.ts`, and `/`, `/tasks`, `/reports` added to the
   360 px axe sweep. `pnpm check` green (279 unit, 215 integration); E2E 132 passed, 3 skipped.
+- **6.6 done (Dec 8):** README rewritten for Phase 1 as it is: what works today, setup in about 30
+  minutes (tools with checks, winget line for Windows, `cp .env.example .env.local` then
+  `pnpm env:local`, which keeps `DEMO_LOGIN=true`), troubleshooting, sign-ins for both seeds,
+  `pnpm demo` and the tunnel (pointing to the runbook), commands, layout, where it's going. The
+  old vision README (26-week roadmap, Vercel, Sentry) described plans, not this build. Checked
+  on a fresh clone in a temp folder: install, `db:start`, copy + `env:local`, `db:reset`, `dev`;
+  the sign-in page showed Dev login and the banner. Following the old steps without the copy
+  would have left `DEMO_LOGIN` off (it defaults to false), hence the copy step.
+  **Waiting on the owner:** a peer follows the README on their own laptop.
 
 ### Dec 7, 2026 (Stage 5 starts)
 
