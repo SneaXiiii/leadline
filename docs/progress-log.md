@@ -571,7 +571,27 @@ live-record.tsx` (server: the signed-in member) + `live-record-client.tsx` (a pu
   `pnpm check` green (258 unit, 197 integration); full E2E 110 passed on the dev server (one
   cold-compile timeout in `dashboard.spec.ts`, passes 3/3 on rerun); key specs green on the
   production build. Live updates cover detail pages only; lists don't update live (not needed
-  by the plan). **Next: 5.6** call queue.
+  by the plan).
+- **5.6 done:** table `call_claims` (migration 0025; one row per lead, unique `lead_id`, holder,
+  `claimed_at`, `expires_at`; composite FK to the lead in its workspace, cascade) and RLS (0026:
+  workspace members see every claim; insert/update only as yourself on a lead you can see;
+  delete only your own). Taking over an _expired_ claim is decided by the service with its
+  `Clock`, not by RLS on `now()`, so tests can move time. Core `queue/claims.ts`: `nextLead`
+  (releases your claim, then `SELECT … FOR UPDATE OF l SKIP LOCKED` on leads you can see:
+  `new`/`contacted`, not archived or converted, no live claim, never-contacted first then oldest
+  contact; insert ... on conflict (lead_id) do update **where expired**; retried up to 5 times if
+  someone claimed the pick a moment earlier), `releaseClaim`, `claimFor`, `renewClaim` (called by
+  `logActivity` for an entry on a lead: another 15 minutes from now). **"Next" skips the lead you
+  are leaving**, else it handed the same lead straight back (it's the longest waiting). Claims
+  aren't audited (working state). Permission `leads.call` (everyone). tRPC `queue.next/claim/
+release`. UI: "Next lead" on /leads and on a lead's page; `DetailPage` gained a `notice` slot
+  for "You're calling this lead … Release" / "Sara is calling this lead" (refetched every 30 s).
+  Tests: `queue/claims.int.test.ts` (20 parallel requests on 20 connections with committed data,
+  cleaned up after: 20 different leads, stable 5/5; fake clock expiry and renewal; ordering;
+  RLS), permission test, `e2e/queue.spec.ts`. `pnpm check` green (261 unit, 202 integration);
+  full E2E 114 passed on the production build. Dev-server E2E: one cold-compile timeout on a
+  detail page per full run (detail pages now bundle supabase-js); passes on rerun.
+  **Next: 5.7** audit history panel with undo.
 
 ### Dec 7, 2026 (Stage 4, part 2)
 

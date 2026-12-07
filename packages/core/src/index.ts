@@ -140,6 +140,14 @@ export {
 export { getDashboard, type Dashboard } from "./home/dashboard.ts";
 export { listRecentlyViewed, noteRecordView, type RecentRecord } from "./home/recent.ts";
 export {
+  claimFor,
+  CLAIM_IDLE_MS,
+  nextLead,
+  releaseClaim,
+  type Claim,
+  type QueueDeps,
+} from "./queue/claims.ts";
+export {
   listTabs,
   parseCsv,
   parseSheet,

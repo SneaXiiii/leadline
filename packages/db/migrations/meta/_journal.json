@@ -176,6 +176,20 @@
       "when": 1796659293687,
       "tag": "0024_stage_5_realtime",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796660018583,
+      "tag": "0025_stage_5_call_claims",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796660031214,
+      "tag": "0026_stage_5_call_claims_rls",
+      "breakpoints": true
     }
   ]
 }

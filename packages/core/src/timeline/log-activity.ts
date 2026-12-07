@@ -3,6 +3,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { ValidationError } from "../errors.ts";
 import { assertCan } from "../permissions/permissions.ts";
 import { systemClock, type Clock } from "../providers/clock.ts";
+import { renewClaim } from "../queue/claims.ts";
 import { asActor, found } from "../records/shared.ts";
 import type { ListType } from "../schemas/lists.ts";
 import { activityInput, CONTACT_TYPES } from "../schemas/timeline.ts";
@@ -201,6 +202,8 @@ export async function logActivity(
       })
       .returning({ id: interactions.id, occurredAt: interactions.occurredAt });
     const entry = found(row, "timeline entry");
+    // Working a lead from the call queue keeps it yours for another idle period (task 5.6).
+    await renewClaim(tx, actor, links.leadId, now);
     if (CONTACT_TYPES.has(data.type)) {
       await touchLastContacted(tx, actor, links, occurredAt, data.type);
     }

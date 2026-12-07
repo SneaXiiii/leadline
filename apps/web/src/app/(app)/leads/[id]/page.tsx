@@ -15,6 +15,8 @@ import {
 import { formatDate, labelOf } from "@/lib/format.ts";
 import { Timeline } from "@/components/timeline/timeline.tsx";
 import { TasksSection } from "@/components/tasks/tasks-section.tsx";
+import { CallClaim } from "@/components/queue/call-claim.tsx";
+import { NextLead } from "@/components/queue/next-lead.tsx";
 import { requireMember } from "@/lib/session.ts";
 
 const nameOf = (l: { firstName: string; lastName: string; companyName: string | null }) =>
@@ -35,9 +37,11 @@ export default async function LeadPage({ params }: PageProps<"/leads/[id]">) {
       id={record.id}
       title={nameOf(record)}
       subtitle={subtitle}
+      notice={record.convertedAt ? null : <CallClaim leadId={record.id} />}
       actions={
         record.convertedAt ? null : (
           <>
+            <NextLead variant="outline" />
             <ConvertLead
               lead={{
                 id: record.id,

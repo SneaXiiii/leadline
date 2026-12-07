@@ -1055,3 +1055,36 @@ export const importMappings = pgTable(
   },
   (t) => [unique("import_mappings_headers_key").on(t.workspaceId, t.headersKey)],
 );
+
+// --- Stage 5: team mode ----------------------------------------------------------------------
+
+/**
+ * Who is calling which lead (task 5.6). One row per lead: "Next lead" claims a lead nobody holds,
+ * or one whose claim ran out (`expires_at`), so two people never call the same lead. Activity on
+ * the lead moves `expires_at` on. A released claim is deleted: it's working state, not history.
+ */
+export const callClaims = pgTable(
+  "call_claims",
+  {
+    id: id(),
+    workspaceId: workspaceId(),
+    leadId: uuid().notNull(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    claimedAt: timestamp({ withTimezone: true }).notNull(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    ...timestamps,
+    ...authorship,
+  },
+  (t) => [
+    uniqueIndex("call_claims_lead_unique").on(t.leadId),
+    index("call_claims_person_idx").on(t.workspaceId, t.userId),
+    foreignKey({
+      name: "call_claims_lead_fk",
+      columns: [t.leadId, t.workspaceId],
+      foreignColumns: [leads.id, leads.workspaceId],
+    }).onDelete("cascade"),
+    check("call_claims_expires_after_claim", sql`${t.expiresAt} > ${t.claimedAt}`),
+  ],
+);

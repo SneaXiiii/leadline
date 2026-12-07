@@ -350,4 +350,29 @@ describe("tRPC permission middleware", () => {
     expect(await codeOf(() => signedOut.imports.fromGoogleSheet(notALink))).toBe("UNAUTHORIZED");
     expect(await codeOf(() => signedOut.imports.get({ id: someId }))).toBe("UNAUTHORIZED");
   });
+  test("everyone works the call queue; signed-out callers can't", async ({ db }) => {
+    const { workspaceId, user } = await createWorkspaceWithUser(db, "admin");
+    await createWorkspaceDefaults(db, workspaceId, user.id);
+    const admin = createCaller({ db, userId: user.id, origin });
+    const lead = await admin.records.create({ type: "lead", data: { firstName: "Amna" } });
+    for (const role of ["admin", "manager", "member"] as const) {
+      const person = await createUser(db);
+      await addMember(db, workspaceId, person.id, role);
+      const caller = createCaller({ db, userId: person.id, origin });
+      // The lead is the admin's: managers and members don't see it (task 5.2), so the queue has
+      // nothing for them.
+      const next = await caller.queue.next();
+      if (role !== "admin") expect(next).toBeNull();
+      else expect(next).toMatchObject({ leadId: lead.id });
+      if (next) {
+        expect(await caller.queue.claim({ leadId: lead.id })).toMatchObject({ mine: true });
+        expect(await codeOf(() => caller.queue.release({ leadId: lead.id }))).toBe("OK");
+      }
+    }
+    expect(await codeOf(() => admin.queue.claim({ leadId: "nope" }))).toBe("UNPROCESSABLE_CONTENT");
+    const signedOut = createCaller({ db, userId: null, origin });
+    expect(await codeOf(() => signedOut.queue.next())).toBe("UNAUTHORIZED");
+    expect(await codeOf(() => signedOut.queue.claim({ leadId: someId }))).toBe("UNAUTHORIZED");
+    expect(await codeOf(() => signedOut.queue.release({ leadId: someId }))).toBe("UNAUTHORIZED");
+  });
 });

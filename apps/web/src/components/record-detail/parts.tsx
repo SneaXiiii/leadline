@@ -17,6 +17,7 @@ export function DetailPage({
   title,
   subtitle,
   actions,
+  notice,
   children,
 }: {
   type: ListType;
@@ -26,6 +27,8 @@ export function DetailPage({
   subtitle?: ReactNode;
   /** Buttons for the record, e.g. Edit. */
   actions?: ReactNode;
+  /** A message about the record as a whole, under the header (e.g. who is calling a lead). */
+  notice?: ReactNode;
   children: ReactNode;
 }) {
   const list = LIST_DEFINITIONS[type];
@@ -52,6 +55,7 @@ export function DetailPage({
         </div>
         {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
       </header>
+      {notice}
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
         {children}
       </div>

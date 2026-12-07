@@ -3,6 +3,7 @@ import { Button } from "@leadline/ui/button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { NextLead } from "@/components/queue/next-lead.tsx";
 import { RecordList } from "@/components/record-list/record-list.tsx";
 import { requireMember } from "@/lib/session.ts";
 
@@ -14,7 +15,8 @@ export default async function LeadsPage() {
     <main className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold tracking-tight">Leads</h1>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {can(member.role, "leads.call") ? <NextLead /> : null}
           {can(member.role, "records.merge") ? (
             <Button asChild variant="outline" size="sm">
               <Link href="/duplicates?type=lead">Find duplicates</Link>
