@@ -27,8 +27,10 @@ export class HttpTooLargeError extends Error {}
 
 /** A request or redirect to a URL that isn't allowed; `url` says where it was going. */
 export class HttpBlockedError extends Error {
-  constructor(readonly url: string) {
+  readonly url: string;
+  constructor(url: string) {
     super("Blocked a request to a host that isn't allowed.");
+    this.url = url;
   }
 }
 
@@ -142,7 +144,11 @@ export interface RecordedResponse {
 export class ReplayHttpClient implements HttpClient {
   readonly requests: string[] = [];
 
-  constructor(private readonly responses: Readonly<Record<string, RecordedResponse>>) {}
+  private readonly responses: Readonly<Record<string, RecordedResponse>>;
+
+  constructor(responses: Readonly<Record<string, RecordedResponse>>) {
+    this.responses = responses;
+  }
 
   get(url: string, options: HttpGetOptions): Promise<HttpResponse> {
     return follow(url, options, (current) => {

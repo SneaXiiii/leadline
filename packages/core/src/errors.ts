@@ -29,12 +29,14 @@ export class ForbiddenError extends AppError {
 /** Someone else changed the record first, or the action clashes with existing data. */
 export class ConflictError extends AppError {
   readonly code = "CONFLICT";
+  readonly details: Record<string, unknown> | undefined;
   constructor(
     message = "Someone else changed this first. Reload to see their changes.",
-    readonly details?: Record<string, unknown>,
+    details?: Record<string, unknown>,
   ) {
     super(message);
     this.name = "ConflictError";
+    this.details = details;
   }
 }
 
@@ -46,12 +48,11 @@ export interface ValidationIssue {
 /** The input is invalid. `issues` say which fields and why. */
 export class ValidationError extends AppError {
   readonly code = "VALIDATION";
-  constructor(
-    message = "Some fields need fixing.",
-    readonly issues: ValidationIssue[] = [],
-  ) {
+  readonly issues: ValidationIssue[];
+  constructor(message = "Some fields need fixing.", issues: ValidationIssue[] = []) {
     super(message);
     this.name = "ValidationError";
+    this.issues = issues;
   }
 
   static fromZod(error: ZodError): ValidationError {

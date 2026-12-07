@@ -610,7 +610,23 @@ release`. UI: "Next lead" on /leads and on a lead's page; `DetailPage` gained a 
 history-section.tsx` on every detail page (right column, last). Edits and live updates
   invalidate it. Tests: `history/history.int.test.ts`, permission test, `e2e/history.spec.ts`.
   `pnpm check` green (263 unit, 207 integration); full E2E 116 passed on the production build.
-  **Next: 5.8** `pnpm simulate`.
+- **5.8 done:** `pnpm simulate -- --users N --minutes M [--contacts K] [--keep]`
+  (`apps/web/scripts/simulate.ts`, engine `apps/web/src/simulate/run.ts`, checks `checks.ts`).
+  It makes its own workspace (N admins, so everyone works one list; 2N contacts, 20N leads),
+  gives each person their own connection, and for M minutes each does random work: edit 1-2
+  contact fields after a pause with the form open (a clash is settled by keep mine or take
+  theirs, 50/50), Next lead + log a call + sometimes Release, notes, undo a recent change. Then:
+  **lost edits** = a successful save with no audit entry by that person, or whose audited old
+  value isn't what they had seen; **double claims** = Next lead handing a lead someone still
+  holds (tracked live; a lead is marked let go _before_ the release call, so races don't count);
+  any unexpected error also fails it. Deletes the workspace and users afterwards; refuses a
+  non-local DATABASE_URL. Proven to catch a real bug: with the 5.3 `expected` check removed it
+  reported 78 lost edits in 15 s. **Run: 10 users x 5 min PASS** (15,685 actions, 580 clashes:
+  311 kept mine, 269 took theirs; 0 lost edits, 0 double claims, 0 errors).
+  Node 26 type stripping can't run TypeScript parameter properties, so `core` uses declared
+  fields instead (errors, http, fake auth admin) and the base tsconfig now has
+  `erasableSyntaxOnly` to keep it that way. Tests: `checks.test.ts` (the checks catch what they
+  look for), `run.int.test.ts` (3 people, 3 s).
 
 ### Dec 7, 2026 (Stage 4, part 2)
 

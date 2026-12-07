@@ -27,6 +27,7 @@
     "db:generate": "pnpm --filter @leadline/db generate",
     "env:local": "node scripts/env-local.mjs",
     "demo": "node scripts/not-yet.mjs demo 6.2",
+    "simulate": "pnpm --filter @leadline/web simulate",
     "prepare": "lefthook install"
   },
   "devDependencies": {
